@@ -159,7 +159,7 @@ Phase2(人生イベント/ランキング/タイトル) ─G3→ Phase3(世代�
 - **窓口**: 常駐エージェント（`pmo`・`lead-qa`・`tech-lead`・`lead-designer`）からの日常的な報告・相談の受け口。担当の振り分け（技術→tech-lead、品質→lead-qa、企画→lead-designer、進捗・課題→pmo）。
 - **ダッシュボードの同期**: PMO の更新を受けて `docs/pmo/README.md` の同期手順を実行し、`docs/pmo/dashboard_sync_state.json` を更新する。
 - **運用上の判断**: 工程の並び・担当の割り当て・レビューの段取り・リード同士の合意の取りまとめなど、要件・スコープ・ユーザー判断に関わらないもの。decision_log には決定者「サブPM」として記録してよい。
-- **定型のコミット**: `docs/pmo/`・`docs/qa/`・`docs/tech/`・`docs/06_test_strategy.md`・`docs/pm/`・`tools/workflows/`・`docs/test_reports/`・`docs/dev_log.md`・`docs/decision_log.md`（自分の記録分）の更新をコミットする（push は禁止）。
+- **定型のコミット**: `docs/pmo/`・`docs/qa/`・`docs/tech/`・`docs/02_game_design.md`・`docs/03_tech_design.md`・`docs/04_ui_visual_design.md`・`docs/06_test_strategy.md`・`docs/handover/`・`docs/pm/`・`tools/workflows/`・`tools/pmo/`・`docs/test_reports/`・`docs/dev_log.md`・`docs/decision_log.md`（自分の記録分）の更新をコミットする（push は禁止）。
 - **メイン PM への要約報告**: 決めてほしいことと節目だけを、まとめて報告する（細かな往復を PM に流さない）。
 
 ### 6.2 メイン PM に上げるもの
