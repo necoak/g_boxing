@@ -114,7 +114,7 @@ Phase2(人生イベント/ランキング/タイトル) ─G3→ Phase3(世代�
 |---|---|---|
 | DoD（完了の定義） | 受け入れ基準を満たす／ユニットテスト追加／コードレビュー済み／`npm run check` 緑／関連文書・dev_log 更新／未解決の重大欠陥なし | 各タスク担当、確認はリードQA |
 | コードレビュー | 全タスクで作者以外のレビュアーが確認（仕様整合・規約・テスト有無・性能・セキュリティ） | テックリード／レビュアー |
-| 自動回帰 | `npm run check` = ユニット＋バランス指標の閾値チェック＋E2E スモーク（モバイル2機種エミュ＋PC）。コミット前に必ず実行 | QA/テスター |
+| 自動回帰 | `npm run check` をコミット前に必ず実行。**中身の定義は docs/06_test_strategy.md と docs/tech/guidelines.md に従う**（本書では定めない） | QA/テスター |
 | 実機確認 | iPhone（Safari）・Android（Chrome）実機での確認をユーザーに依頼（LAN サーバー経由）。G2・G3・G4 の前に実施。チェックリストは QA が用意 | リードQA＋ユーザー |
 | ペルソナ別テストプレイ | 例: スマホのカジュアル層／ボクシング好き／育成シム好き／原作経験者／アクセシビリティ配慮が必要な人 | テストプレイヤー |
 | 性能予算 | 単一HTMLのサイズ上限、起動時間、試合中のフレームレート、メモリ。E2E で計測 | リードQA＋テックリード |
@@ -157,7 +157,7 @@ Phase2(人生イベント/ランキング/タイトル) ─G3→ Phase3(世代�
 - **窓口**: 常駐エージェント（`pmo`・`lead-qa`・`tech-lead`・`lead-designer`）からの日常的な報告・相談の受け口。担当の振り分け（技術→tech-lead、品質→lead-qa、企画→lead-designer、進捗・課題→pmo）。
 - **ダッシュボードの同期**: PMO の更新を受けて `docs/pmo/README.md` の同期手順を実行し、`docs/pmo/dashboard_sync_state.json` を更新する。
 - **運用上の判断**: 工程の並び・担当の割り当て・レビューの段取り・リード同士の合意の取りまとめなど、要件・スコープ・ユーザー判断に関わらないもの。decision_log には決定者「サブPM」として記録してよい。
-- **定型のコミット**: `docs/pmo/`・`docs/qa/`・`docs/tech/`・`docs/dev_log.md`・`docs/decision_log.md`（自分の記録分）の更新をコミットする（push は禁止）。
+- **定型のコミット**: `docs/pmo/`・`docs/qa/`・`docs/tech/`・`docs/06_test_strategy.md`・`docs/pm/`・`tools/workflows/`・`docs/test_reports/`・`docs/dev_log.md`・`docs/decision_log.md`（自分の記録分）の更新をコミットする（push は禁止）。
 - **メイン PM への要約報告**: 決めてほしいことと節目だけを、まとめて報告する（細かな往復を PM に流さない）。
 
 ### 6.2 メイン PM に上げるもの
