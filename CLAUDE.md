@@ -29,14 +29,20 @@ docs/
   04_ui_visual_design.md   UI / ビジュアル / サウンド設計
   05_process.md            開発プロセス・敵対的検証ゲート・品質保証体制（PM）
   06_test_strategy.md      テスト戦略（リードQA）
-  07_phase_plan.md         フェーズ計画（1 フェーズ＝1 セッション。PM）
+  07_phase_plan.md         フェーズ計画（1 フェーズ＝1 セッション。セッション名はフェーズ名 P0・P1-A…。PM）
   handover/                セッション引継書（README＝全体、agents/＝各エージェント）
   tech/                    技術指針・ADR（テックリード）
   qa/                      品質リスク登録簿・要件トレーサビリティ・机上レビュー記録（リードQA）
   pmo/                     進捗・課題・ダッシュボード用データ（PMO）
-  decision_log.md          意思決定ログ（PM）＋各ロールからの提案
+  pm/                      シニアPM の助言・企画オーナーの下書き・承認用サマリー・アーカイブ
+  decision_log.md          意思決定ログ（D=メインPM、S=サブPM、T=TL決定の転記）＋各ロールからの提案
   dev_log.md               作業ログ（全ロールが追記）
-  test_reports/            テスト・プレイテスト・バランス検証レポート
+  test_reports/            テスト・プレイテスト・バランス検証・敵対的検証の結果
+
+tools/
+  workflows/               ワークフローの台本（サブPM）
+  pmo/                     ダッシュボードのページ原本・同期補助・status.json の検証（PMO／サブPM）
+  model_check/             数理モデル検証の試作（P1-A のバランス調整の出発点）
 ```
 
 ## 技術ベースライン（PM決定。詳細は 03_tech_design.md）
