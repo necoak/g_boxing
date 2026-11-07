@@ -1,6 +1,6 @@
 export const meta = {
   name: 'gboxing-g0',
-  description: 'G0 敵対的検証（設計）: 観点別の攻撃者→指摘ごとに反証役3名の多数決→確定指摘のレポート。args で観点と回（再攻撃）を切り替える',
+  description: 'G0 敵対的検証（設計）: 観点別の攻撃者→指摘ごとに反証役3名の多数決→確定指摘のレポート。args で観点と回（再攻撃）を切り替える。前提: D-009（ゲート手順 05 §2）・D-017（時間要件の判定）・D-021（ワークフロー統制）・D-023/D-029/D-042（受け入れ基準）・D-025（GDD v1.2 を攻撃）・D-027（GDD 付録 C 採用）・D-028（対応下限）',
   phases: [
     { title: 'Attack', detail: '観点別（SPEC・REQ・BAL・UX・ORIG・DATA）の攻撃者が設計を壊す' },
     { title: 'Verify', detail: '攻撃者ごとに観点の異なる反証役3名が全指摘を独立に検証し、多数決で確定' },
@@ -23,7 +23,7 @@ const DATE = A.date || '2026-11-07'
 const VIEWPOINTS = A.viewpoints || ['SPEC', 'REQ', 'BAL', 'UX', 'ORIG', 'DATA']
 const FOCUS = A.focusIssues || []
 const MAX_ISSUES = A.maxIssues || 12
-const CRITERIA_NOTE = A.criteriaNote || 'I-028 の受け入れ基準: REQ-002・003・004・029（上限）・032・033 は D-023 で確定（docs/06_test_strategy.md に記載、D-024）。REQ-031 は ADR-0007（docs/tech/guidelines.md §2.1）。REQ-045・056 はテックリードの決定（06 に記載）。REQ-011・023・027 ⑤⑥・029（下限）・051 は「ユーザー確認待ち」で未確定（docs/pmo/pm_inbox.md A 欄）。未確定のものを確定として扱わないこと。ただし、未確定の基準案がユーザーの言葉と食い違うこと自体は REQ の指摘にしてよい'
+const CRITERIA_NOTE = A.criteriaNote || 'I-028 の受け入れ基準: REQ-002・003・004・029（上限）・032・033 は D-023 で確定（docs/06_test_strategy.md に記載、D-029）。REQ-031・045・056 はテックリードの決定（ADR-0007・ADR-0013、06 に記載）。REQ-011・023・027 ⑤⑥・029（下限）・051 は「ユーザー確認待ち」で未確定（docs/pmo/pm_inbox.md A 欄）。未確定のものを確定として扱わないこと。ただし、未確定の基準案がユーザーの言葉と食い違うこと自体は REQ の指摘にしてよい'
 const REPORT_PATH = ROUND === 1
   ? `docs/test_reports/adversarial_G0_${DATE}.md`
   : `docs/test_reports/adversarial_G0_${DATE}_r${ROUND}.md`
@@ -33,13 +33,13 @@ const WORK = `${SCRATCH}\\g0_r${ROUND}`
 // 企画ワークフローの数理モデル検証（GDD v1.0 時点）の実装。v1.1 で数値が変わっていれば更新して使う
 const MODEL_CHECK = `${SCRATCH}\\model_check` // TODO: v1.1 完成後に確認
 
-// 攻撃対象の文書（TODO: v1.1 完成後に確認。QA の机上レビューのファイル名も確定させる）
+// 攻撃対象の文書（TODO: 起動前に版を確認。D-025: 企画オーナーが 03 §15・04 §13 の質問 29 件に回答した v1.2 を攻撃する。QA の机上レビューのファイル名も確定させる）
 const DOCS = [
   'docs/00_requirements.md（ユーザー確定要件・変更不可。攻撃の物差し）',
   'docs/01_original_research.md（原作の仕組みの要約。ORIG の物差し）',
-  'docs/02_game_design.md（GDD v1.1）',
-  'docs/03_tech_design.md（技術設計 v1.1）',
-  'docs/04_ui_visual_design.md（UI 設計 v1.1）',
+  'docs/02_game_design.md（GDD v1.2）',
+  'docs/03_tech_design.md（技術設計 v1.2）',
+  'docs/04_ui_visual_design.md（UI 設計 v1.2）',
   'docs/05_process.md（プロセス・ゲート）',
   'docs/06_test_strategy.md（テスト戦略）',
   'docs/tech/guidelines.md と docs/tech/adr/（技術指針・ADR）',
