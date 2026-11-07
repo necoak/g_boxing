@@ -2,11 +2,11 @@
   "schema": 1,
   "meta": {
     "project": "g_boxing",
-    "updatedAt": "2026-11-07T20:20:00+09:00",
+    "updatedAt": "2026-11-07T21:05:00+09:00",
     "updatedBy": "PMO",
-    "currentStepId": "P0-4",
-    "headline": "企画書（GDD）の統合を進めている（企画ワークフローは 13 エージェント中 6 完了）。次は技術設計・UI設計・数理モデル検証。",
-    "nextAction": "GDD 完成後、ワークフローの Specs（技術設計・UI設計・数理モデル検証）→ 批評・改訂 v1.1 → G0 敵対的検証",
+    "currentStepId": "P0-5",
+    "headline": "GDD v1 が完成し（20:35）、技術設計・UI設計・数理モデル検証を並行で進めている。品質保証体制（D-014）を新設し、リードQA が初期作業中。",
+    "nextAction": "Specs 完了後に批評・改訂 v1.1 → リードQA 机上レビュー → G0 敵対的検証",
     "waitingOnUser": "なし"
   },
   "steps": [
@@ -59,12 +59,12 @@
       "phaseName": "企画・設計",
       "name": "企画書統合（GDD）",
       "owner": "リードデザイナー",
-      "status": "doing",
-      "progress": 45,
+      "status": "done",
+      "progress": 100,
       "startedAt": "2026-11-07T19:28:31+09:00",
-      "doneAt": "",
+      "doneAt": "2026-11-07T20:34:59+09:00",
       "deliverable": "docs/02_game_design.md",
-      "note": "1 回目は 19:28 に開始し、約 24 分作業した 19:52 頃にスマホ要件反映のため停止。19:56 に指示を修正して 2 回目を開始（案出し・審査は再利用）。journal 上は Synthesize 0/1 完了。進捗 45% は見積り: 2 回目は 20:01〜20:05 に試合シミュ、20:10〜20:12 にキャリア（時間モデル）シミュを実行。20:18 時点で 02 はまだ作成されていない。ワークフロー全体では 13 エージェント中 6 完了"
+      "note": "1 回目は 19:28 に開始し、約 24 分作業した 19:52 頃にスマホ要件反映のため停止。19:56 に指示を修正して 2 回目を開始（案出し・審査は再利用）。20:34:59 完了: docs/02_game_design.md（約 137KB）。付録 A に審査の致命的指摘 30 件の解消箇所、付録 C に PM 判断事項 C-1〜C-8"
     },
     {
       "order": 5,
@@ -73,12 +73,12 @@
       "phaseName": "企画・設計",
       "name": "技術設計・UI設計・数理モデル検証",
       "owner": "テックリード・UIデザイナー・バランス担当",
-      "status": "todo",
-      "progress": 0,
-      "startedAt": "",
+      "status": "doing",
+      "progress": 60,
+      "startedAt": "2026-11-07T20:34:59+09:00",
       "doneAt": "",
       "deliverable": "docs/03_tech_design.md, docs/04_ui_visual_design.md, 数理モデル検証結果",
-      "note": "ワークフローの Specs フェーズ（tech-lead / ui-designer / balance:model-check の 3 並列）"
+      "note": "ワークフローの Specs フェーズ（tech-lead / ui-designer / balance:model-check の 3 並列）。20:34:59 開始。journal 上は 0/3 完了。進捗 60% は見積り: 21:02 時点で 03（約 165KB）と 04（約 113KB）が作成済みで更新中、数理モデル検証は実行中"
     },
     {
       "order": 6,
@@ -96,6 +96,20 @@
     },
     {
       "order": 7,
+      "id": "P0-9",
+      "phase": "P0",
+      "phaseName": "企画・設計",
+      "name": "リードQA 机上レビュー（設計 v1.1）・テスト戦略",
+      "owner": "リードQA",
+      "status": "doing",
+      "progress": 10,
+      "startedAt": "2026-11-07T20:35:00+09:00",
+      "doneAt": "",
+      "deliverable": "docs/06_test_strategy.md, docs/qa/risk_register.md, docs/qa/traceability.md, docs/qa/reviews/",
+      "note": "20:35 に初期作業（テスト戦略ドラフト・品質リスク登録簿・トレーサビリティ）を開始。設計 v1.1 の机上レビューは P0-6 の完了後。進捗 10% は見積り: 21:04 時点で 02〜04 を読み込み中、成果物はまだない（D-014）"
+    },
+    {
+      "order": 8,
       "id": "P0-7",
       "phase": "P0",
       "phaseName": "企画・設計",
@@ -106,10 +120,10 @@
       "startedAt": "",
       "doneAt": "",
       "deliverable": "docs/test_reports/adversarial_G0_*.md",
-      "note": ""
+      "note": "設計 v1.1 とリードQA の机上レビュー（P0-9）を経て実施"
     },
     {
-      "order": 8,
+      "order": 9,
       "id": "P0-8",
       "phase": "P0",
       "phaseName": "企画・設計",
@@ -123,7 +137,21 @@
       "note": ""
     },
     {
-      "order": 9,
+      "order": 10,
+      "id": "P1-9",
+      "phase": "P1",
+      "phaseName": "コア＋1キャリア",
+      "name": "タスク仕様の QA 机上レビュー（DoR）",
+      "owner": "リードQA・テックリード",
+      "status": "todo",
+      "progress": 0,
+      "startedAt": "",
+      "doneAt": "",
+      "deliverable": "docs/qa/reviews/（P1 のタスク仕様）",
+      "note": "実装に着手する前に、DoR（受け入れ基準・関連リスクと対処・テスト観点・テスト用フック）を満たすかを判定する（05 §4.3）"
+    },
+    {
+      "order": 11,
       "id": "P1-1",
       "phase": "P1",
       "phaseName": "コア＋1キャリア",
@@ -137,7 +165,7 @@
       "note": "IndexedDB / file:// の可否と容量を確かめるスパイクをここで行う（I-006）。P1 以降のタスク分割は 03_tech_design.md 完成後に見直す"
     },
     {
-      "order": 10,
+      "order": 12,
       "id": "P1-2",
       "phase": "P1",
       "phaseName": "コア＋1キャリア",
@@ -151,7 +179,7 @@
       "note": ""
     },
     {
-      "order": 11,
+      "order": 13,
       "id": "P1-3",
       "phase": "P1",
       "phaseName": "コア＋1キャリア",
@@ -162,10 +190,10 @@
       "startedAt": "",
       "doneAt": "",
       "deliverable": "docs/test_reports/adversarial_G1_*.md",
-      "note": ""
+      "note": "G1 の前にも企画受け入れを行うかは確認中（I-023）"
     },
     {
-      "order": 12,
+      "order": 14,
       "id": "P1-4",
       "phase": "P1",
       "phaseName": "コア＋1キャリア",
@@ -179,7 +207,7 @@
       "note": ""
     },
     {
-      "order": 13,
+      "order": 15,
       "id": "P1-5",
       "phase": "P1",
       "phaseName": "コア＋1キャリア",
@@ -193,7 +221,7 @@
       "note": ""
     },
     {
-      "order": 14,
+      "order": 16,
       "id": "P1-6",
       "phase": "P1",
       "phaseName": "コア＋1キャリア",
@@ -207,7 +235,7 @@
       "note": ""
     },
     {
-      "order": 15,
+      "order": 17,
       "id": "P1-7",
       "phase": "P1",
       "phaseName": "コア＋1キャリア",
@@ -218,10 +246,38 @@
       "startedAt": "",
       "doneAt": "",
       "deliverable": "docs/test_reports/",
-      "note": ""
+      "note": "自動回帰（npm run check）とペルソナ別テストプレイを含む（05 §4.6）"
     },
     {
-      "order": 16,
+      "order": 18,
+      "id": "P1-10",
+      "phase": "P1",
+      "phaseName": "コア＋1キャリア",
+      "name": "実機確認（ユーザー協力: iPhone/Android）",
+      "owner": "リードQA・ユーザー",
+      "status": "todo",
+      "progress": 0,
+      "startedAt": "",
+      "doneAt": "",
+      "deliverable": "実機確認チェックリストと結果（docs/test_reports/、P1）",
+      "note": "LAN サーバー経由でユーザーに依頼。チェックリストは QA が用意する（I-020）"
+    },
+    {
+      "order": 19,
+      "id": "P1-11",
+      "phase": "P1",
+      "phaseName": "コア＋1キャリア",
+      "name": "企画受け入れ",
+      "owner": "企画オーナー",
+      "status": "todo",
+      "progress": 0,
+      "startedAt": "",
+      "doneAt": "",
+      "deliverable": "docs/test_reports/acceptance_P1_*.md",
+      "note": "合格・条件付き合格・不合格を判定。合格が G2 に進む条件（05 §4.5）"
+    },
+    {
+      "order": 20,
       "id": "P1-8",
       "phase": "P1",
       "phaseName": "コア＋1キャリア",
@@ -232,10 +288,24 @@
       "startedAt": "",
       "doneAt": "",
       "deliverable": "docs/test_reports/adversarial_G2_*.md",
-      "note": ""
+      "note": "進入条件: 企画受け入れ（P1-11）の合格（D-014）"
     },
     {
-      "order": 17,
+      "order": 21,
+      "id": "P2-5",
+      "phase": "P2",
+      "phaseName": "人生イベント・ランキング・タイトル",
+      "name": "タスク仕様の QA 机上レビュー（DoR）",
+      "owner": "リードQA・テックリード",
+      "status": "todo",
+      "progress": 0,
+      "startedAt": "",
+      "doneAt": "",
+      "deliverable": "docs/qa/reviews/（P2 のタスク仕様）",
+      "note": "実装に着手する前に、DoR（受け入れ基準・関連リスクと対処・テスト観点・テスト用フック）を満たすかを判定する（05 §4.3）"
+    },
+    {
+      "order": 22,
       "id": "P2-1",
       "phase": "P2",
       "phaseName": "人生イベント・ランキング・タイトル",
@@ -249,7 +319,7 @@
       "note": ""
     },
     {
-      "order": 18,
+      "order": 23,
       "id": "P2-2",
       "phase": "P2",
       "phaseName": "人生イベント・ランキング・タイトル",
@@ -263,7 +333,7 @@
       "note": ""
     },
     {
-      "order": 19,
+      "order": 24,
       "id": "P2-3",
       "phase": "P2",
       "phaseName": "人生イベント・ランキング・タイトル",
@@ -277,7 +347,35 @@
       "note": ""
     },
     {
-      "order": 20,
+      "order": 25,
+      "id": "P2-6",
+      "phase": "P2",
+      "phaseName": "人生イベント・ランキング・タイトル",
+      "name": "実機確認（ユーザー協力: iPhone/Android）",
+      "owner": "リードQA・ユーザー",
+      "status": "todo",
+      "progress": 0,
+      "startedAt": "",
+      "doneAt": "",
+      "deliverable": "実機確認チェックリストと結果（docs/test_reports/、P2）",
+      "note": "LAN サーバー経由でユーザーに依頼。チェックリストは QA が用意する（I-020）"
+    },
+    {
+      "order": 26,
+      "id": "P2-7",
+      "phase": "P2",
+      "phaseName": "人生イベント・ランキング・タイトル",
+      "name": "企画受け入れ",
+      "owner": "企画オーナー",
+      "status": "todo",
+      "progress": 0,
+      "startedAt": "",
+      "doneAt": "",
+      "deliverable": "docs/test_reports/acceptance_P2_*.md",
+      "note": "合格・条件付き合格・不合格を判定。合格が G3 に進む条件（05 §4.5）"
+    },
+    {
+      "order": 27,
       "id": "P2-4",
       "phase": "P2",
       "phaseName": "人生イベント・ランキング・タイトル",
@@ -288,10 +386,24 @@
       "startedAt": "",
       "doneAt": "",
       "deliverable": "docs/test_reports/adversarial_G3_*.md",
-      "note": ""
+      "note": "進入条件: 企画受け入れ（P2-7）の合格（D-014）"
     },
     {
-      "order": 21,
+      "order": 28,
+      "id": "P3-5",
+      "phase": "P3",
+      "phaseName": "世代継承・殿堂・記録",
+      "name": "タスク仕様の QA 机上レビュー（DoR）",
+      "owner": "リードQA・テックリード",
+      "status": "todo",
+      "progress": 0,
+      "startedAt": "",
+      "doneAt": "",
+      "deliverable": "docs/qa/reviews/（P3 のタスク仕様）",
+      "note": "実装に着手する前に、DoR（受け入れ基準・関連リスクと対処・テスト観点・テスト用フック）を満たすかを判定する（05 §4.3）"
+    },
+    {
+      "order": 29,
       "id": "P3-1",
       "phase": "P3",
       "phaseName": "世代継承・殿堂・記録",
@@ -305,7 +417,7 @@
       "note": ""
     },
     {
-      "order": 22,
+      "order": 30,
       "id": "P3-2",
       "phase": "P3",
       "phaseName": "世代継承・殿堂・記録",
@@ -319,7 +431,7 @@
       "note": ""
     },
     {
-      "order": 23,
+      "order": 31,
       "id": "P3-3",
       "phase": "P3",
       "phaseName": "世代継承・殿堂・記録",
@@ -333,7 +445,21 @@
       "note": ""
     },
     {
-      "order": 24,
+      "order": 32,
+      "id": "P3-6",
+      "phase": "P3",
+      "phaseName": "世代継承・殿堂・記録",
+      "name": "企画受け入れ",
+      "owner": "企画オーナー",
+      "status": "todo",
+      "progress": 0,
+      "startedAt": "",
+      "doneAt": "",
+      "deliverable": "docs/test_reports/acceptance_P3_*.md",
+      "note": "合格・条件付き合格・不合格を判定。合格が G4 に進む条件（05 §4.5）"
+    },
+    {
+      "order": 33,
       "id": "P3-4",
       "phase": "P3",
       "phaseName": "世代継承・殿堂・記録",
@@ -344,10 +470,38 @@
       "startedAt": "",
       "doneAt": "",
       "deliverable": "docs/test_reports/adversarial_G4_*.md",
-      "note": ""
+      "note": "進入条件: 企画受け入れ（P3-6）の合格（D-014）"
     },
     {
-      "order": 25,
+      "order": 34,
+      "id": "P3-7",
+      "phase": "P3",
+      "phaseName": "世代継承・殿堂・記録",
+      "name": "実機確認（ユーザー協力: iPhone/Android）",
+      "owner": "リードQA・ユーザー",
+      "status": "todo",
+      "progress": 0,
+      "startedAt": "",
+      "doneAt": "",
+      "deliverable": "実機確認チェックリストと結果（docs/test_reports/、P3）",
+      "note": "LAN サーバー経由でユーザーに依頼。チェックリストは QA が用意する（I-020）。PM 指示により P3 の最後に置いた。05 §4.6 は「G4 の前」としているため、G4 の前にも行うかは確認中（I-023）"
+    },
+    {
+      "order": 35,
+      "id": "R-2",
+      "phase": "R",
+      "phaseName": "リリース",
+      "name": "リリース判定会（G4・企画受け入れ・QA品質報告・PMO進捗 → PM判定 → ユーザー確認）",
+      "owner": "PM・企画オーナー・リードQA・PMO・ユーザー",
+      "status": "todo",
+      "progress": 0,
+      "startedAt": "",
+      "doneAt": "",
+      "deliverable": "判定記録（docs/decision_log.md）",
+      "note": "05 §4.6"
+    },
+    {
+      "order": 36,
       "id": "R-1",
       "phase": "R",
       "phaseName": "リリース",
@@ -371,7 +525,7 @@
       "owner": "ユーザー",
       "stepId": "P0-8",
       "raisedAt": "2026-11-07T20:10:00+09:00",
-      "action": "統合 GDD のタイトル候補（審査時点の推し: 勝ち筋／ライフライン・ボクサー／リングライン）からユーザーが選ぶ。商標・既存作品名との重複は PM が事前に確認する（審査 pmqa の申し送り）"
+      "action": "GDD §0.1 の推奨は「リングライン —拳で描く人生曲線—」（候補 5 案）。商標・実在名称との衝突は未確認（GDD 付録 C-5、I-015）。PM が確認した後、P0-8 でユーザーが選ぶ"
     },
     {
       "id": "I-002",
@@ -415,7 +569,7 @@
       "owner": "UIデザイナー・開発者",
       "stepId": "P1-5",
       "raisedAt": "2026-11-07T20:10:00+09:00",
-      "action": "04 で描画方式（SVG／Canvas）とパーツ仕様を決める。P1 の早い段階で見本を作り、ユーザーに絵柄を確認してもらう"
+      "action": "04 で描画方式（SVG／Canvas）とパーツ仕様を決める。P1 の早い段階で見本を作り、ユーザーに絵柄を確認してもらう。GDD 付録 C-8: Phase1 の標準絵はパーツ約 120 種・プリセット 16 の案"
     },
     {
       "id": "I-006",
@@ -470,18 +624,18 @@
       "owner": "PM",
       "stepId": "P0-4",
       "raisedAt": "2026-11-07T20:10:00+09:00",
-      "action": "審査の検算: A 案は 20 戦を等速で 43 分、C 案は 25 戦を等速で 47 分。審査は「20 戦を全等速で 40 分以内」「既定速度を自動で倍速にしない」を受け入れ基準にするよう求めている。20:18 から PM が対応中: GDD の完成後に受け入れ基準を確かめ、G0 の BAL・REQ 観点の重点項目にする（20 戦を全等速で 40 分以内に収まるかを Node シミュで攻撃）。P0-5 の数理モデル検証でも再計算し、P1-7 で初見プレイヤーの所要時間を実測する"
+      "action": "審査の検算: A 案は 20 戦を等速で 43 分、C 案は 25 戦を等速で 47 分。審査は「20 戦を全等速で 40 分以内」「既定速度を自動で倍速にしない」を受け入れ基準にするよう求めている。20:18 から PM が対応中: GDD の完成後に受け入れ基準を確かめ、G0 の BAL・REQ 観点の重点項目にする（20 戦を全等速で 40 分以内に収まるかを Node シミュで攻撃）。P0-5 の数理モデル検証でも再計算し、P1-7 で初見プレイヤーの所要時間を実測する。GDD 付録 C-3（20:35）: 慣れた人が全試合を等速で観ると中央値約 35 分（P90 約 41 分）、初見は約 41 分。25 試合では速度操作なしで 40 分を超える。既定速度は自動で切り替えず、テストプレイヤーの実測で合否を決める案"
     },
     {
       "id": "I-011",
       "kind": "課題",
       "severity": "medium",
-      "status": "doing",
+      "status": "done",
       "title": "肖像要件（D-008）が企画案 3 本すべてから抜けている",
       "owner": "リードデザイナー",
       "stepId": "P0-4",
       "raisedAt": "2026-11-07T20:10:00+09:00",
-      "action": "統合の指示に「10b キャラクター肖像」の章として明記済み。GDD に画面一覧・データモデル・Phase 割当まで入ったか、P0-6 の批評と G0 の REQ 観点で確かめる"
+      "action": "統合の指示に「10b キャラクター肖像」の章として明記済み。GDD に画面一覧・データモデル・Phase 割当まで入ったか、P0-6 の批評と G0 の REQ 観点で確かめる。→ 20:35 GDD §10b に肖像システム一式（パーツ・プリセット・エディタ・画像の取り込みと IndexedDB 保存・NPC と子の顔・表示箇所）を記載。要件を満たすかの確認は G0 の REQ 観点とリードQA のトレーサビリティで行う"
     },
     {
       "id": "I-012",
@@ -492,7 +646,7 @@
       "owner": "リードデザイナー",
       "stepId": "P0-4",
       "raisedAt": "2026-11-07T20:10:00+09:00",
-      "action": "統合の指示で「fatal_issues はすべて解消」と指定済み。主な指摘: A 案の読み合い表の矛盾、B 案のダメージ係数過大と G の直接加算、C 案の相打ち時の 0 除算とアーカイブの互換性、予報の総当たりで判断が消える問題、ミニゲームをやらない方が得になる効果下限、Phase 割当のずれ。P0-6 の批評と G0 で解消を確かめる"
+      "action": "統合の指示で「fatal_issues はすべて解消」と指定済み。主な指摘: A 案の読み合い表の矛盾、B 案のダメージ係数過大と G の直接加算、C 案の相打ち時の 0 除算とアーカイブの互換性、予報の総当たりで判断が消える問題、ミニゲームをやらない方が得になる効果下限、Phase 割当のずれ。P0-6 の批評と G0 で解消を確かめる。GDD 付録 A に 30 件すべての解消箇所を対応づけ済み（20:35）。妥当かどうかは P0-6 の批評と G0 で確かめる"
     },
     {
       "id": "I-013",
@@ -525,7 +679,7 @@
       "owner": "リードデザイナー",
       "stepId": "P0-4",
       "raisedAt": "2026-11-07T20:10:00+09:00",
-      "action": "GDD の団体名・略称・タイトル候補を全件確かめる。G0 の ORIG 観点で再確認する"
+      "action": "GDD の団体名・略称・タイトル候補を全件確かめる。G0 の ORIG 観点で再確認する。GDD 付録 C-5: タイトルと架空団体名 4 つ（英字略称は使わない）について、商標・実在団体との衝突確認はまだ"
     },
     {
       "id": "I-016",
@@ -536,7 +690,7 @@
       "owner": "PM",
       "stepId": "P0-4",
       "raisedAt": "2026-11-07T20:10:00+09:00",
-      "action": "GDD の採点方式（ラウンド内の線の上下に寄せる等）を確かめる。許容するか直すかを PM が決め、decision_log に記録する（審査 tech の申し送り）"
+      "action": "GDD の採点方式（ラウンド内の線の上下に寄せる等）を確かめる。許容するか直すかを PM が決め、decision_log に記録する（審査 tech の申し送り）。GDD は採点をラウンドごとの線の上下（ΔG）で決める方式に変え、許容値を提案した（付録 C-4: |最終G|≥10 の判定で 6% 以下、判定全体で 15% 以下）。PM が採否を決める"
     },
     {
       "id": "I-017",
@@ -547,7 +701,7 @@
       "owner": "PM",
       "stepId": "P0-4",
       "raisedAt": "2026-11-07T20:10:00+09:00",
-      "action": "GDD の Phase 割当を確かめて PM が決める（審査 pmqa の申し送り）。標準絵の生成は Phase1 が前提"
+      "action": "GDD の Phase 割当を確かめて PM が決める（審査 pmqa の申し送り）。標準絵の生成は Phase1 が前提。GDD 付録 C-2: 自分と対戦相手は Phase1、人生イベントの人物は Phase2 の案"
     },
     {
       "id": "I-018",
@@ -570,6 +724,50 @@
       "stepId": "P1-1",
       "raisedAt": "2026-11-07T20:10:00+09:00",
       "action": "開発用の LAN サーバーを使い、各ゲートの前に iPhone／Android の実機で確かめる。実機での確認はユーザーに依頼する場合がある"
+    },
+    {
+      "status": "open",
+      "raisedAt": "2026-11-07T21:03:00+09:00",
+      "id": "I-020",
+      "kind": "要確認",
+      "severity": "low",
+      "title": "実機確認にユーザーの協力が必要（iPhone・Android の実機で LAN 経由のビルドを開いてもらう）",
+      "owner": "ユーザー",
+      "stepId": "P1-10",
+      "action": "QA がチェックリストを用意し、G2 の前に依頼"
+    },
+    {
+      "status": "open",
+      "raisedAt": "2026-11-07T21:05:00+09:00",
+      "id": "I-021",
+      "kind": "要確認",
+      "severity": "medium",
+      "title": "主人公・パートナー・後継者の性別を選べるようにするか（GDD 付録 C-6。対戦相手は主人公と同じ性別で生成する案）",
+      "owner": "PM",
+      "stepId": "P0-6",
+      "action": "要件 00 にない範囲の追加で、肖像のパーツ数（I-005）やイベント文章の量にも響く。PM が採否を決め、必要ならユーザーに確認して decision_log に記録する"
+    },
+    {
+      "status": "open",
+      "raisedAt": "2026-11-07T21:05:00+09:00",
+      "id": "I-022",
+      "kind": "要確認",
+      "severity": "low",
+      "title": "×2 速度のときも選択肢で試合を止めるか（GDD 付録 C-7。既定は止める案）",
+      "owner": "PM",
+      "stepId": "P0-6",
+      "action": "PM が採否を決め、decision_log に記録する"
+    },
+    {
+      "status": "open",
+      "raisedAt": "2026-11-07T21:05:00+09:00",
+      "id": "I-023",
+      "kind": "要確認",
+      "severity": "low",
+      "title": "企画受け入れ・実機確認の置き場所が 05 §4.5／§4.6 と工程表で一部食い違う",
+      "owner": "PM",
+      "stepId": "P1-3",
+      "action": "05 §4.5 は企画受け入れを「各ゲートの前」、§4.6 は実機確認を「G2・G3・G4 の前」としている。工程表は PM 指示どおり、企画受け入れを各フェーズ 1 回（G2・G3・G4 の前）、P3 の実機確認を最後（G4 の後）に置いた。G1 の前の企画受け入れと G4 の前の実機確認が必要かを PM が決める"
     }
   ],
   "gates": [
@@ -625,8 +823,13 @@
     }
   ],
   "activity": [
+    { "at": "2026-11-07T21:05:00+09:00", "actor": "PMO", "text": "品質保証体制を工程表に反映（11 ステップ追加で計 36）。GDD 完成と Specs 開始を反映。課題 I-020〜I-023 を起票、I-011 を完了" },
+    { "at": "2026-11-07T21:02:55+09:00", "actor": "PM", "text": "コミット 8644e6a: 品質保証体制（シフトレフト・テスト戦略・企画受け入れ・DoR/DoD 等）を追加" },
+    { "at": "2026-11-07T20:35:00+09:00", "actor": "PM", "text": "品質保証体制を新設（D-014）。リードQA 起動" },
+    { "at": "2026-11-07T20:34:59+09:00", "actor": "ワークフロー", "text": "企画統合が完了（docs/02_game_design.md、約 137KB）。Specs（技術設計・UI設計・数理モデル検証）3 並列を開始" },
     { "at": "2026-11-07T20:20:00+09:00", "actor": "PMO", "text": "PM の対応を反映: I-013・I-018 を完了、I-010 を対応中（担当 PM）に変更" },
     { "at": "2026-11-07T20:20:00+09:00", "actor": "PM", "text": "PMO 設置・ダッシュボード公開（D-012）。status.json をダッシュボードに同期" },
+    { "at": "2026-11-07T20:19:46+09:00", "actor": "PM", "text": "コミット e1fc35f: PM 対応（I-013/I-018 解消、I-010 対応中）を反映" },
     { "at": "2026-11-07T20:18:08+09:00", "actor": "PM", "text": "コミット d741da0: PMO 設置と進捗ボード。保存方式を D-013 で決定（I-013）、D-002 に D-010 改定を注記（I-018）" },
     { "at": "2026-11-07T20:10:00+09:00", "actor": "PMO", "text": "PMO 起動。工程表（25 ステップ）・課題表（19 件）・初回進捗レポートを作成" },
     { "at": "2026-11-07T20:05:00+09:00", "actor": "ユーザー", "text": "指示④: PMO エージェントの設置と進捗ダッシュボード" },

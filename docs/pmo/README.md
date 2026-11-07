@@ -104,3 +104,10 @@ UTF-8、JSON。日時は JST の ISO 形式（例 `2026-11-07T19:45:00+09:00`）
 
 ## ダッシュボード
 - claude.ai の Dashboard: https://claude.ai/artifact/9b3Ej18xit1s5SSbidwFsd （PM が status.json をアップロードして反映）
+
+## ダッシュボード同期手順（PM 用）
+1. `Artifact` publish（`url`=ダッシュボード、`file_path`=docs/pmo/status.json、`asset: true`）→ 返ってきた `/_blob/<id>` を控える。
+2. `node tools/pmo/sync-prep.mjs /_blob/<id> <scratchpad>/sync` で dataset 更新ドキュメント（meta/steps/issues/gates/activity）を生成。
+3. `ArtifactData` batch で 5 つの `datasets/<id>` を update（各 `if_version` は前回の版。file_path で上の JSON を渡す）。
+4. 古い `/_blob/<id>` を `Artifact` delete（`path`=旧 id）。
+- ページ原本は `tools/pmo/dashboard_page.html`（変更したら `files/index.html` の `text` を更新）。
