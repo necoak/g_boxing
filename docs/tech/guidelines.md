@@ -279,6 +279,17 @@ manifest-src data:; base-uri 'none'; form-action 'none'
 | T4 | 削除が起きると記録（`lastExportAt` など）も消えるので、アプリからは削除を検出できない → **タイトルに「データを読み込む」を常に置き**、セーブが無いときは「書き出したファイルから戻せます」を出す |
 | T5 | 残る危険（書き出さずに 7 日あけた Safari の利用者のデータ消失）は残存リスクとして PM が受容を判断する（06 §17 D-5） |
 
+**技術側の受け口**（03 v1.1 に入れる。文言と出す時機の値は企画オーナーが 04 で決める。申し送り L-15）
+| 部品 | 中身 |
+|---|---|
+| 判定の関数 | `core/backup.js` の純粋関数 `backupAdvice(meta, save, env, nowIso) → {installHint:boolean, exportPrompt:null\|{reason:'days'\|'firstFights'\|'careerEnd'\|'hallOfFame'\|'neverExported'}, persistAsk:boolean}`。DOM・時刻を直接読まない（`nowIso` は引数）。ユニットテストの対象 |
+| しきい値 | `config/backup.js`（何日で促すか、初回の何試合後か、閉じたら何日出さないか）。04 が決めた値を入れる |
+| 記録（端末ごと） | `ringline.meta.v1` に `{lastExportAt, persistAsked, persistResult:'granted'\|'denied'\|'unsupported'\|null, installHintDismissedAt, exportPromptDismissedAt, promptedReasons:string[]}`。meta が無い（削除の後）のは「一度も書き出していない」と同じに扱う |
+| 出来事の起点 | `CoreEvent` の `fightCommitted`（初回の 3 試合）、`retired`（キャリアの終わり）、殿堂入り（P3）を `app/` が受けて `backupAdvice` を呼ぶ |
+| 環境 | `platform/env.js` の `ios`・`standalone`（`display-mode: standalone` か `navigator.standalone`）・`inApp`。`__game.debug.env()` で偽装できる（QE-12） |
+| `persist()` | 最初の書き出しか最初の画像の保存の**操作の中で** 1 回だけ（T2）。結果を meta に書き、端末診断に出す。`navigator.storage` が無い（http・古い版）ときは `'unsupported'` |
+| タイトルの「読み込む」 | セーブが無いときも常に表示（T4） |
+
 ### 4.8 開発用サーバー
 - `tools/serve.mjs` は `dist/` だけを配信し、パスを正規化して root の外を読ませない。GET・HEAD だけ。ディレクトリの一覧を出さない。`0.0.0.0` で待ち受けるのは開発中の信頼できる LAN だけ（手順書に書く）。リポジトリのルート（`docs/`・`.git/`）は配信しない。
 
