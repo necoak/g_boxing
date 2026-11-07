@@ -1,6 +1,6 @@
 # 技術指針（テックリード）
 
-- 版: **v1.1**（2026-11-07。同日の v1.0 に lead-qa との合意・I-029・I-028 の判断を反映）
+- 版: **v1.2**（2026-11-07。v1.1 に D-043 の反映）
 - 作成: テックリード（`tech-lead`。05 §5 で技術判断を委譲されたロール）
 - 参照した版: 00（19:54）、02 GDD v1.0（20:34）、03 技術設計 v1.0（21:03）、04 UI設計 v1.0（21:15）、05（21:17）、06 テスト戦略 v0.9 ドラフト（21:40）、`docs/qa/risk_register.md` v0.9、`docs/pmo/issues.md`（21:09）
 - 位置づけ: 開発者・レビュアー・QA が守る**非機能・セキュリティ・保守性・テストのしやすさ・ユニットテストの充足基準**の正。個々の判断の理由は ADR（`docs/tech/adr/`）に書く。
@@ -18,7 +18,7 @@
 |---|---|---|---|
 | サイズ | `dist/index.html`（生） | Phase1 **1.0MB 以下**（警告 0.8MB）／最終 **1.5MB 以下**（警告 1.2MB） | `npm run lint`（ビルド後の dist 検査） |
 | サイズ | 同（gzip -9） | Phase1 **300KB 以下**／最終 **450KB 以下** | 同上（`node:zlib`） |
-| 起動 | 読み込み開始 → `app:ready` | PC 1.0 秒、Chromium の CPU 4 倍低速化 **3.0 秒**、中位 Android 実機 2.5 秒 | QE-13、自己診断（DEV-11） |
+| 起動 | 読み込み開始 → `app:ready` | PC 1.0 秒、Chromium の CPU 4 倍低速化 **3.0 秒**（Android の実機は無い。D-043） | QE-13、自己診断（iPhone 実機。DEV-11） |
 | 描画 | 試合画面 | 中位相当（CPU 4 倍）平均 **45fps 以上**・フレーム時間 p95 33ms 以内／PC 平均 58fps 以上／低位相当（CPU 6 倍）は軽量モードで平均 30fps 以上 | E2E-11、DEV-11 |
 | 応答 | タップ → 画面の変化 | 100ms 以内。長いタスク: 200ms 以上 0 件、50ms 以上は 1 試合 3 件以内 | QE-13（longtask） |
 | メモリ | JS ヒープ | 試合中 **40MB 以下**（暫定）、30 分相当の連続プレイで増加 **10MB 以内** | E2E-11・soak（CDP） |
@@ -53,7 +53,7 @@
 |---|---|---|
 | PC（desktop-chromium、低速化なし） | 1.0 秒以内 | E2E。5 回の中央値 |
 | 中位スマホ相当（Chromium、CDP `Emulation.setCPUThrottlingRate(4)`） | **3.0 秒以内** | E2E（QE-13）。5 回の中央値 |
-| 中位 Android 実機（2022 年発売の中位機） | 2.5 秒以内 | 自己診断（`?selftest=1`）に表示（DEV-11） |
+| iPhone 実機（ユーザーの端末） | 2.5 秒以内 | 自己診断（`?selftest=1`）に表示（DEV-11）。Android の実機は無い（D-043）ので、中位 Android 相当の判定は CPU 4 倍の Chromium で行う |
 - ImageStore のプローブ（IndexedDB の open）は最大 2 秒待つ設計（03 §5.1）なので、**起動を待たせない**: タイトルの表示はプローブの完了を待たず、画像が要る画面に入るときに待つ。
 
 ### 1.3 フレームレートと応答
@@ -62,10 +62,12 @@
 | 試合画面（中位相当: CPU 4 倍低速化、標準演出） | 平均 45fps 以上、フレーム時間 p95 33ms 以内 | E2E-11（Chromium のみ。WebKit には低速化の手段が無い） |
 | 試合画面（PC、低速化なし） | 平均 58fps 以上 | E2E-11 |
 | 試合画面（低位相当: CPU 6 倍） | 軽量モードに自動で切り替わり、平均 30fps 以上 | E2E-11 の追加ケース |
-| 中位 Android 実機 | 平均 45fps 以上（GDD P1-P1） | DEV-11 |
+| 中位 Android（GDD P1-P1） | 平均 45fps 以上。**Android の実機は無い（D-043）ので、CPU 4 倍の Chromium の値で判定する**（P1-P1 の書き換えは PM・企画オーナー。ADR-0014） | E2E-11 |
+| iPhone 実機 | 平均 45fps 以上（参考値として記録） | DEV-11 |
 | 長いタスク（試合中） | 200ms 以上 0 件、50ms 以上は 1 試合 3 件以内 | QE-13（`PerformanceObserver` の `longtask`。Chromium） |
 | タップの応答 | 100ms 以内（入力 → 次のフレームで見た目が変わる） | QE-13 |
 | シーンの切り替え | 300ms 以内 | QE-13 |
+- **CPU 4 倍を中位 Android の代わりにする条件**（ADR-0014 §6）: ①端末のエミュレーションのビューポートと DPR（Pixel 7 なら 2.625）で回す ②PC の速さを毎回記録する（低速化なしの固定シード `simulateFight` 200 本の時間）。基準の PC から ±30% 以上ずれたら倍率をその比で直す ③合格は平均 45fps、目標は 50fps（45〜50 は warn で報告）④iPhone 実機の fps を参考値として残す。CPU の低速化では GPU・メモリ帯域・発熱は再現できない。
 - fps は `platform/perf.js` が rAF の間隔から計算する（一時停止中・非表示中のフレームは除く）。`__game.debug.fps()` は `{avg, p95FrameMs, p99FrameMs, frames, mode:'full'|'lite'}` を返す。
 
 ### 1.4 計算時間
@@ -120,7 +122,7 @@
 | 区分 | 環境 | 下限 | 主な検証 |
 |---|---|---|---|
 | **主（保証）** | iPhone の Safari（タブ表示・ホーム画面から起動） | **iOS 16.4**（iPhone 8 以降が上がれる版） | WebKit の E2E（エンジンとして）＋実機（ユーザー。最新の iOS と手元にあれば古い版） |
-| **主（保証）** | Android の Chrome | **Chrome 120**（Android 10 以上） | Chromium の E2E＋実機 |
+| **主（保証）** | Android の Chrome | **Chrome 120**（Android 10 以上） | **Chromium のモバイルエミュレーションの E2E と CPU 低速化の計測**。実機は無い（D-043）。Android 固有の挙動（戻る・ツールバー・キーボード・ホーム画面・ダウンロード・振動）は残存リスク。任意で Android Emulator（PM 判断。ADR-0014） |
 | 副（保証） | PC の Chrome・Edge（Windows・Mac） | 120 | desktop-chromium、file-chromium、file-edge（06 §7.1） |
 | 副（保証） | PC の Firefox | 128 ESR | ゲート前に手動スモーク（Playwright の firefox を入れる場合は 06 と相談。npm の依存は増えない） |
 | 副（努力） | macOS の Safari | 16.4 | desktop-webkit（参考） |
@@ -393,7 +395,7 @@ manifest-src data:; base-uri 'none'; form-action 'none'
 | `debug.safeArea({top, right, bottom, left})` | 安全領域の値の上書き（T-02） | QE-01 |
 | `debug.faults({idb, ls, imageDecode, share})` | 障害の注入（T-03）: `idb: 'unavailable'\|'hang'\|'quota'`、`ls: 'quota'`、`imageDecode: 'fail'`、`share: 'unsupported'` | QE-06 |
 | `debug.env({ios, standalone, inApp, lastExportAt, persist})` | 環境の偽装（T-04） | QE-12 |
-| `debug.metrics()` | 端末内の計測（プレイ時間の内訳・速度ごとの時間・スキップ数・選択の所要と時間切れ・重ね表示の切り替え。T-05） | DEV-09、PT |
+| `debug.metrics()` | 端末内の計測（§6.6 の `playtime`＋重ね表示の切り替え。T-05） | DEV-09、PT |
 | `debug.display({fontScale:'large', wideFont:true})` | 文字サイズ「大」・広いフォントの強制（T-08） | QE-02・14 |
 | `debug.peekBuffer()` | 先行計算のバッファ（デバッグ専用。先の展開が見える） | 開発のみ |
 - 自己診断は `?selftest=1` で開く別の画面（T-06）。`__game` とは別に、画面に結果を出す。
@@ -419,6 +421,22 @@ manifest-src data:; base-uri 'none'; form-action 'none'
 | T-12 | 文言データ（`src/data/*_ja.js`）は 1 件を `{id, text, tags, vars}` の形にする。`tags` は `'humor'\|'serious'` とカテゴリ、`vars` は差し込み変数の名前の配列。QU-05 がこの形を検査する（納品する GD に PM 経由で伝える） | T3（形式）・GD（中身） |
 | T-13 | UI・音は、`match/director` が出す「再生位置までの Cue」だけを読み、`MatchRunner` の先行計算のバッファを直接読まない（03 §4.7 を UI にも広げる）。`lint` で `ui/`・`audio/` から `match/runner.js` の import を禁止する（`app/` だけが持つ） | T5 |
 | T-15 | 画面に出す数値の丸め・ランク・％表示・「あと約 N 戦」などは、`core/format.js`（純粋）の関数 1 か所で作る。UI は自分で丸めない。丸めとランク判定の規則そのものは GDD に書く（企画オーナー。G0 の修正ラウンド） | T3（関数）・T5・T8（使う側） |
+
+### 6.6 端末内のプレイ時間の記録（D-017・D-043。ADR-0014）
+- 目的: 時間要件「速度操作を自由にした実プレイで 20〜40 分」（00 P0-8a）の実測と、退屈の目安（QR-032）。**外部には送らない**。
+- 置き場所: `SaveData.career.playtime`（キャリアに付いて回り、引退まとめと端末診断に出す。書き出しファイルにも入る）。1 試合あたり 100 バイト程度。
+- 形:
+```js
+/** @typedef Playtime
+ * @property {number} totalMs        // 画面が見えていた時間の合計（非表示の時間は数えない）
+ * @property {number} offFightMs     // 試合の外（オファー・キャンプ・試合前・結果など）
+ * @property {{no:number, R:number, endR:number, x1Ms:number, x2Ms:number, pausedMs:number,
+ *   choiceMs:number, choices:number, timeouts:number, skipped:boolean, skipAtT:number|null,
+ *   autoMode:boolean}[]} fights      // 試合ごと。x1Ms・x2Ms は各速度で再生していた実時間
+ */
+```
+- 計り方: 実時間（`TimeSource`）で、`visibilityState==='visible'` の間だけ数える。`reduce` は純粋なので、計測値は `app/` が測り、コマンド（`{type:'recordPlaytime', ...}`）の**データとして**渡す（ジャーナルから再現しても同じ値になる）。保存の回数を増やさないよう、試合の確定（`commitFight`）とサイクルの区切りでまとめて渡す。
+- 出すところ: `__game.debug.metrics()`、引退まとめ、端末診断（自己診断）。時間モデル（`timeModel`）の引数（×2 の割合・スキップ率）と突き合わせる。
 
 ---
 
@@ -592,7 +610,8 @@ DoD（qa/README §6.2）の「ユニットテストがある」を、テック�
 | U-2 | 対応 OS の下限（本書の案を 00 に書くか） | PM | 報告（06 §17 D-6） |
 | U-3 | I-025（https の検証環境） | PM・ユーザー | 推奨を提出（`docs/tech/reviews/technical_issues_2026-11-07.md`） |
 | U-4 | オフラインでの起動を保証しないこと（§3） | PM | 報告 |
-| U-5 | REQ-031 の下限の条件（ユーザーの iPhone の OS 版）、REQ-045 の範囲をユーザーに一言添えることと PC の既定のブラウザ（ADR-0013） | PM（P0-8） | 確認待ち |
+| U-5 | REQ-031 の下限の条件（ユーザーの iPhone の OS 版）→ **iOS 16.4 以上で確定（D-043）。下限は 16.4 のまま**。REQ-045 の範囲をユーザーに一言添えることと PC の既定のブラウザ（ADR-0013） | PM（P0-8） | 下限は確定。ブラウザは確認待ち |
+| U-7 | Android Emulator を使うか、P1-M5・P1-P1 の Android 部分の代わりの判定と残存リスクの受容（ADR-0014） | PM | 判断待ち |
 | U-6 | 06 §8 の dist のサイズ（「警告 1.5MB・失敗 3MB は 03」）と gzip（当面は報告だけ）を、本書 §1.1 の値（Phase1 警告 0.8MB・失敗 1.0MB、gzip 失敗 300KB）にそろえる | lead-qa | 依頼済み |
 
 ---
@@ -602,3 +621,4 @@ DoD（qa/README §6.2）の「ユニットテストがある」を、テック�
 |---|---|---|
 | 2026-11-07 | v1.0 | 初版。非機能の予算、互換、信頼性、セキュリティ、保守性、テストのしやすさ、ユニットテストの充足基準、依存、レビュー、npm scripts |
 | 2026-11-07 | v1.1 | lead-qa との合意（§7.2 の tier 計算・data のテキスト検査、§7.3 の full の運用、§10 の `sim smoke` の指標・E2E スモークの段階・時間の上限・静的検査の追加）。I-029 の判断（§6.5 T-10〜T-15、ADR-0012）。I-028 の技術 3 件（§2.1 REQ-031、§2.4 REQ-045、§4.5 REQ-056、ADR-0013） |
+| 2026-11-07 | v1.2 | D-043（ユーザー回答 P0-8a）を反映: Android は実機なしでエミュレーションと CPU 低速化で判定（§1.2・§1.3・§2.1）、端末内のプレイ時間の記録（§6.6）、下限 iOS 16.4 の確定（§11.3）。オートの技術の約束は ADR-0014 |

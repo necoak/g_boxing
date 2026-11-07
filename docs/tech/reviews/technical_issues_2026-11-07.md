@@ -84,9 +84,9 @@
 | **A. PC のローカル https（推奨）** | PC で開発用のルート証明書（CA）とサーバー証明書（SAN に PC の LAN の IP と `<PC名>.local`、用途 serverAuth、有効期間 90 日）を作る。Windows 標準の PowerShell（`New-SelfSignedCertificate`）か Git for Windows 付属の openssl で作れ、npm の依存は増えない。`tools/serve.mjs --https` が `node:https` で配信する。CA の証明書（公開部分）を LAN の http サーバーから iPhone の Safari で開いてプロファイルとして入れ、「設定 > 一般 > 情報 > 証明書信頼設定」で信頼する。Android は「設定 > セキュリティ > 証明書をインストール > CA 証明書」 | **無し**（LAN の中だけ。外部通信なし） | 1 回 15 分程度（証明書の導入）。IP が変わったら証明書を作り直す（`.local` 名なら不要な場合あり） | https の全項目（本番と同じ挙動。ただし保存領域は本番の URL とは別） | CA の秘密鍵が漏れると、その端末の通信を偽装されうる → 鍵は PC から出さない、有効期間を短くする、プロジェクトが終わったら端末から CA を消す（手順書に書く） |
 | B. 一時的な https ホスティング（GitHub Pages、Netlify・Cloudflare Pages などのプレビュー、ngrok などのトンネル） | 作りかけのビルドを外部の https に置く | **外部公開に当たる。GitHub Pages は push を伴う。トンネルも外部サービスを経由する** | 少ない | 全項目（本番に最も近い） | 公開の判断（I-009）と push 禁止に関わる。URL を知る人は誰でも見られる。外部サービスのアカウント・規約 |
 | C. https の項目を公開直前の回に分ける | P1-M5 の「ホーム画面に追加して起動」は http で行い、Web Share・persist・Wake Lock は R-1 の前の実機の回（S5）で初めて確かめる。それまでは「未検証」と明示して P1-M5 の判定から外す | 無し | 無し（今は） | http の範囲だけ | iOS の書き出し（主経路）と I-014 の対策が最後まで確かめられず、最優先の端末で S2 級の不具合が公開の直前に見つかる（QR-008） |
-| D. Android だけ Chrome のフラグ（`chrome://flags/#unsafely-treat-insecure-origin-as-secure` に LAN の URL を入れる） | Android の Chrome で LAN の http を安全なコンテキストとして扱わせる | 無し | 小さい | Android のみ（iOS には同じ手段が無い） | 開発用の設定を戻し忘れる → 手順書に戻し方を書く |
+| D. Android だけ Chrome のフラグ（`chrome://flags/#unsafely-treat-insecure-origin-as-secure` に LAN の URL を入れる）※D-043 でユーザーに Android の実機が無いと分かったので、Android Emulator を使う場合だけ意味がある | Android の Chrome で LAN の http を安全なコンテキストとして扱わせる | 無し | 小さい | Android のみ（iOS には同じ手段が無い） | 開発用の設定を戻し忘れる → 手順書に戻し方を書く |
 
-**推奨**: **案A を主にし、Android は案D を併用**する。案A は外部公開も push も伴わず、iPhone の書き出し（Web Share）と `persist()` を G2 の前の実機の回（S2）で確かめられる。ユーザーが端末に証明書を入れたくない場合は案C にし、残るリスク（iOS の書き出しを公開直前まで確かめられない）を PM が受容する。案B は公開と push の判断（I-009）を前倒しすることになるので、ユーザーがそれを望む場合だけにする。
+**推奨**: **案A を主にする**（D-043 で実機は iPhone だけと分かったので、案D は Android Emulator を使う場合だけ）。案A は外部公開も push も伴わず、iPhone の書き出し（Web Share）と `persist()` を G2 の前の実機の回（S2）で確かめられる。ユーザーが端末に証明書を入れたくない場合は案C にし、残るリスク（iOS の書き出しを公開直前まで確かめられない）を PM が受容する。案B は公開と push の判断（I-009）を前倒しすることになるので、ユーザーがそれを望む場合だけにする。
 
 **ユーザーに聞くこと（P0-8 で PM から）**
 1. 案A（PC で作る証明書を iPhone・Android に入れて、家の Wi-Fi の中だけで https を使う）を使ってよいか。手順は T1 で手順書にし、作業は 15 分程度。
