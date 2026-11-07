@@ -1,6 +1,6 @@
 # サブPM 作業ボード
 
-最終更新: 2026-11-07 22:11（サブPM）
+最終更新: 2026-11-07 22:29（サブPM）
 
 サブPM（`sub-pm`）の段取り・依頼中の事項・申し送りを一か所で追うためのメモ。正本は ID ごとに一つ（D-024）: PI＝`pm_inbox.md`、I＝`status.json`（`issues.md` はその写し）、QR＝`docs/qa/risk_register.md`。このボードは正本ではない。
 
@@ -68,7 +68,7 @@
 - 依頼済み（22:09）: pmo・lead-qa・tech-lead・lead-designer に v0.9 の作成。サブPM は `sub-pm.md` v0.9 を作成済み（22:10）。senior-pm はメイン PM が直接頼む。
 - README v0.9 への指摘をメイン PM に 1 回で返した（22:10）: 02・03・04 が未コミット、終了時の確認（未コミット 0・実行中ワークフロー 0）、Claude-Session の URL、時刻のずれ、改行コードの混在、ID の地図、ダッシュボードの版の確認、判断待ちの正本。
 - 検証ワークフローの台本 `tools/workflows/handover_check.js`（下書き、構文とモック確認済み）: 引継書ごとに記憶の無い読み手が再開の問いに答える → 検証役がリポジトリの実際の状態と突き合わせる → 横断の食い違い → 記録係が `docs/test_reports/handover_check_<日付>.md`。既定は README＋常駐 6 名で 16 エージェント。args `{ date, round, targets }`。承認の段階で各引継書を v1.0 にしてから起動依頼する。
-- `docs/handover/` はサブPM のコミット範囲（05 §6.1）の外。コミットの担当をメイン PM に確認中。
+- D-052（22:24）の段取り: ①リポジトリ外への依存をなくす（企画ワークフローの成果を docs/pm/archive/wf_556a2aa7-131/ に、台本のスクラッチのパスを args.workDir に）②PMO に工程表の組み替え ③lead-qa に 06 の G1b ④tools/handover/id_latest.mjs ⑤handover_check.js を 07 §3 終了時 4 の形に作り直し（機械チェック tools/handover/check_handover.mjs → README だけで再開＋Agent 呼び出し 6 件の比較 → 各エージェント → 横断 → 記録。既定 17 エージェント）⑥TEMPLATE の追加 3 項目を周知。②③は依頼中、ほかは済（22:28）。コミット範囲は D-051 で docs/・tools/ 全体。
 
 ## 4. ダッシュボード同期の記録（同期はステップの区切りだけ。D-024）
 
