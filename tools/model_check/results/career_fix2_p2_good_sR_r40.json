@@ -1,0 +1,148 @@
+{
+ "name": "fix2",
+ "phase": 2,
+ "bot": "good",
+ "N": 1000,
+ "sigmaMode": "R",
+ "fights": {
+  "p10": 15,
+  "med": 16,
+  "p90": 19,
+  "max": 24,
+  "mean": 16.478
+ },
+ "timeUsedMin": {
+  "med": 32.9911,
+  "p90": 39.2845,
+  "max": 51.2747
+ },
+ "timeNewMin": {
+  "med": 38.1504,
+  "p90": 44.905
+ },
+ "winRateMed": 0.7222,
+ "FdayMed": 33.5352,
+ "injuriesMean": 1.314,
+ "retire": {
+  "CD": 506,
+  "shio": 494
+ },
+ "ageAtRetireMed": 29,
+ "cdAtRetireMed": 100.0808,
+ "ovrAtRetireMed": 67.1658,
+ "choicesPerFight": 1.8089,
+ "weighFailsMean": 0.175,
+ "moneyMed": 580,
+ "perR": {
+  "4": {
+   "n": 2445,
+   "dmgPct": 38.8079,
+   "dCD": 4.4737,
+   "downs": 0.508,
+   "koLoss": 0.0871,
+   "win": 0.8241,
+   "ph": 0.6719
+  },
+  "6": {
+   "n": 2566,
+   "dmgPct": 46.8263,
+   "dCD": 4.9866,
+   "downs": 0.5943,
+   "koLoss": 0.1317,
+   "win": 0.7876,
+   "ph": 0.6886
+  },
+  "8": {
+   "n": 2618,
+   "dmgPct": 54.6411,
+   "dCD": 5.4647,
+   "downs": 0.6864,
+   "koLoss": 0.1684,
+   "win": 0.7674,
+   "ph": 0.6936
+  },
+  "10": {
+   "n": 4801,
+   "dmgPct": 60.5861,
+   "dCD": 5.9104,
+   "downs": 0.7819,
+   "koLoss": 0.2052,
+   "win": 0.7317,
+   "ph": 0.7281
+  },
+  "12": {
+   "n": 4048,
+   "dmgPct": 71.913,
+   "dCD": 7.4112,
+   "downs": 1.1114,
+   "koLoss": 0.3612,
+   "win": 0.5558,
+   "ph": 0.6395
+  }
+ },
+ "ovrAt": {
+  "1": 42.3013,
+  "5": 51.0581,
+  "10": 61.2363,
+  "15": 66.8426,
+  "20": 68.521
+ },
+ "peakOvrMed": 67.1545,
+ "peakOvrP90": 70.3724,
+ "dCDmean": 5.8512,
+ "nichirin": 0.859,
+ "soukai": 0.39,
+ "worldChallenge": 0.348,
+ "world": 0.202,
+ "firstTitleFightMean": 11.7546,
+ "anyTitleFight": 0.933,
+ "byStyle": {
+  "SLG": {
+   "n": 201,
+   "fightsMed": 16,
+   "winRate": 0.7079,
+   "world": 0.204
+  },
+  "OUT": {
+   "n": 190,
+   "fightsMed": 16,
+   "winRate": 0.7097,
+   "world": 0.0947
+  },
+  "IN": {
+   "n": 220,
+   "fightsMed": 16,
+   "winRate": 0.7066,
+   "world": 0.2
+  },
+  "BF": {
+   "n": 204,
+   "fightsMed": 16,
+   "winRate": 0.7015,
+   "world": 0.152
+  },
+  "CTR": {
+   "n": 185,
+   "fightsMed": 17,
+   "winRate": 0.7359,
+   "world": 0.3676
+  }
+ },
+ "byGrowth": {
+  "early": {
+   "n": 347,
+   "fightsMed": 16,
+   "winRate": 0.6867
+  },
+  "normal": {
+   "n": 313,
+   "fightsMed": 16,
+   "winRate": 0.7214
+  },
+  "late": {
+   "n": 340,
+   "fightsMed": 16,
+   "winRate": 0.7287
+  }
+ }
+}
