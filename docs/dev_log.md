@@ -25,6 +25,7 @@
 - high のリスク: QR-001 縦持ち試合画面の過密（tier C・X）、QR-008 iOS 実機での検証の空白（https が必要な機能を LAN で検証できない）、QR-009 iOS Safari の 7 日削除、QR-031 プレイ時間と判定基準 P1-T3 の実行可能性、QR-032 「ほぼ観戦」の退屈
 - 途中で PM の決定（D-016〜D-020）と PMO の起票（I-004・007・014・019 を high、I-008 を medium、I-025・I-028・I-029 を新規）が出たので、登録簿・トレーサビリティ・06 に反映した。P1-T3 の扱いは D-017 で決定済み。
 - 残課題: `npm run check` の定義の食い違い（05 §4.6 と 03 §10.1。テックリードと合意する）、https の検証環境（I-025）、要明確化 12 件の基準（I-028）、テストの無い要件の 03 への取り込み（I-029、テックリード）、対応 OS の下限（テックリード）、B-08 Δ0 の試行数（企画オーナー）。04 §12（UI 受け入れ基準）が出たら traceability と 06 に取り込む。設計 v1.1 が出たら机上レビュー（`docs/qa/reviews/design_v1.1_2026-11-07.md`）を行い、06 を v1.0 にする
+- 追記（同日）: テックリードのユニット充足基準・`npm run check` 構成案に大筋合意し、06 の数値（性能予算・外部通信の多層検査）と追加意見を返した。06 のカバレッジの記述は `docs/tech/guidelines.md` 参照に変更。サブPM の I-028 振り分け案に回答し、traceability §3 の REQ-002・003・004・023・029・045 の基準案を「人のテストプレイヤーを前提にしない／P1-T3 に依存しない」形に修正
 
 ## 2026-11-07 サブPM — 起動・連絡経路の切り替え
 - やったこと: CLAUDE.md、05（§4〜§6）、pmo/README.md、dashboard_sync_state.json、issues.md、decision_log、00、qa/traceability.md を読み、サブPM（`sub-pm`、D-019）として起動した
@@ -36,3 +37,4 @@
 - 成果物: `docs/pmo/pm_inbox.md`（メイン PM への判断依頼。A ユーザー確認 PI-001〜005、B チーム内一括承認 PI-006、C 決定済み、D 依頼中）
 - 気づいた不具合: 前回の同期で、ダッシュボードの dataset の `source.url` が `C:/Program Files/Git/_blob/<id>` になっている（Git Bash が `/_blob/...` の引数をファイルのパスに書き換えた）。ページはこの URL から status.json を読むので、表示が更新されていなかった可能性がある。→ PMO の 21:30 の更新を同期（v6、asset eef43df8…）するときに sync-prep.mjs を PowerShell から実行し、`/_blob/<id>` に直した。旧 asset は削除。手順の注意を dashboard_sync_state.json の note に書いた
 - 残課題: lead-qa・tech-lead の回答を pm_inbox に反映する
+- 追記（21:35）: メイン PM から体制変更（D-020: 個別の連携はサブPM に一本化、D-021: ワークフロー統制をサブPM に移管）。サブPM には Workflow ツールが無いので、台本を `tools/workflows/` に書いてメイン PM に起動依頼する。lead-qa の回答で I-028 の振り分けを確定（ユーザー確認 7 件 PI-001〜005・007・010、チーム内 9 件 PI-006）。06 §17 の D-5（7 日削除の受け入れ）・D-7（やり直しの受容）を pm_inbox へ。段取り・申し送りの置き場として `docs/pmo/subpm_board.md` を作成
