@@ -1,0 +1,604 @@
+# 技術指針（テックリード）
+
+- 版: **v1.1**（2026-11-07。同日の v1.0 に lead-qa との合意・I-029・I-028 の判断を反映）
+- 作成: テックリード（`tech-lead`。05 §5 で技術判断を委譲されたロール）
+- 参照した版: 00（19:54）、02 GDD v1.0（20:34）、03 技術設計 v1.0（21:03）、04 UI設計 v1.0（21:15）、05（21:17）、06 テスト戦略 v0.9 ドラフト（21:40）、`docs/qa/risk_register.md` v0.9、`docs/pmo/issues.md`（21:09）
+- 位置づけ: 開発者・レビュアー・QA が守る**非機能・セキュリティ・保守性・テストのしやすさ・ユニットテストの充足基準**の正。個々の判断の理由は ADR（`docs/tech/adr/`）に書く。
+- 他の文書との関係:
+  - **03 技術設計**: モジュール・API・データ形式の正。本書と 03 v1.0 が食い違う箇所は、本書を正として 03 を改訂する（改訂待ちの一覧は §11 と `docs/tech/reviews/03_tech_design_review_2026-11-07.md`）。03 は企画ワークフローの改訂中のため、それまで本書と ADR が先行する。
+  - **06 テスト戦略**（リードQA）: テスト全体・システム・受け入れ側の正。本書はユニットテストの充足と技術的な非機能・セキュリティの基準を持つ（05 §5.3）。性能予算は 06 §8 の案を本書で数値として確定し、06 と同じ値を使う。
+  - **GDD・04**: 数値（ルール）と見た目の正。本書は「どう作り、どう確かめるか」だけを決める。
+- 変更の手続き: 数値・規則の変更はテックリードが本書を更新し、理由を ADR か変更履歴に書き、dev_log に記録する。リードQA の文書（06）に関わる変更は、先に lead-qa と合意する。
+
+---
+
+## 0. 要約（主要な数値）
+
+| 区分 | 項目 | 予算・基準 | 確かめ方 |
+|---|---|---|---|
+| サイズ | `dist/index.html`（生） | Phase1 **1.0MB 以下**（警告 0.8MB）／最終 **1.5MB 以下**（警告 1.2MB） | `npm run lint`（ビルド後の dist 検査） |
+| サイズ | 同（gzip -9） | Phase1 **300KB 以下**／最終 **450KB 以下** | 同上（`node:zlib`） |
+| 起動 | 読み込み開始 → `app:ready` | PC 1.0 秒、Chromium の CPU 4 倍低速化 **3.0 秒**、中位 Android 実機 2.5 秒 | QE-13、自己診断（DEV-11） |
+| 描画 | 試合画面 | 中位相当（CPU 4 倍）平均 **45fps 以上**・フレーム時間 p95 33ms 以内／PC 平均 58fps 以上／低位相当（CPU 6 倍）は軽量モードで平均 30fps 以上 | E2E-11、DEV-11 |
+| 応答 | タップ → 画面の変化 | 100ms 以内。長いタスク: 200ms 以上 0 件、50ms 以上は 1 試合 3 件以内 | QE-13（longtask） |
+| メモリ | JS ヒープ | 試合中 **40MB 以下**（暫定）、30 分相当の連続プレイで増加 **10MB 以内** | E2E-11・soak（CDP） |
+| メモリ | Canvas の裏の画素（全 Canvas の合計） | 常時 **40MB 以下**、画像の取り込み中の一時増加 24MB 以下 | `__game.debug.perf()` |
+| 保存 | 肖像画像 1 枚 | 256×256 JPEG、**48KB を目標に圧縮・上限 50KB** | E2E-08（P1-D2） |
+| 保存 | 画像の合計 | IndexedDB **100 枚・500 万バイト以下**（80 枚で警告）／localStorage 縮退時 **100 万文字以下** | ユニット（ImageStore）、QE-06 |
+| 保存 | セーブ本体 | **40 万文字未満**（警告 30 万）。読み込み時の拒否は 100 万文字超 | ユニット、QS-05 |
+| 保存 | 書き出しファイル | 画像 10 枚で 1MB 以下、画像 100 枚で **8MB 以下**。読み込める上限 20MB | export.test、QE-10 |
+| 互換 | 下限 | **iOS Safari 16.4**、**Android Chrome 120**、PC Chrome/Edge 120、Firefox 128 ESR、macOS Safari 16.4 | ADR-0007、§2 |
+| 通信 | 外部への要求 | **0 件**（CSP＋静的検査＋E2E 監視＋オフライン完走） | §4.1 |
+| テスト | ユニットのカバレッジ | core 全体 行 90%・分岐 80% 以上。モジュール別の下限は §7.1 | `npm run check` |
+
+---
+
+## 1. 非機能の予算
+
+数値は Phase1 の T2（試合コア）のベンチと実機 S0・S1（06 §7.3）の結果で見直し、v1.1 で確定する。「暫定」と書いたものは、計測で根拠が得られるまで**超えたら報告**（不合格にしない）とする。それ以外は超えたら不合格。
+
+### 1.1 単一 HTML のサイズ
+| 項目 | Phase1 | Phase2 | Phase3（最終） | 超えたら |
+|---|---|---|---|---|
+| 生のバイト数（1MB = 1,000,000 バイト） | 警告 0.8MB／失敗 1.0MB | 警告 1.0MB／失敗 1.3MB | 警告 1.2MB／失敗 1.5MB | 警告: dev_log に内訳を書く／失敗: `npm run lint` が落ちる |
+| gzip（`zlib.gzipSync(level 9)`） | 失敗 300KB | 失敗 380KB | 失敗 450KB | 同上 |
+- 根拠: 回線（本番は静的ホスティングで gzip 配信）では gzip の大きさ、解析・コンパイルの時間では生の大きさが効く。内訳の見込みは、コード 250〜400KB、文言・名前 50KB、肖像パーツの SVG 生成関数 100KB、CSS 40KB、アイコン PNG（base64）40KB で Phase1 は 0.5〜0.7MB。
+- 内訳の出し方: `tools/build.mjs` は esbuild の `metafile` からモジュールごとの大きさの上位 20 件を表示し、`dist/build-report.json` に書く（コミットしない）。
+- 段階（Phase）は `config/version.js` の `PHASE` で切り替える。
+- 03 §10.2 の「警告 1.5MB／失敗 3MB」は本表に置き換える（03 は改訂待ち）。
+
+### 1.2 起動から操作できるまで
+- 定義: `performance.timeOrigin`（読み込み開始）から、`app/boot.js` が最初のシーン（タイトルまたは試合の再開）を表示して入力を受け付けた時点に打つ `performance.mark('app:ready')` まで。`__game.ready` もこの時点で解決する。
+| 環境 | 予算 | 測り方 |
+|---|---|---|
+| PC（desktop-chromium、低速化なし） | 1.0 秒以内 | E2E。5 回の中央値 |
+| 中位スマホ相当（Chromium、CDP `Emulation.setCPUThrottlingRate(4)`） | **3.0 秒以内** | E2E（QE-13）。5 回の中央値 |
+| 中位 Android 実機（2022 年発売の中位機） | 2.5 秒以内 | 自己診断（`?selftest=1`）に表示（DEV-11） |
+- ImageStore のプローブ（IndexedDB の open）は最大 2 秒待つ設計（03 §5.1）なので、**起動を待たせない**: タイトルの表示はプローブの完了を待たず、画像が要る画面に入るときに待つ。
+
+### 1.3 フレームレートと応答
+| 項目 | 予算 | 測り方 |
+|---|---|---|
+| 試合画面（中位相当: CPU 4 倍低速化、標準演出） | 平均 45fps 以上、フレーム時間 p95 33ms 以内 | E2E-11（Chromium のみ。WebKit には低速化の手段が無い） |
+| 試合画面（PC、低速化なし） | 平均 58fps 以上 | E2E-11 |
+| 試合画面（低位相当: CPU 6 倍） | 軽量モードに自動で切り替わり、平均 30fps 以上 | E2E-11 の追加ケース |
+| 中位 Android 実機 | 平均 45fps 以上（GDD P1-P1） | DEV-11 |
+| 長いタスク（試合中） | 200ms 以上 0 件、50ms 以上は 1 試合 3 件以内 | QE-13（`PerformanceObserver` の `longtask`。Chromium） |
+| タップの応答 | 100ms 以内（入力 → 次のフレームで見た目が変わる） | QE-13 |
+| シーンの切り替え | 300ms 以内 | QE-13 |
+- fps は `platform/perf.js` が rAF の間隔から計算する（一時停止中・非表示中のフレームは除く）。`__game.debug.fps()` は `{avg, p95FrameMs, p99FrameMs, frames, mode:'full'|'lite'}` を返す。
+
+### 1.4 計算時間
+| 処理 | 予算 | 備考 |
+|---|---|---|
+| 画面の試合 1 本（12R、record='full'） | 中位で 5ms 以下 | `sim bench` と `__game.debug.bench()` |
+| 予報 200 本 | 中位 1.5 秒以内（超えたら 100 本に自動で減らす）、PC 0.5 秒以内 | 時間分割の 1 区切りは 8ms 以内 |
+| 答え合わせ 500 本 | 裏の計算で 5 秒以内。計算中のタップの応答 100ms 以内 | 同上 |
+| セーブの書き込み（`JSON.stringify`＋チェックサム＋`setItem` 2 回） | Phase1 10ms 以内、Phase3 30ms 以内（中位相当） | ユニットの計時（参考値）と QE-13 |
+| 画像の取り込み（4000×3000 → 256×256 JPEG） | 実機 2 秒以内 | DEV-05 |
+| 書き出しの準備（画像 100 枚）／読み込み | 2 秒以内／5 秒以内（中位相当） | QE-10 |
+| バランスシミュ（Node） | `sim smoke` 30 秒以内、`sim accept --phase 1` 10 分以内（`--workers` 使用） | `npm run check`／`verify` |
+
+### 1.5 メモリ
+| 項目 | 予算 | 測り方 |
+|---|---|---|
+| JS ヒープ（GC 後）: タイトル | 15MB 以下（暫定） | CDP `HeapProfiler.collectGarbage` → `Performance.getMetrics` の `JSHeapUsedSize` |
+| JS ヒープ（GC 後）: 試合中 | 40MB 以下（暫定） | 同上 |
+| 30 分相当の連続プレイ | JS ヒープの増加 10MB 以内。DOM ノード数・イベントリスナー数の増加 5% 以内。AudioNode が増え続けない | E2E-11 の長時間部分・`npm run soak` |
+| DOM ノード数（試合画面） | 2,000 以下 | `Performance.getMetrics` の `Nodes` |
+| Canvas の裏の画素の合計（表示・オフスクリーンの全 Canvas の `width×height×4` の和） | 常時 40MB 以下 | `__game.debug.perf().canvasBytes`（`ui/canvas/surface.js` が登録簿を持つ） |
+| 画像の取り込み中の一時増加 | 作業 Canvas は長辺 2048（最大 16.8MB）＋出力。終わったら `width=height=0` にして手放す | ユニットでは測れないので DEV-05 とコードレビュー |
+| 同時に鳴る声部 | 16 以下（GDD §11.1）。鳴り終わったノードは切り離す | QE-08、UI-S2 |
+- iOS Safari は Canvas の合計メモリに上限があり、超えると Canvas が描けなくなる。DPR 上限（標準 2、軽量 1。03 §5.7）と上の 40MB を守る。1 枚の Canvas は 16.7M 画素を超えない。
+
+### 1.6 保存容量
+| 項目 | 予算 | 超えたとき | 確かめ方 |
+|---|---|---|---|
+| 肖像画像 1 枚 | 256×256 の JPEG。品質 0.85 → 0.75 → 0.65 の順に、**48KB 以下**になる最初の品質を使う。上限 50KB（P1-D2） | 0.65 でも 50KB を超えたら取り込みを失敗にする（256×256 では通常起きない） | E2E-08、ユニット（品質の段の選択） |
+| 画像の枚数と合計（IndexedDB） | **100 枚以下かつ合計 5,000,000 バイト以下**。80 枚で警告 | `put` の前に `usage()` で検査し、超えるなら保存せず理由を表示 | ユニット（フェイクの ImageStore）、QE-06 |
+| 画像（localStorage 縮退時） | 合計 **1,000,000 文字以下**（base64 で約 18〜30 枚）。GDD §10b.4 の「2MB」より厳しい（03 §15 Q-10 の案を正とする） | 同上 | 同上 |
+| localStorage の全体 | 2,500,000 文字を安全な予算とする（03 §7.8 の表のとおり） | — | スパイク S-2 で実効の上限を確かめる |
+| セーブ本体（`ringline.save.v1` の body） | **400,000 文字未満**（警告 300,000）。控え（`.prev`）を含めて 800,000 文字 | 警告はログ。読み込み時、1,000,000 文字を超えるものは壊れたデータとして扱う | QS-05（10 世代） |
+| 殿堂（`ringline.hall.v1`） | 200,000 文字未満 | 同上（読み込みの拒否は 500,000 文字超） | ユニット |
+| 設定・meta | 各 4,000 文字未満 | 読み込みの拒否は 16,000 文字超 | ユニット |
+| 書き出しファイル | 画像 10 枚で 1MB 以下、100 枚で 8MB 以下（base64 で 4/3 倍になる） | — | export.test |
+| 読み込むファイル | **20MB 以下**（03 §9.6 のまま） | 開く前に断る | QE-10 |
+
+### 1.7 計測の道具
+| 道具 | 中身 |
+|---|---|
+| `tools/check.mjs`（`npm run lint` の一部） | dist の生・gzip の大きさ、外部 URL、CSP。数値は `dist/build-report.json` |
+| `__game.debug.perf()` | `{bootMs, readyMarkMs, fps, longTasks, canvasBytes, saveWriteMs:{last, max}, forecastMs, reviewMs}` |
+| Playwright＋CDP（Chromium） | `Emulation.setCPUThrottlingRate`、`Performance.getMetrics`、`HeapProfiler.collectGarbage`。WebKit では使えないので、性能の合否は Chromium で決め、WebKit では例外が無いことだけを見る |
+| 自己診断 `?selftest=1`（T1 で作る） | 実機で保存・画像・音の解除・決定性のハッシュ・fps・予報の時間・起動時間・`storage.persist()` の結果を調べて 1 画面に出す（スクリーンショットで報告。QR-008） |
+
+---
+
+## 2. 互換性マトリクス
+
+### 2.1 対象と下限（ADR-0007）
+| 区分 | 環境 | 下限 | 主な検証 |
+|---|---|---|---|
+| **主（保証）** | iPhone の Safari（タブ表示・ホーム画面から起動） | **iOS 16.4**（iPhone 8 以降が上がれる版） | WebKit の E2E（エンジンとして）＋実機（ユーザー。最新の iOS と手元にあれば古い版） |
+| **主（保証）** | Android の Chrome | **Chrome 120**（Android 10 以上） | Chromium の E2E＋実機 |
+| 副（保証） | PC の Chrome・Edge（Windows・Mac） | 120 | desktop-chromium、file-chromium、file-edge（06 §7.1） |
+| 副（保証） | PC の Firefox | 128 ESR | ゲート前に手動スモーク（Playwright の firefox を入れる場合は 06 と相談。npm の依存は増えない） |
+| 副（努力） | macOS の Safari | 16.4 | desktop-webkit（参考） |
+| 副（努力） | iPad（Safari） | iPadOS 16.4 | tablet-webkit（06 §7.1） |
+| 対象外（動けば可） | iOS 16.3 以下、Chrome 119 以下、Samsung Internet など他のブラウザ | — | 検証しない |
+| 対象外（案内を出す） | アプリ内ブラウザ（LINE・Instagram・X などの中で開いた場合） | — | §2.5 |
+- 00 は OS の下限を定めていない。下限の決定は技術判断として本書と ADR-0007 で行い、PM に報告する（要件に影響するので、PM が 00 に書くかを決める）。
+- REQ-031 の受け入れ基準（ADR-0013）: ①`lint` の下限の禁止 API（SC-06）と tsc の `lib: ES2022` が通る ②E2E（WebKit・Chromium）が通る ③ユーザーの手持ちの端末で自己診断（DEV-01）が通る。**ユーザーの iPhone が 16.4 より古いと分かった場合（P0-8）は下限を iOS 15.4 に下げる**（target を `safari15.4` にし、禁止リストに複製版の配列メソッド・コンテナクエリ・`color-mix()` を足す）。15.4 より古ければ PM に上げる。
+- 03 の前提（`safari15`・`chrome100`）は ADR-0007 で引き上げた（03 は改訂待ち）。引き上げの理由: iOS 15 までしか上がれない端末は 2015〜2016 年発売の機種だけで、16.4 で `100dvh`・`structuredClone`・`Array.prototype.at`・`navigator.audioSession`（16.4）などがそろい、互換のための分岐と検証の負担が減る。
+
+### 2.2 ビルドのターゲットと API の下限
+- esbuild（JS・CSS とも）: `target: ['es2022', 'safari16.4', 'chrome120', 'edge120', 'firefox128']`。
+- **esbuild のターゲットは構文しか変換しない**。API（組み込み関数・DOM）は変換されないので、次の 2 つで縛る:
+  1. tsc の `lib` を **`ES2022`**（＋web は `DOM`・`DOM.Iterable`）に固定する。ES2023 以降の組み込み（`Promise.withResolvers`・`Object.groupBy`・`Set.prototype.union` など）は型エラーになる。
+  2. `tools/check.mjs` の**禁止 API リスト**（下限で使えない DOM・組み込み）。初版:
+
+| 禁止 | 理由（下限で使えない・不安定） |
+|---|---|
+| `Promise.withResolvers`、`Object.groupBy`、`Map.groupBy`、`Set.prototype.union/intersection/difference` など ES2024 以降 | Safari 17 以降 |
+| `requestIdleCallback`、`scheduler.postTask`、`scheduler.yield` | Safari に無い |
+| `OffscreenCanvas` | 03 の方針（iOS の版差を避ける） |
+| 正規表現の `v` フラグ（Safari 17）、`Iterator` ヘルパー（Safari 18.4） | 下限より新しい |
+| `structuredClone` は使ってよい（Safari 15.4） | — |
+- CSS: `:has()`（Safari 15.4）・コンテナクエリ（16）・`color-mix()`（16.2）・`dvh`（15.4）は使ってよい。`text-wrap: balance` など 16.4 に無いものは、無くても崩れない装飾だけに使う。CSS のネストは esbuild がターゲットに合わせて展開する。
+
+### 2.3 機能検出してから使う API（無ければ機能を出さない・別経路）
+| API | 用途 | 無いとき |
+|---|---|---|
+| `navigator.share`・`navigator.canShare({files})` | iOS の書き出し（03 §9.6） | `<a download>` |
+| `navigator.storage.persist()`・`estimate()` | ITP 対策・端末診断 | 呼ばない（診断に「未対応」） |
+| `navigator.wakeLock` | 試合中の画面スリープ防止 | 何もしない |
+| `navigator.vibrate` | Android の振動 | 何もしない（iOS には無い） |
+| `navigator.audioSession` | iPhone の消音スイッチ中も鳴らす設定 | 設定項目を出さない |
+| `createImageBitmap` | デコードの代替経路 | `<img>.decode()` だけ |
+| `AudioContext.getOutputTimestamp` | ミット・タップの時刻換算 | `currentTime − baseLatency` |
+| `visualViewport` | 高さの計算 | `innerHeight` |
+- 機能検出は `platform/env.js` に集め、各所は `env.has.share` などの真偽値だけを見る（UA 文字列での分岐は、iOS の判定などやむを得ないものだけにして `env.js` に閉じ込める）。
+- **安全なコンテキスト（https・localhost・file:// の一部）でしか動かない API**（Web Share・`storage.persist`・Wake Lock、ブラウザによっては `audioSession`）は、開発用 LAN（http）では動かない。I-025 の推奨（§11、`docs/tech/reviews/` の課題推奨）を参照。
+
+### 2.4 file:// で動かす場合（PC の副次要件）
+| 項目 | 扱い |
+|---|---|
+| スクリプト | IIFE 1 本をインライン。`<script type="module">`・外部 `src`・Service Worker・Worker は使わない |
+| localStorage | Chrome・Edge の file:// は**すべてのローカルファイルで共有**される → キーは必ず `ringline.` で始める |
+| IndexedDB | file:// で使えない・不安定なブラウザがある → ImageStore の縮退（idb → ls → mem）。可否はスパイク S-1 で Chrome・Edge・Firefox・Safari（Mac）について確かめる |
+| ファイルの場所 | ブラウザによっては HTML を別のフォルダに移すと保存領域が変わり、データが見えなくなる → 設定画面の「データ」欄と手順書に「移す前に書き出す」を書く |
+| ダウンロード | `<a download>` は file:// でも動く（E2E の file-chromium で確認） |
+| CSP | メタの CSP は file:// でも効く |
+| iPhone・Android | file:// は対象外（I-003） |
+
+**REQ-045 の受け入れ基準（ADR-0013）**
+| 環境 | 基準 | 検証 |
+|---|---|---|
+| Windows の Chrome・Edge | 作成 → 1 試合 → 再読み込みで続きから。外部への要求 0。画像は縮退でよいが、縮退を画面に出す。書き出し・読み込みが動く | E2E の file-chromium（ゲート前）・file-edge（フェーズ完了前） |
+| Firefox・Mac の Safari | 起動と 1 試合まで（保存の持続は問わない） | 手動（フェーズ完了前） |
+- ユーザーの PC の既定のブラウザが Firefox なら、Firefox を Chrome・Edge と同じ基準に上げる（P0-8 で PM が確認）。
+
+### 2.5 アプリ内ブラウザ
+- LINE などのアプリの中で URL を開くと、保存領域が Safari・Chrome と別になり、消えやすく、ダウンロードも失敗しやすい。`env.js` で代表的なアプリ内ブラウザを判定し、タイトルに「Safari／Chrome で開くと、データが消えにくくなります」を 1 行出すことを推奨する（文言と表示条件は 04 が決める。PM 経由で 04 に依頼）。
+
+---
+
+## 3. 信頼性（保存・例外・オフライン）
+
+| 項目 | 規則 |
+|---|---|
+| 保存の単位 | 受理したコマンドごとに同期で保存（03 §3.7）。`reduce` が例外を投げたコマンドは**保存しない**（前の状態のまま） |
+| 保存の控え | `.prev` へのローテーションは、**本体のチェックサムが正しいときだけ**行う（壊れた本体で正常な控えを上書きしない）。容量不足で控えを消すときは警告を出す |
+| チェックサム | セーブ・殿堂は `checksum32(str)`（UTF-16 コード単位の FNV-1a→fmix32。ASCII の制限なし）で計算する。**`hash32` は使わない**（03 §3.1 の `hash32` は ASCII 以外を throw するので、日本語の名前を含むセーブで必ず失敗する。03 改訂待ち。ADR-0004） |
+| 画像とセーブの順序 | 画像を先に保存し、成功してからセーブを書き換える（03 §7.6）。起動時に参照の整合を確かめ、画像の無い `mode:'user'` は標準絵で描いて印を出し、どこからも参照されない画像は削除する（QU-02） |
+| 起動の失敗が続く場合 | `app/boot.js` は起動の開始時に `ringline.meta.v1` の `bootFail` を +1、`app:ready` で 0 に戻す。**2 回続けて起動に失敗**していたら、最小の「セーフモード」画面（生のセーブの書き出し・控えに戻す・初期化して殿堂は残す）を出す（不正な状態のセーブで起動が止まり続けることを防ぐ） |
+| 2 タブ | `storage` イベントで検出して再読み込み（03 §5.5）。IndexedDB は `onversionchange` で閉じる |
+| 試合の再開 | 入力（MatchInput）＋選択ログからの再計算（03 §4.6）。`ENGINE_VERSION` が違えばログを捨てて最初から（QU-03） |
+| オフライン | 一度読み込んだ後は通信なしで最後まで動く（QE-16・DEV-12）。**読み込み自体のオフライン起動は保証しない**: 単一 HTML の制約で Service Worker を置けない（別ファイルが要る）ため。ホーム画面から開いたときにオフラインだと開けないことがある（ブラウザのキャッシュ次第）。これは既知の制限として PM に報告する |
+
+---
+
+## 4. セキュリティとプライバシーのチェックリスト
+
+### 4.1 外部通信ゼロ（多層。06 §9 と同じ）
+| # | 層 | 規則・検査 | どこで |
+|---|---|---|---|
+| N1 | CSP | §4.2 のメタを `<head>` の 2 番目（`<meta charset>` の次）、どの `<script>`・`<style>` よりも前に置く | ビルド、`lint`（SC-02） |
+| N2 | 静的検査（src と dist） | 禁止: `fetch(`、`XMLHttpRequest`、`WebSocket`、`EventSource`、`sendBeacon`、`importScripts`、動的 `import(`、`new Worker(`、`navigator.serviceWorker`、`window.open`、`location.assign/replace` と `location.href =`（`location.reload()` は可）、`<a href="http`、`<form`、`<iframe`、`<link rel="preconnect\|dns-prefetch\|prefetch\|preload\|modulepreload">`、`http://`・`https://`・`ws://`・`wss://`・`//ホスト` の文字列（許可は `http://www.w3.org/2000/svg`・`http://www.w3.org/1999/xlink`・`http://www.w3.org/1999/xhtml` だけ）、本番の dist にライブリロード（`__reload`）が無いこと | `lint`（SC-01） |
+| N3 | E2E の監視 | 全テスト共通のフィクスチャ: ①`context.route('**/*')` で配信元の文書・`data:`・`blob:` 以外の要求を**中止して記録**（記録が 1 件でもあれば失敗）②`page.on('request')`・`page.on('websocket')` ③`securitypolicyviolation` イベントを `__game.errors()` に記録し 0 件 ④終了時に `performance.getEntriesByType('resource')` に外部 URL が無い | すべての E2E |
+| N4 | オフライン | 読み込んだ後に `context.setOffline(true)` で作成 → 1 試合 → 画像の取り込み → 書き出しまで完走（QE-16） | `verify` |
+| N5 | 実機 | 機内モードで同じ流れ（DEV-12） | 実機 S2・S4 |
+| N6 | レビュー | 外部へ出る API・URL・外部リンクの追加は差し戻し | コードレビュー |
+
+### 4.2 CSP（ADR-0006）
+本番（`npm run build`）:
+```
+default-src 'none'; script-src 'sha256-<ビルドで計算>'; style-src 'unsafe-inline'; img-src data: blob:;
+font-src 'none'; connect-src 'none'; media-src 'none'; worker-src 'none'; frame-src 'none'; object-src 'none';
+manifest-src data:; base-uri 'none'; form-action 'none'
+```
+- `script-src` は `'unsafe-inline'` にせず、**インラインの `<script>` 1 本の SHA-256 をビルドで計算して書く**。万一 HTML が注入されても、インラインのイベント属性（`onerror=` など）と注入された `<script>` は動かない。`eval`・`new Function`・文字列の `setTimeout` も動かない。
+- `style-src 'unsafe-inline'` は残す（`style` 属性を使う部品があり、CSS の注入は外部通信が塞がれているので害が小さい）。
+- 03 §5.6 の CSP（`script-src 'unsafe-inline'`・`media-src data: blob:`・`worker-src blob:`）は本節に置き換える（03 は改訂待ち）。Worker が必要になったら ADR を改訂して `worker-src blob:` を足す。
+- dev ビルド（`--dev`）だけ、ライブリロードのために `connect-src 'self'` とライブリロード用スクリプトのハッシュを足す。`lint` は dist の CSP が本番の文字列と完全に一致することを検査する。
+- メタの CSP では `frame-ancestors` を指定できない（他サイトに `<iframe>` で埋め込まれうる）。守るべき操作が無い 1 人用ゲームなので受容する。
+
+### 4.3 ユーザー入力と表示
+| # | 規則 |
+|---|---|
+| D1 | 文字列の表示は `textContent`（`ui/dom.js` の `h()`・`text()`）だけ。`innerHTML`・`outerHTML`・`insertAdjacentHTML`・`document.write`・`Range.createContextualFragment`・`DOMParser` の結果の挿入は**禁止**（`lint` で検査）。固定の文字列でも使わない |
+| D2 | SVG は、肖像は**文字列を組み立てて `data:` URI の `<img>`** にする（`<img>` の SVG ではスクリプトが動かない）。インラインの SVG（G 縮小図など）は `createElementNS` で組み立てる。**SVG の文字列に利用者の文字列（名前など）を入れない** |
+| D3 | 名前・異名の入力は、`platform` ではなく `core/text.js`（純粋）で正規化する: NFC にする → 制御文字（Cc）・双方向の制御文字（U+202A〜202E、U+2066〜2069、U+200E・200F）・U+FEFF を除く → 前後の空白を除き、連続する空白を 1 つにする → 書記素（`Intl.Segmenter`）で 16 以下・UTF-16 で 64 以下に切る。空になったら「おまかせ名」。画面で何字で省略するかは 04 が決める（QU-06） |
+| D4 | インラインのイベント属性・`javascript:` URL・`target=_blank` のリンクを使わない |
+| D5 | `postMessage`・`message` の受信を使わない（埋め込みも外部連携もしない） |
+
+### 4.4 読み込むデータの検証（localStorage のセーブと書き出しファイル。ADR-0009）
+同じ検証を、localStorage からの起動時の読み込みと、書き出しファイルの読み込みの両方に通す（自分で保存したデータでも、別ツールでの編集・ブラウザの不具合・古い版で壊れうる）。
+| # | 規則 |
+|---|---|
+| V1 | **大きさの上限を先に見る**: ファイルは 20MB、各キーは §1.6 の拒否の値。超えたら `JSON.parse` しない |
+| V2 | **`JSON.parse` は reviver つき**で行い、キーが `__proto__`・`constructor`・`prototype` なら `InvalidDataError` を投げて**全体を拒否**する（正しいデータには出てこない）。入れ子の深さは 32 まで、ノード数は 200 万まで（解析後に反復で数える） |
+| V3 | **スキーマの検証は許可リスト方式**（`core/save/schema.js`）: 型、有限の数（NaN・Infinity なし）、整数であるべき値、列挙値、値域、文字列の長さ（名前は D3 の上限）、ID の形（`^pc_\d{1,3}$`、`^npc_\d{1,6}$`、`^per_\d{1,6}$`、`^img_[A-Za-z0-9_]{1,40}$`）、配列の長さの上限、参照の整合（`oppId` が `npcs` にある、`imageId` が画像にある）。未知のキーは書き出しファイルでは拒否、localStorage では捨てて警告 |
+| V4 | **検証済みの値だけで新しいオブジェクトを組み立てる**。読み込んだオブジェクトをそのまま状態に入れない。`Object.assign(既存, 読み込んだもの)` と再帰のマージは禁止（スプレッド `{...x}` は自前のプロパティを作るだけなので可）。ID をキーにする辞書は、キーを V3 の正規表現で検査してから作る |
+| V5 | **移行（migrate）**は schema n → n+1 の純粋関数の連鎖。各段の出力を検証する。現行より新しい schema は読み込まず、何も上書きしない（03 §9.3-5） |
+| V6 | チェックサムは**偶然の破損の検出用**で、改ざんの防止ではない（書き出しファイルは誰でも計算し直せる）。安全性は V1〜V5 で担保する。書き出しファイルの `checksum` の材料になる save・hall・settings の各ハッシュも `checksum32`（JSON 文字列に対して）で計算する（`hash32` は ASCII 以外で throw するため。ADR-0004） |
+| V7 | 読み込みの適用は「全部成功か、何も変えない」（03 §9.6 の a〜e の順序）。失敗したら理由（形式が違う・新しい版・壊れている・大きすぎる）を出す |
+| V8 | 読み込んだ文字列は D1 のとおり `textContent` でしか表示しない |
+
+### 4.5 画像の検証（ユーザー画像の取り込み・書き出しファイルの画像）
+| # | 規則 |
+|---|---|
+| I1 | ファイルの大きさ 20MB 以下（03 §7.6） |
+| I2 | **先頭のバイトで形式を判定**する（`file.type` と拡張子を信じない。一部の Android では `type` が空）: JPEG（FF D8 FF）、PNG（89 50 4E 47）、GIF（47 49 46 38）、WebP（RIFF….WEBP）、BMP（42 4D）、AVIF・HEIC（`ftyp` の brand）。それ以外（SVG・テキスト・不明）は「この画像は読み込めませんでした」 |
+| I3 | **デコードの前にヘッダーから寸法を読む**（JPEG の SOF、PNG の IHDR、GIF・WebP・BMP のヘッダー）。幅か高さが 16,384 を超える、または 6,400 万画素を超えるものは断る（4,800 万画素の iPhone の写真は通す）。寸法を読めない形式（HEIC など）はデコードを試し、I4 の時間制限で守る |
+| I4 | デコードは `<img>.decode()` を主にし（EXIF の向きをブラウザに任せる。03 §7.6）、10 秒で打ち切る。失敗したら `createImageBitmap` を試す。両方だめなら案内を出して終える。例外を外に漏らさない |
+| I5 | **必ず Canvas で描き直して JPEG にする**。元のファイルのバイト列は保存しない（EXIF の位置情報などのメタデータを残さない＝プライバシー）。透過は背景色で塗る |
+| I6 | 出力の検査: `blob.type === 'image/jpeg'`、256×256、50KB 以下 |
+| I7 | 使い終わったら `URL.revokeObjectURL`、`img.src=''`、作業 Canvas の `width=height=0`、`ImageBitmap.close()` |
+| I8 | 書き出しファイルの画像: base64 として正しい、復号後 64KB 以下、先頭が FF D8 FF、`hash` が一致、`<img>.decode()` で 256×256 以下にデコードできる（03 §9.6）。100 枚以下 |
+- **REQ-056 の受け入れ基準（ADR-0013）**: PNG・JPEG（EXIF の向きを反映）・WebP・GIF（1 枚目）は全対象端末で取り込める。HEIC は iOS で取り込める（OS が JPEG に変換）。iOS 以外の HEIC・AVIF・BMP は、ブラウザがデコードできれば取り込む。SVG・画像でないファイル・壊れたファイル・I1〜I4 の上限を超えるものは「この画像は読み込めませんでした」（理由つき）を出し、例外 0 件・既存データ不変。検証は QE-05・`*.calc.js` のユニット・DEV-05。
+
+### 4.6 ブラウザ内の保存の上限と失敗時の扱い
+| # | 規則 |
+|---|---|
+| S1 | `localStorage`・`indexedDB` を直接触るのは `platform/kv.js`・`platform/images/*` だけ。すべて try/catch し、`{ok:false, reason:'quota'\|'unavailable'\|'corrupt'\|'timeout'\|'unknown'}` で返す |
+| S2 | 容量不足の判定は `name === 'QuotaExceededError'`、`code === 22`、Firefox の `NS_ERROR_DOM_QUOTA_REACHED`（code 1014）をまとめて `quota` にする |
+| S3 | IndexedDB の `open` は 2 秒で打ち切って 1 回だけ再試行（03 §7.7）。`onblocked`・`onversionchange` を処理する。Safari で接続が切れる不具合（`UnknownError`・`InvalidStateError`）は 1 回だけ開き直し、だめなら `ls` に縮退する |
+| S4 | 縮退（idb → ls → mem、kv のメモリ縮退）したら、画面に常時表示する（03 §5.1・§7.7）。`__game.debug.storage.mode()` で読める |
+| S5 | 保存の上限は §1.6。保存する前に検査し、超えるなら保存しないで理由を出す（保存してから失敗させない） |
+| S6 | `navigator.storage.estimate()` の値は端末診断に出すだけで、判定には使わない（ブラウザごとに意味が違う） |
+
+### 4.7 iOS の 7 日削除（ITP）への対策（I-014・QR-009）
+| # | 対策 |
+|---|---|
+| T1 | ホーム画面から起動したアプリは Safari とは別に数えられ、使っていれば消されない → ホーム画面への追加を案内する（04 §4.1 の条件） |
+| T2 | `navigator.storage.persist()` を 1 回だけ要求する。呼ぶのは**最初の書き出しか最初の画像の保存の操作の中**（04 §4.14 の案に合わせる。03 §5.1 の「はじめる」は改訂待ち）。結果は `meta` に記録し、端末診断に出す。**許可されても削除の対象外になるとは保証されない前提で設計する** |
+| T3 | 書き出しの促しは日数（最後の書き出しから 7 日）だけでなく、**出来事を起点**にもする: 初回の 3 試合の後、キャリアの終わり、殿堂入り（QR-009 の提案。表示の文言と条件は 04） |
+| T4 | 削除が起きると記録（`lastExportAt` など）も消えるので、アプリからは削除を検出できない → **タイトルに「データを読み込む」を常に置き**、セーブが無いときは「書き出したファイルから戻せます」を出す |
+| T5 | 残る危険（書き出さずに 7 日あけた Safari の利用者のデータ消失）は残存リスクとして PM が受容を判断する（06 §17 D-5） |
+
+### 4.8 開発用サーバー
+- `tools/serve.mjs` は `dist/` だけを配信し、パスを正規化して root の外を読ませない。GET・HEAD だけ。ディレクトリの一覧を出さない。`0.0.0.0` で待ち受けるのは開発中の信頼できる LAN だけ（手順書に書く）。リポジトリのルート（`docs/`・`.git/`）は配信しない。
+
+---
+
+## 5. 保守性
+
+### 5.1 ディレクトリとモジュールの責務
+03 §1.3・§1.4 のとおり。追加の規則:
+- **DOM に依存しない計算は、DOM を触るモジュールから切り出して純粋なモジュールにし、ユニットテストの対象にする**。例: 試合画面の段（tier）と高さの計算は `ui/match/layout.calc.js`（純粋）と `ui/match/layout.js`（DOM）に分ける。純粋なファイルは名前を `*.calc.js` にし、カバレッジの対象に入る（§7.1）。
+- 1 ファイル 400 行を超えたら分割を検討する（`lint` は 600 行で警告）。1 関数 80 行を超えたらレビューで理由を聞く。
+
+### 5.2 依存方向（`lint` で機械検査。esbuild の `metafile` の import グラフで判定）
+| モジュール | import してよいもの |
+|---|---|
+| `src/config/` | なし |
+| `src/data/` | `config/` |
+| `src/core/` | `core/`、`config/`、`data/` |
+| `src/match/`、`src/portrait/`（`render.js` を除く）、`ui/**/*.calc.js` | `core/`、`config/`、`data/`、同じ層 |
+| `src/platform/` | `config/`、`platform/`、および core のうち `core/types.js`・`core/hash.js`・`core/save/**`（純粋。ルールを含まない）だけ |
+| `src/audio/` | `config/`、`data/`、`audio/`、`platform/`、`core/types.js` |
+| `src/ui/` | `config/`、`data/`、`core/`（読み取り関数・型）、`match/`、`portrait/`、`platform/`、`ui/` |
+| `src/app/` | すべて |
+| `src/main.js` | `app/boot.js` だけ |
+| `test/unit/` | `core/`・`match/`・`portrait/`（`render.js` 以外）・`config/`・`data/`・`*.calc.js`・`test/helpers/`。DOM を使うモジュールは import しない（jsdom などは入れない） |
+- 循環 import は禁止（`lint` で検出）。
+- `core`・`match`・`portrait`（純粋部分）の**禁止 API**（`lint`）: `window`・`document`・`navigator`・`localStorage`・`indexedDB`・`performance`・`Date.now`・`new Date(`・`Math.random`・`Math.exp/log/log10/log2/pow/sin/cos/tan/atan/atan2/hypot/cbrt/expm1/log1p/sinh/cosh/tanh`・`**`・`localeCompare`・`Intl.`・`toLocaleString`（ロケール依存）。03 §3.2 の決定性の規則を正とする。
+
+### 5.3 命名・書式
+03 §13 の規約 12・13 のとおり（関数・変数は camelCase、typedef は PascalCase、定数は UPPER_SNAKE、ファイルは camelCase.js、2 スペース、セミコロンあり、シングルクォート、1 行 120 字）。追加:
+- 真偽値は `is`・`has`・`can`・`should` で始める。
+- 単位を名前に入れる: `durationMs`、`delaySec`、`sizeBytes`、`lenChars`。
+- `Result` 型（`{ok:true, value}`／`{ok:false, reason, detail?}`）の `reason` は小文字の英単語の列挙（`'quota'` など）。画面の文言は `data/strings_ja.js` で `reason` から引く。
+
+### 5.4 型（JSDoc＋tsc。ADR-0002）
+- すべての `.js` の先頭に `// @ts-check`。export するものには JSDoc（引数・戻り値・意味・単位）。
+- 型検査は 3 つの設定で行う（`npm run lint`）:
+| 設定 | 対象 | lib | types |
+|---|---|---|---|
+| `tsconfig.core.json` | `src/config`・`src/data`・`src/core`・`src/match`・`src/portrait`（`render.js` を除く）・`src/**/*.calc.js` | `ES2022` | なし（DOM の型が混ざると型エラーになる） |
+| `tsconfig.web.json` | `src/**` | `ES2022`・`DOM`・`DOM.Iterable` | なし |
+| `tsconfig.node.json` | `tools/**`・`test/**` | `ES2022` | `node`（`@types/node` を devDependency に追加。ADR-0008） |
+- 共通: `checkJs`、`allowJs`、`noEmit`、`strict`、`noImplicitReturns`、`noFallthroughCasesInSwitch`、`module: ESNext`、`moduleResolution: Bundler`、`skipLibCheck`。
+- `any` は書かない。やむを得ない場合は `/** @type {any} */` に理由のコメントを付ける（レビューで確認）。`@ts-ignore` は禁止、`@ts-expect-error` は理由のコメント付きで可。
+- 03 §10.1 の `jsconfig.json` 1 本の案は本節に置き換える（03 は改訂待ち）。
+
+### 5.5 設定値の集約（`src/config/`）
+- マジックナンバーは `src/config/*.js` に置き、GDD・04 の節番号をコメントに書く（03 §13 規約 6）。表は `src/data/`。
+- 各ファイルは `export const X = Object.freeze({...})`。実行時に書き換えない（テストで差し替えるときは関数の引数で渡す）。
+- ファイルの持ち主（03 §12.1）: `fight.js`=T2、`career.js`=T3、`timing.js`=T5、`ui.js`=T4、`audio.js`=T7、`storage.js`=T4、`portrait.js`=T6。バランス担当は P1-7 で `fight.js`・`career.js` の係数だけを変える。
+- 技術の予算（§1 の数値）は `src/config/budget.js`（アプリが使うもの: 画像の上限、セーブの警告など）と `tools/budget.mjs`（ビルド・テストが使うもの: サイズ、起動時間など）に置き、本書の表と一致させる。
+- バランスの目標値は `tools/sim/targets.js` の 1 か所だけ（03 §11.3）。
+
+### 5.6 エラー処理
+| 種類 | 例 | 扱い |
+|---|---|---|
+| 想定内の失敗 | 容量不足、画像が読めない、ファイルの形式違い、IndexedDB が使えない | **例外にしない**。`Result`（`{ok:false, reason}`）で返し、画面は `reason` から文言を引いて出す。`console.error` には出さない（E2E のコンソールエラー 0 件の検査を誤って落とさないため。`log.info` に記録） |
+| プログラムの誤り | 不変条件の違反、未知のコマンド、型の食い違い、`ReplayMismatchError` | `Error` の派生クラス（`InvariantError` など。`code` を持つ）を投げる。境界（`store.dispatch`、シーンの `frame`・イベント処理の包み、`boot`）で捕まえて `app/errors.js` に記録し、`console.error` に出し、トースト「問題が起きました」を出して続けられるなら続ける。`reduce` の例外では保存しない（§3） |
+| 致命的 | 起動できない | §3 のセーフモード |
+- `window.onerror`・`unhandledrejection`・`securitypolicyviolation` を `app/errors.js` が捕まえ、最新 100 件をリングバッファに持つ（`__game.errors()`）。外部には送らない。
+- 空の `catch` は禁止。意図して無視するときは `// 意図的に無視: <理由>` を書く。
+- Promise は必ず `await` するか `.catch` を付ける（浮いた Promise を作らない）。
+
+### 5.7 ログ
+- `app/log.js` の `log.debug/info/warn/error` だけを使い、`console.*` を直接呼ばない（`lint` で検査。`tools/`・`test/` は除く）。
+- 本番ビルドの既定は `warn` 以上を記録、`?debug=1` か dev ビルドで `debug` 以上。記録は端末内のリングバッファ（200 件）だけで、外部に送らない。端末診断で見られる。
+- ログに画像のバイト列やセーブの全文を書かない（大きさ・ID・理由だけ）。
+
+### 5.8 文書化
+- 各モジュールの先頭に、責務と根拠の節（GDD §・03 §・04 §）を 1〜3 行で書く。
+- インターフェース（03 の凍結点 F1〜F5 のもの）を変えたら、03 を更新し、dev_log に書き、影響する担当に知らせる。テックリードの承認が要る（03 §12.1）。
+- 技術判断は ADR に残す（`docs/tech/adr/README.md` の手順）。
+- コメントは「なぜ」を書く。「何をしているか」はコードで分かるように書く。
+
+---
+
+## 6. テストのしやすさ
+
+### 6.1 純粋関数と差し替え（注入）
+| 差し替えるもの | 仕組み | テストでの使い方 |
+|---|---|---|
+| 乱数 | core の関数は `Rng` を引数で受け取る。シードは `deriveSeed(world, stream, ...ids)`（03 §3.1） | 固定のシードで決定的に検査。シードを振って性質を検査 |
+| 時計 | `TimeSource`（`app/time.js`。本番は `performance.now`、テストは `ManualTime`）。日時は `ctx.now`（`reduce` の第 3 引数） | E2E は `__game.debug.time.fastForward(sec)`。実時間の確認は QE-15 |
+| 保存先 | `kv`（localStorage の包み）と `ImageStore` はインターフェースで受け取る。`test/helpers/` にメモリ版と**障害を起こす版**（quota・unavailable・hang・corrupt） | ユニット。E2E は `__game.debug.faults()` |
+| 環境 | `platform/env.js` の判定結果を `__game.debug.env()` で上書きできる | QE-12（iOS・非 standalone・最終書き出し日時の偽装） |
+| 音 | `audio/engine.js` は `AudioContext` の作り方を引数で受け取る | ユニットではフェイク、E2E では本物 |
+- core の関数は**入力を書き換えない**（例外は MatchState。03 §3.2）。dev ビルドではストアの状態と MatchInput を deep freeze して違反を検出する。
+
+### 6.2 `window.__game` の契約（v1。03 §11.5・04 §12・06 §16 を 1 本化。ADR-0010）
+- **正はこの表**。03 §11.5 と 04 §12 の `window.__game.ui` は、この表に合わせて改訂する（04 の `__game.ui.tier` などは `layout()` に入れる）。
+- 共通の規則: ①返す値は JSON にできる素のデータの**複製**（内部の参照を渡さない）②`apiVersion` を持ち、互換の無い変更をしたら上げて QA に知らせる ③非同期のものは Promise を返す ④本番ビルドにも含める（配布物 1 枚でテストする）。`debug` は URL に `?debug=1` があるときか dev ビルドのときだけ生える ⑤`debug` 以外は副作用を持たない ⑥**再生位置より先の試合の情報を返さない**（`peekBuffer()` を除く。QR-028）。
+
+| 名前 | 返すもの・すること | 使う検査 |
+|---|---|---|
+| `apiVersion` | `1` | — |
+| `version` | `{app, engine, schema, phase, build}` | 全 E2E |
+| `ready` | 起動完了（`app:ready`）で解決する Promise | 全 E2E |
+| `scene()` | 現在のシーン ID | 全 E2E |
+| `state()` | `{save, hall, settings, ui}` の複製 | QE-11 |
+| `match()` | `null` か `{status, t, r, G, speed, paused, pauseReasons, prompt, result}`（再生位置まで） | E2E-06・10、QE-11 |
+| `layout()` | `{mode, tier, appH, safeArea:{top,right,bottom,left}, regions:{header, ring, graph, panels, speed}, graph:{ticker, scoreBand, chips, markers}}`（矩形は DOMRect 相当の素のデータ） | P1-M3、UI-L2、QE-01・03（T-01） |
+| `hitRegions()` | `{source:'dom'\|'canvas', id, x, y, w, h}[]` | P1-M2、UI-T1・T2 |
+| `errors()` | 捕まえたエラー・CSP 違反（最新 100 件） | 全 E2E |
+| `debug.newCareer({seed, preset, style, name})`・`dispatch(cmd)`・`goto(sceneId, fixture?)` | 状態を作る・シーンへ直行（T-09 の Phase2・3 のフィクスチャを含む） | E2E 全般 |
+| `debug.time.fastForward(sec)`・`setScale(k)`・`mode('real'\|'manual')` | 時計の操作（T-14） | E2E、QE-15 |
+| `debug.speed(1\|2)`・`pause()`・`resume()`・`choose(i)`・`skip()`・`forceRetire()`・`advanceCycles(n, bot)`・`setStat(k, v)` | 操作の近道 | E2E |
+| `debug.fps()`・`debug.perf()`・`debug.bench()` | §1 の計測値 | E2E-11、QE-13 |
+| `debug.audio.state()`・`debug.audio.voices()` | 音の状態・鳴っている声部の数 | QE-08、UI-S2 |
+| `debug.fxLog()` | 演出のログ（閃光・揺れ・インパクト・音の予約時刻）の最新 500 件 | UI-M1〜M5 |
+| `debug.storage.mode()`・`usage()`・`estimate()`・`clearAll()` | 保存方式・使用量 | QE-06、E2E-07 |
+| `debug.imageHash(id)` | 画像のバイト列の hash | P1-D1・D2 |
+| `debug.hashMatch()`・`debug.hashFights({seeds, R})` | 現在の試合のハッシュ／ブラウザの中で N 試合を計算したハッシュ（T-07） | QE-04 |
+| `debug.journal()` | §6.3 のコマンドの記録 | 欠陥の再現 |
+| `debug.safeArea({top, right, bottom, left})` | 安全領域の値の上書き（T-02） | QE-01 |
+| `debug.faults({idb, ls, imageDecode, share})` | 障害の注入（T-03）: `idb: 'unavailable'\|'hang'\|'quota'`、`ls: 'quota'`、`imageDecode: 'fail'`、`share: 'unsupported'` | QE-06 |
+| `debug.env({ios, standalone, inApp, lastExportAt, persist})` | 環境の偽装（T-04） | QE-12 |
+| `debug.metrics()` | 端末内の計測（プレイ時間の内訳・速度ごとの時間・スキップ数・選択の所要と時間切れ・重ね表示の切り替え。T-05） | DEV-09、PT |
+| `debug.display({fontScale:'large', wideFont:true})` | 文字サイズ「大」・広いフォントの強制（T-08） | QE-02・14 |
+| `debug.peekBuffer()` | 先行計算のバッファ（デバッグ専用。先の展開が見える） | 開発のみ |
+- 自己診断は `?selftest=1` で開く別の画面（T-06）。`__game` とは別に、画面に結果を出す。
+
+### 6.3 決定的なリプレイ
+| 単位 | 入力 | 再現の仕方 |
+|---|---|---|
+| 試合 | `MatchInput`＋`ChoiceRecord[]` | `simulateFight(input, {log})`・`replay(input, log)`（03 §3.3）、`node tools/sim.mjs one --seed --a --b --log`。ハッシュは `hashMatch` |
+| キャリア | 開始時のセーブ（または `null`）＋受理したコマンドの列（`{cmd, now}`） | `__game.debug.journal()` が `{v:1, engine, schema, initial, cmds}` を返す。`node tools/replay.mjs <journal.json>` が Node で `reduce` を順に適用し、最後のセーブのハッシュを出す。ブラウザのセーブのハッシュと一致すること |
+| エンジン間 | 固定シードの N 試合 | Node のゴールデン値と、Chromium・WebKit の中で計算したハッシュが一致（QE-04）。実機でも自己診断で同じハッシュ（DEV-01） |
+- `reduce` は `(save, cmd, ctx)` 以外の何にも依存しない。予報の本数のように端末の速さで変わる値は、`attachForecast` のようにコマンドの**データとして**記録されるので、記録からは同じ結果になる。
+- 欠陥の起票（`docs/qa/defects.md`）には、可能ならジャーナル（または `sim one` の引数）を付ける。
+
+### 6.4 ゴールデン値
+- 乱数・ハッシュの既知ベクトル（`test/fixtures/golden_rng.json`）、プリセットの SVG のハッシュ、試合の fixture のハッシュを固定する（03 §11.2）。
+- 変えてよいのは意図した変更のときだけ。`node tools/golden.mjs` で更新し、`ENGINE_VERSION` を上げ（試合の結果が変わる場合）、差分を dev_log に書く。レビューではゴールデン値の差分を必ず確認する。
+
+### 6.5 テスト可能性の規則（06 §16 の T-10〜T-13・T-15。ADR-0012）
+| # | 規則 | 担当 |
+|---|---|---|
+| T-10 | `tools/sim.mjs` の出力の各指標に、95% 区間（割合は 1.96·√(p(1−p)/N)、平均は 1.96·s/√N）と、前回の結果（`docs/test_reports/sim/` の最新）との差を付ける。判定は 06 §6.2 の pass／warn／fail | T2・T3 |
+| T-11 | 肖像の見本帳を作る道具 `tools/portraitSheet.mjs`（全プリセット＋ランダム 200 体 × 各表示サイズを 1 枚の HTML に並べる。QS-06）。出力はコミットしない | T6 |
+| T-12 | 文言データ（`src/data/*_ja.js`）は 1 件を `{id, text, tags, vars}` の形にする。`tags` は `'humor'\|'serious'` とカテゴリ、`vars` は差し込み変数の名前の配列。QU-05 がこの形を検査する（納品する GD に PM 経由で伝える） | T3（形式）・GD（中身） |
+| T-13 | UI・音は、`match/director` が出す「再生位置までの Cue」だけを読み、`MatchRunner` の先行計算のバッファを直接読まない（03 §4.7 を UI にも広げる）。`lint` で `ui/`・`audio/` から `match/runner.js` の import を禁止する（`app/` だけが持つ） | T5 |
+| T-15 | 画面に出す数値の丸め・ランク・％表示・「あと約 N 戦」などは、`core/format.js`（純粋）の関数 1 か所で作る。UI は自分で丸めない。丸めとランク判定の規則そのものは GDD に書く（企画オーナー。G0 の修正ラウンド） | T3（関数）・T5・T8（使う側） |
+
+---
+
+## 7. ユニットテストの充足基準
+
+DoD（qa/README §6.2）の「ユニットテストがある」を、テックリードが次の基準で判定する（05 §5.3）。**基準を満たさないタスクは未完了**。
+
+### 7.1 カバレッジ（モジュール別の下限）
+計測: `node --test --experimental-test-coverage --test-reporter=lcov --test-reporter-destination=coverage/lcov.info`（＋画面用の `spec`）。Node の `--test-coverage-lines` などの閾値は全体の値しか見ないので、`tools/coverage.mjs` が lcov を読んでモジュール別に判定する。
+- **テストが一度も import しないファイルは、カバレッジの表に出てこない**（0% ではなく「見えない」。2026-11-07 に Node 22.23.4 で確認）。そこで `tools/coverage.mjs` は下表の対象ファイルを列挙し、lcov に無いものは 0% として不合格にする。
+- lcov の `SF:` は Windows では `\` 区切りになるので、`/` に直してから照合する。
+- 1 行に収まる関数は、呼ばれなくても「行」は通ったことになる（宣言の行が実行されるため）。**関数のカバレッジも必ず見る**。
+
+| 対象 | 行 | 分岐 | 関数 |
+|---|---|---|---|
+| `core/rng.js`・`hash.js`・`seeds.js`・`math.js`・`text.js` | 100 | 95 | 100 |
+| `core/save/**`（schema・migrate・exportFormat） | 95 | 90 | 100 |
+| `core/fight/**` | 90 | 85 | 95 |
+| `core/stats.js`・`core/career/**` | 90 | 80 | 90 |
+| `match/**`、`portrait/**`（`render.js` を除く）、`src/**/*.calc.js` | 80 | 70 | 85 |
+| `core/**` 全体（06 §1 Q11 の目標と同じ） | 90 | 80 | — |
+| `data/**` | 閾値なし。**スキーマ検査のテストが必須**（P1-U4・U5、QU-05） | | |
+| `platform/**`・`app/**`・`ui/**`（`*.calc.js` 以外）・`audio/**` | ユニットの閾値なし。E2E で確かめる。ただし `platform/` の中の純粋な関数（形式の判定・寸法の読み取り・base64・チェックサムなど）は `*.calc.js` か `core/` に置いてユニットの対象にする | | |
+- 除外してよいのは、dev 専用の分岐（`__DEV__`）と、到達しないことを型で保証した `default` だけ。除外は `/* node:coverage ignore next */` に理由のコメントを付け、レビューで確認する。
+- 下限は「最低限」。下限を満たしても §7.2 の観点が欠けていれば不足とする。
+
+### 7.2 必須の観点
+| # | 観点 | 中身 | 特に必要なモジュール |
+|---|---|---|---|
+| U1 | 境界値 | 0・1・上限・上限+1・空・最大数。能力 1/99、才能上限 55/97、HP 0、G ±100、R=4/12、TP 0、疲労 0/100、画像 100 枚目と 101 枚目、セーブ 40 万文字 | core 全体、save、ImageStore の上限 |
+| U2 | 不変条件 | GDD §3.1 の I1〜I5、η ≥ 1.00（P1-T2）、才能上限の合計 560±7（P1-U6）、`reduce` が入力を変えない、受理しないコマンドで save が変わらない | fight、career |
+| U3 | 決定性 | 同じシード・入力 → 同じハッシュ（2 回実行・`replay`・区間ごとの `advance` で一致。P1-U1）。乱数を引く回数（03 §3.1）。ゴールデン値 | rng、hash、fight、portrait（SVG のハッシュ） |
+| U4 | 異常系 | 不正な入力（範囲外、NaN、未知の列挙値、ASCII 以外を `hash32` に渡す）で、決められた型の例外か `Result` が返る。部分的に壊れた状態が残らない | 全モジュール |
+| U5 | 移行 | `SAVE_SCHEMA` の各版のフィクスチャ（`test/fixtures/saves/schema<n>_*.json`）が読み込める。未来の版を拒否する。移行の後に検証を通る | save |
+| U6 | 式の手計算 | GDD の式は手で計算した具体例を 1 つ以上（例: 普通型 31 歳の加齢）。数値は期待値をそのまま書き、テストの中で同じ式を計算し直さない | career、fight、stats |
+| U7 | 検証と無害化 | §4.4 V1〜V5 と §4.5 の各規則に、拒否されるケースが 1 つ以上（`__proto__`、深すぎる入れ子、長すぎる名前、SVG の画像、寸法の上限超え） | save、text、画像の判定 |
+| U8 | 往復 | 書き出し → 読み込みで一致（P1-D1 の論理部分）、`seedToCode` ⇔ `codeToSeed`、JSON の往復で数値が変わらない | save、seeds |
+
+- タスクの完了を申告するときは、上の U1〜U8 のうち該当するものを、テストの名前と対応づけた表で示す（§7.5）。
+- モジュール別の追加の必須項目（lead-qa と合意）:
+  - **試合画面の段（tier）の計算**（`ui/match/layout.calc.js`）: 04 §5.1 の「実例（計算値）」の表の全行をそのままフィクスチャにして、tier と各領域の高さが ±1px で一致すること（UI-L2）。±8px のヒステリシスを境界値（例 H_avail 752・759・760・768 を上下から近づける）で検査すること（QR-001・002）。
+  - **`data/**`**: スキーマ検査に、テキストの静的検査（QU-05: 実況 24 字・本文 120 字・選択肢 16 字、差し込み変数がすべて解決できる、禁止語、重複、§6.5 T-12 の形）を含める。文言の納品のたびに `check` で回る。
+
+### 7.3 性質ベースのテスト（シードを振る大量実行）
+- 依存を足さず、`for (let i = 0; i < N; i++) { const seed = base + step * i; … }` で書く。**失敗したら、そのシードと入力を表示する**（そのまま `sim one` で再現できる形）。
+- 段階: **quick**（`npm run check`。1 本のテストファイルは 10 秒以内）と **full**（`npm run verify`・ゲート前。GDD どおりの件数）。環境変数 `TEST_TIER=full` で切り替える。GDD の受け入れ基準（P1-U1・U2・U6）の**合否は full で判定**する（lead-qa と合意）。
+- **試合エンジンを変えたコミットは、`check` でも試合のテストを full で回す**: `check` は `git diff --name-only HEAD`（ステージ済み・未ステージを含む）を見て、`src/core/fight/**`・`src/core/rng.js`・`hash.js`・`seeds.js`・`math.js`・`src/config/fight.js`・`src/data/styles.js`・`tactics.js`・`choices.js` のどれかが変わっていたら、`test/unit/fight.*.test.js` を `TEST_TIER=full` で実行する（lead-qa と合意。ゲートの前は常に full）。
+
+| 場所 | 性質 | quick | full |
+|---|---|---|---|
+| fight（P1-U1） | 2 回実行・`replay`・区間ごとの `advance` でハッシュが一致（選択なし／ランダムな選択ログ） | 200 シード | 1,000 シード |
+| fight（P1-U2） | I1・I3: \|G\|=100 は決着の tick だけ、判定の試合は全 tick で \|G\|<100、相打ち KO なし | 1,000 試合 × R=4〜12 | 10,000 試合 × R=4〜12 |
+| fight（P1-U3） | 予報・答え合わせの回数で本番の結果が変わらない | 50 シード | 500 シード |
+| career（P1-U6） | 才能上限の合計 560±7、各値 55〜97 | 2,000 人 | 10,000 人 |
+| career | bot で 1 キャリアが例外なく完走し、不変条件（試合数 ＝ 戦績の合計、資金の収支、年齢が増えるだけ）が成り立つ | 20 キャリア | 1,000 キャリア（`sim` 側） |
+| rng | `int(lo, hi)` が範囲内、`weighted` の分布（χ² の目安） | 10 万回 | 100 万回 |
+| save | 正しいセーブを 1 か所ずつ壊した変異（型・範囲・キー・`__proto__`・切り詰め）がすべて拒否され、例外が `InvalidDataError` だけ | 200 変異 | 2,000 変異 |
+| save | 書き出し → 読み込みの往復（画像 0・1・100 枚） | 3 ケース | 同じ |
+| portrait | 任意のシードの `randomParts` が値域内、SVG が決定的、12KB 以下（UI-P3） | 1,000 体 | 10,000 体 |
+| text（名前の正規化） | ランダムな Unicode 列で、出力が D3 の上限に収まり、制御文字が無い。2 回かけても変わらない（冪等） | 2,000 件 | 20,000 件 |
+
+### 7.4 書き方の規則
+- `node:test` と `node:assert/strict` だけを使う。テストの名前は「何をすると・どうなる」（例 `reduce: phase が camp でない時の setCamp は rejected を返し save を変えない`）。
+- 1 つのテストは 1 つの性質を見る。アサーションの無いテスト、スナップショットだけのテストは不可（ゴールデン値は §6.4 の対象に限る）。
+- 実装の内部（非公開の関数・内部状態）ではなく、公開の API で確かめる。
+- `setTimeout`・実時間を待たない。時計は `ManualTime`。
+- テストの間で状態を共有しない（モジュールの最上位に可変の状態を置かない。03 §13 規約 3）。
+- 不安定なテスト（実行ごとに結果が変わる）は 0 件。出たら原因を直す（再実行で済ませない。06 §11）。
+- 入力データは `test/helpers/builders.js`（`makeBoxer()`・`makeMatchInput()` など。既定値に上書きする形）で作り、巨大な固定ファイルに頼らない。
+- 欠陥を直すときは、再現テストを先に書く（03 §13 規約 14）。
+
+### 7.5 充足の判定の手順（DoD の技術項目）
+1. 担当が完了を申告するときに、次の 3 つを出す: ①`npm run check` の結果（緑）②`coverage/summary.md`（`tools/coverage.mjs` がモジュール別の表を出す）③観点の対応表（§7.2 の U1〜U8 × テストの名前。該当しない観点は「なし」と理由）。
+2. テックリードがレビューする:
+   - 下限（§7.1）を満たすか
+   - 観点（§7.2）に抜けが無いか。GDD の式・受け入れ基準（P1-Ux・Tx・Dx）に対応するテストがあるか
+   - アサーションの中身（期待値が手計算か、テストの中で同じ式を計算し直していないか）
+   - **抜き取りの壊し試験**: 重要な分岐か係数を 1〜2 か所わざと変えて（ローカルだけ。コミットしない）、テストが落ちることを確かめる。落ちなければ「不足」
+3. 判定: **充足**／**条件付き充足**（軽い不足があり、期限と担当を決めて次のタスクで補う）／**不足**（未完了。差し戻す）。
+4. 記録: `docs/tech/reviews/code_<タスク>_<日付>.md` に、判定・カバレッジの表・指摘を書く。リードQA が DoD の確認で参照する。
+
+---
+
+## 8. 依存関係の方針（ADR-0008）
+| # | 規則 |
+|---|---|
+| P1 | **実行時の依存（dependencies）は 0**。成果物（`dist/index.html`）にはこのリポジトリのコードだけが入る |
+| P2 | devDependencies は許可リストのものだけ: `esbuild`、`typescript`、`@playwright/test`（1.58.2）、`@types/node`（22 系）。それ以外を足すときは ADR を書き、テックリードが承認する（費用・外部サービスが関わるものは PM に上げる） |
+| P3 | 版は**完全に固定**（`^`・`~` を使わない）。`package-lock.json` をコミットし、インストールは `npm ci` |
+| P4 | 足す前に確かめる: 自前で数十行で書けないか、メンテナンスされているか、ライセンス（MIT・Apache-2.0・BSD・ISC）、推移的な依存の数、インストール時のスクリプトの有無 |
+| P5 | 版を上げるのは、フェーズの開始時か、必要な修正があるときだけ。上げたら `npm run verify` を通し、dev_log に書く。`@playwright/test` は手元のブラウザのキャッシュと同じ版にそろえる（03 §10.1） |
+| P6 | `npm audit` の結果は版を上げるときに確認し、開発用の依存の脆弱性でも成果物に入らないことを確かめる（dist の静的検査 N2 が最後の網） |
+| P7 | 外部のサービス（CDN・解析・フォント・エラー収集）は使わない |
+
+---
+
+## 9. コードレビューのチェックリスト
+すべてのタスクで、作者以外が確認する（05 §4.6）。テックリードが承認する。記録は `docs/tech/reviews/code_<タスク>_<日付>.md`（§7.5 と同じファイル）。
+| 区分 | 確かめること |
+|---|---|
+| 仕様整合 | GDD・03・04 の該当節（番号）と一致するか。数値は `config/`・`data/` にあり、節番号のコメントがあるか。仕様と違う判断をした箇所は decision_log の提案欄か ADR に出ているか |
+| 設計 | 依存方向（§5.2）を守るか。core に DOM・時刻・`Math.random`・超越関数が無いか。入力を書き換えていないか。DOM に依存しない計算は純粋なモジュールに切り出したか |
+| 規約 | `// @ts-check`・JSDoc・named export・命名・ファイルの大きさ。`console.*` を直接呼んでいないか。空の `catch` が無いか |
+| テスト | §7 の充足基準。直した欠陥の再現テスト。ゴールデン値の差分に理由があるか。E2E が要る変更なら E2E があるか |
+| 決定性 | 乱数を引く順序を変えていないか（変えたなら `ENGINE_VERSION` とゴールデン値）。`sort` の比較関数が全順序か。オブジェクトのキー順に依存していないか |
+| データ | `SaveData` の形を変えたら `SAVE_SCHEMA`・移行関数・フィクスチャがあるか。保存の上限（§1.6）を守るか。画像とセーブの書く順序 |
+| 性能 | rAF の中で毎フレーム配列・オブジェクトを作っていないか。`shadowBlur`・`filter` を使っていないか。Canvas の DPR 上限。長い計算の時間分割（8ms）。リスナー・タイマー・AudioNode・objectURL の後始末 |
+| セキュリティ・プライバシー | §4 のチェックリスト: 外部通信の API・URL が無い、`innerHTML` 等が無い、読み込むデータを §4.4 の手順で検証、画像を §4.5 の手順で扱う、ログに個人のデータを書かない |
+| 互換 | 下限（§2）で使えない API を使っていないか。機能検出（§2.3）。iOS・Android・PC・file:// の分岐が `env.js` に閉じているか |
+| アクセシビリティ | タップ領域 44px、ホバーに頼らない、色だけに頼らない（04 §9）、`aria-live`・`role=dialog`（UI-A4）、`prefers-reduced-motion`、文字は 12px 以上 |
+| テストのしやすさ | 新しい画面・状態に `__game` から到達できるか（`goto` のフィクスチャ）。検査に必要な値を `layout()` などで出しているか |
+| 文書 | 03・04・dev_log の更新。インターフェースを変えたら 03 と担当への連絡 |
+- 判定: 承認／条件付き承認（軽微な指摘を次のコミットで直す）／差し戻し。セキュリティ・データ消失・決定性に関わる指摘は条件付きにしない（直してから承認）。
+
+---
+
+## 10. npm scripts と `npm run check`
+06 §5.3 の案 1（03 の `check` を `lint` に改名し、`check` を 05 §4.6 のコミット前ゲートにする）を採る。中身は lead-qa と合意済み（2026-11-07）で、06 §5 と同じ値を使う。03 §10.1 の scripts は本節に置き換える（03 は改訂待ち。ADR-0011）。
+
+| コマンド | 中身 | 時間の目安 | いつ |
+|---|---|---|---|
+| `npm run lint` | ①`tools/check.mjs`: 依存方向・循環、core の禁止 API、下限で使えない API（SC-06）、`innerHTML` 等、`eval`・`new Function`、外部通信の API と URL、default export、`console.*`、ファイルの行数、`ui/`・`audio/` から `match/runner.js` の import（§6.5 T-13）、`:hover` だけで表示が変わる CSS の規則（SC-05）②tsc（core・web・node の 3 設定）③ビルドして dist を検査: 出力が 1 ファイル（SC-01）、生・gzip のサイズ予算（§1.1）、外部 URL・外部へ出る API（§4.1 N2）、`<meta charset>` が最初・CSP メタがその次でどの script・style・link よりも前、CSP が本番の文字列と一致しスクリプトのハッシュが合う（SC-02）、ホーム画面用の meta・アイコン・マニフェストがある（SC-03）、音声・画像ファイルが無い（SC-04）、ライブリロード（`__reload`・`EventSource`）が無い | 60 秒以内 | 保存のたび（任意）、`check` の最初 |
+| `npm run check` | ①`lint` ②ユニット quick＋モジュール別カバレッジ（§7.1）。試合エンジンを変えたときは試合のテストを full（§7.3）③`sim smoke`（T2 の完了までは省略）④E2E スモーク（下記）。②と③は並列、④はプロジェクトを並列に回す。**各段の所要時間を表示する** | **目標 5 分、上限 7 分** | **コミットの前に必ず**（DoD） |
+| `npm run verify` | `check`（ユニットは full）＋`sim accept --phase N`＋E2E の全プロジェクト・全シナリオ＋性能の計測（§1。CPU 4 倍・6 倍）＋オフライン完走（QE-16） | 30〜60 分 | ゲートの前、バランスの変更の後、1 日 1 回 |
+| `npm run soak` | 30 分相当の連続プレイ（メモリ・ノード・リスナー・AudioNode の増加）、QS-05 | 30 分 | フェーズの完了前 |
+| `npm test` | ユニットだけ（quick）。開発中の繰り返し用 | 60 秒以内 | 任意 |
+| `npm run build`・`build:dev`・`dev`・`serve`・`sim`・`e2e` | 03 §10.1 のとおり | — | — |
+
+**`sim smoke`**（30 秒以内。06 §5.3）
+- 標準対戦セットを各 R（4・6・8・10・12）で 400 試合ずつ回す。
+- ①不変条件 I1・I3（P1-U2 の縮小版）②固定シード 50 試合のハッシュがゴールデン値と一致（`ENGINE_VERSION` を上げずに結果が変わったら失敗）③**B-01・B-02・B-03・B-04・B-05・B-06・B-07・B-13** が「目標範囲 ± 2×標準誤差」に入る（どれも同じ試合の集計で、追加の計算は要らない）。
+- B-07 は N=400 だと判定の試合が少なく網として粗い（上限が約 9% まで広がる）。回帰の網としてだけ使い、合否は `sim accept`（full）で決める。
+- QS-08（判定試合の実時間。REQ-029 の 120 秒以内）は `sim smoke` では値を出すだけで、合否は `sim accept`（full）で決める。時間は画面と同じ `match/timeline.js` で計算する（ADR-0012 追補）。
+
+**E2E スモーク**（プロジェクト: iphone13-webkit **390×664**（Safari のタブ表示＝tier C）・pixel7-chromium 412×915・desktop-chromium 1366×768）
+| 時期 | 流れ |
+|---|---|
+| T1〜T7 の間 | 起動 → タイトル。コンソールエラー 0・例外 0・外部要求 0・CSP 違反 0・横スクロール 0 |
+| T8 以降 | 作成 → 1 試合（早送り）→ 結果 → 再読み込みで続きから（E2E-01 の縮小版）。上と同じ 0 件の検査 |
+
+- `check` が上限の 7 分を超えたら、テックリードとリードQA で相談して、遅いものを `verify` に移す。
+
+---
+
+## 11. 03・04・06 との対応と未決事項
+
+### 11.1 03 v1.0 から変える点（03 の改訂待ち。詳細は `docs/tech/reviews/03_tech_design_review_2026-11-07.md`）
+| 本書 | 03 v1.0 | ADR |
+|---|---|---|
+| 下限 iOS 16.4・Chrome 120、esbuild の target | `safari15`・`chrome100` | ADR-0007 |
+| CSP の `script-src` はハッシュ、`media-src`・`worker-src` は `'none'`、dev 用の別 CSP | `'unsafe-inline'`、`data: blob:` | ADR-0006 |
+| セーブのチェックサムは `checksum32`（ASCII の制限なし） | `hash32(body)`（ASCII 以外で throw） | ADR-0004 |
+| `.prev` へのローテーションは本体が正しいときだけ | 無条件にローテーション | ADR-0004 |
+| 型検査は 3 設定＋`@types/node` | `jsconfig.json` 1 本 | ADR-0002・0008 |
+| `lint`／`check`／`verify`／`soak` | `check` ＝ 静的検査＋tsc | ADR-0011 |
+| サイズ予算（生・gzip、Phase 別） | 警告 1.5MB・失敗 3MB | — |
+| `platform/` は `core/save/**` も import してよい | 「型・ハッシュのみ」（`saveStore`・`exportImport` と矛盾） | — |
+| `__game` の契約 v1（§6.2） | §11.5（04 §12 の `__game.ui` と二重） | ADR-0010 |
+| `persist()` を呼ぶ時点は最初の書き出し・画像の保存 | 「はじめる」の初回 | — |
+| 読み込むデータの検証 V1〜V8、画像の検証 I1〜I8 | 一部（`__proto__`・深さ・形式の判定・寸法の上限が無い） | ADR-0009 |
+| 起動の失敗が続くときのセーフモード | 無い | — |
+
+### 11.2 04 への依頼（PM 経由）
+- §12 の `window.__game.ui` を本書 §6.2 の `layout()`・`debug.fxLog()`・`debug.audio.voices()` に合わせる。
+- アプリ内ブラウザの案内（§2.5）と、出来事を起点にした書き出しの促し（§4.7 T3）の文言と表示条件。
+
+### 11.3 未決（合意・判断待ち）
+| # | 事項 | 相手 | 状態 |
+|---|---|---|---|
+| U-1 | `sim smoke` の指標・カバレッジの下限・full の運用・E2E スモークの段階・`check` の時間 | lead-qa | **合意済み**（2026-11-07。§7・§10 に反映。06 にも同じ値を書く） |
+| U-2 | 対応 OS の下限（本書の案を 00 に書くか） | PM | 報告（06 §17 D-6） |
+| U-3 | I-025（https の検証環境） | PM・ユーザー | 推奨を提出（`docs/tech/reviews/technical_issues_2026-11-07.md`） |
+| U-4 | オフラインでの起動を保証しないこと（§3） | PM | 報告 |
+| U-5 | REQ-031 の下限の条件（ユーザーの iPhone の OS 版）、REQ-045 の範囲をユーザーに一言添えることと PC の既定のブラウザ（ADR-0013） | PM（P0-8） | 確認待ち |
+| U-6 | 06 §8 の dist のサイズ（「警告 1.5MB・失敗 3MB は 03」）と gzip（当面は報告だけ）を、本書 §1.1 の値（Phase1 警告 0.8MB・失敗 1.0MB、gzip 失敗 300KB）にそろえる | lead-qa | 依頼済み |
+
+---
+
+## 変更履歴
+| 日付 | 版 | 内容 |
+|---|---|---|
+| 2026-11-07 | v1.0 | 初版。非機能の予算、互換、信頼性、セキュリティ、保守性、テストのしやすさ、ユニットテストの充足基準、依存、レビュー、npm scripts |
+| 2026-11-07 | v1.1 | lead-qa との合意（§7.2 の tier 計算・data のテキスト検査、§7.3 の full の運用、§10 の `sim smoke` の指標・E2E スモークの段階・時間の上限・静的検査の追加）。I-029 の判断（§6.5 T-10〜T-15、ADR-0012）。I-028 の技術 3 件（§2.1 REQ-031、§2.4 REQ-045、§4.5 REQ-056、ADR-0013） |

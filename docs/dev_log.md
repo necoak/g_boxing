@@ -26,6 +26,7 @@
 - 途中で PM の決定（D-016〜D-020）と PMO の起票（I-004・007・014・019 を high、I-008 を medium、I-025・I-028・I-029 を新規）が出たので、登録簿・トレーサビリティ・06 に反映した。P1-T3 の扱いは D-017 で決定済み。
 - 残課題: `npm run check` の定義の食い違い（05 §4.6 と 03 §10.1。テックリードと合意する）、https の検証環境（I-025）、要明確化 12 件の基準（I-028）、テストの無い要件の 03 への取り込み（I-029、テックリード）、対応 OS の下限（テックリード）、B-08 Δ0 の試行数（企画オーナー）。04 §12（UI 受け入れ基準）が出たら traceability と 06 に取り込む。設計 v1.1 が出たら机上レビュー（`docs/qa/reviews/design_v1.1_2026-11-07.md`）を行い、06 を v1.0 にする
 - 追記（同日）: テックリードのユニット充足基準・`npm run check` 構成案に大筋合意し、06 の数値（性能予算・外部通信の多層検査）と追加意見を返した。06 のカバレッジの記述は `docs/tech/guidelines.md` 参照に変更。サブPM の I-028 振り分け案に回答し、traceability §3 の REQ-002・003・004・023・029・045 の基準案を「人のテストプレイヤーを前提にしない／P1-T3 に依存しない」形に修正
+- 追記（同日 22:00）: D-023・D-024 と ADR-0007・0011・0012・0013 を反映。06 に §15.2「要件の受け入れ基準（確定分）」を新設し、REQ-002・003・004・029（上限）・031・032・033・045・056 の 9 件を載せた。traceability は テスト定義済 65・要明確化 3（REQ-011・023・051。ユーザー確認待ち）。06 §5（check の構成は ADR-0011 で決定）・§13（QA 追加テストは ADR-0012 で全件採用）・§17 を更新。REQ-029 の上限 120 秒は、12R の判定試合でダウンが多いと約 124 秒になる試算が出たので、06 §15.2 に注意を書き、実時間の分布を測る QS-08 を追加した
 
 ## 2026-11-07 サブPM — 起動・連絡経路の切り替え
 - やったこと: CLAUDE.md、05（§4〜§6）、pmo/README.md、dashboard_sync_state.json、issues.md、decision_log、00、qa/traceability.md を読み、サブPM（`sub-pm`、D-019）として起動した
@@ -38,3 +39,23 @@
 - 気づいた不具合: 前回の同期で、ダッシュボードの dataset の `source.url` が `C:/Program Files/Git/_blob/<id>` になっている（Git Bash が `/_blob/...` の引数をファイルのパスに書き換えた）。ページはこの URL から status.json を読むので、表示が更新されていなかった可能性がある。→ PMO の 21:30 の更新を同期（v6、asset eef43df8…）するときに sync-prep.mjs を PowerShell から実行し、`/_blob/<id>` に直した。旧 asset は削除。手順の注意を dashboard_sync_state.json の note に書いた
 - 残課題: lead-qa・tech-lead の回答を pm_inbox に反映する
 - 追記（21:35）: メイン PM から体制変更（D-020: 個別の連携はサブPM に一本化、D-021: ワークフロー統制をサブPM に移管）。サブPM には Workflow ツールが無いので、台本を `tools/workflows/` に書いてメイン PM に起動依頼する。lead-qa の回答で I-028 の振り分けを確定（ユーザー確認 7 件 PI-001〜005・007・010、チーム内 9 件 PI-006）。06 §17 の D-5（7 日削除の受け入れ）・D-7（やり直しの受容）を pm_inbox へ。段取り・申し送りの置き場として `docs/pmo/subpm_board.md` を作成
+
+## 2026-11-07 テックリード — 起動・技術指針と ADR
+- やったこと: CLAUDE.md・00・02・03（全節）・04（技術に関わる節）・05・decision_log・pmo/issues・qa（README・risk_register）・06 v0.9 ドラフトを読み、技術指針・ADR・03 のレビュー・技術的な課題への推奨を作成。Node 22.23.4 で組み込みカバレッジを試し、①閾値フラグは全体値だけ ②テストが import しないファイルは表に出ない ③lcov の `SF:` は Windows で `\` 区切り、を確認して指針に反映
+- 成果物:
+  - `docs/tech/guidelines.md` v1.0（非機能の予算、互換の下限、信頼性、セキュリティ・プライバシーのチェックリスト、保守性、テストのしやすさと `window.__game` 契約 v1、ユニットテストの充足基準、依存の方針、コードレビューのチェックリスト、`lint`／`check`／`verify`／`soak`）
+  - `docs/tech/adr/README.md` と ADR-0001〜0011（単一 HTML、JSDoc＋tsc 3 設定、純粋・決定的なコア、保存方式とチェックサム、テスト基盤、外部通信ゼロと CSP ハッシュ、対応の下限 iOS 16.4・Chrome 120、依存の方針と `@types/node`、読み込むデータの検証、`__game` 契約、npm scripts）
+  - `docs/tech/reviews/03_tech_design_review_2026-11-07.md`（条件付き通過: Blocker 0／Major 13／Minor 10／Question 2。03 は編集していない）
+  - `docs/tech/reviews/technical_issues_2026-11-07.md`（I-006・I-014・I-019・I-025 の推奨）
+- 主な決定（TL 決定。PM は decision_log へ転記）: サイズ予算 Phase1 1.0MB・gzip 300KB、起動 CPU 4 倍で 3.0 秒、対応の下限 iOS 16.4／Chrome 120、CSP の script-src をハッシュ化、セーブのチェックサムを `checksum32` に分離（03 の `hash32(body)` は日本語で必ず失敗）、devDependency に `@types/node` を追加、`check` は 05 §4.6 の定義（06 案 1）
+- 残課題:
+  - lead-qa とユニットの充足基準・`sim smoke` の指標の合意（協議中。結果は guidelines §11.3・ADR-0011 に反映）
+  - PM 判断: 対応 OS の下限を 00 に書くか、I-025 の案（推奨は案A ローカル https）をユーザーに聞く、ITP の残存リスクの受容、オフラインでの起動を保証しないこと、`@types/node` の decision_log 転記
+  - 04 への依頼（PM 経由）: `window.__game.ui` を guidelines §6.2 に統合、アプリ内ブラウザの案内と出来事を起点にした書き出しの促しの文言
+  - 03 の改訂（ワークフロー完了後に PM から引き取りの依頼を受けて、レビューの TR-01〜25 を反映）
+
+## 2026-11-07 テックリード — lead-qa との合意・I-029・I-028 の判断
+- やったこと: lead-qa の回答（ユニットの充足基準・npm run check に大筋合意＋追加意見）を全面的に取り入れて合意。sub-pm・lead-qa からの判断依頼（I-029、I-028 のうち REQ-031・045・056、06 §16 の T-01〜T-15）に回答
+- 成果物: `docs/tech/guidelines.md` v1.1（§2.1・§2.4・§4.5 に受け入れ基準、§6.5 テスト可能性の規則 T-10〜T-15、§7.2 tier 計算のフィクスチャ・data のテキスト検査、§7.3 試合エンジン変更時の full、§10 sim smoke の指標 B-01〜07・B-13・E2E スモークの段階・check は目標 5 分／上限 7 分）、ADR-0012（QA 追加テストを全部採用し T1〜T8 に割り当て、QS-07 を Phase1 に前倒し）、ADR-0013（REQ-031 は iOS 16.4／Chrome 120・ユーザーの端末次第で 15.4、REQ-045 は Chrome・Edge で作成→1 試合→再読み込み＋書き出し、REQ-056 は PNG・JPEG・WebP・GIF を保証し SVG・上限超えを断る）、ADR-0011 を合意済みに更新
+- 残課題: 06 §8 のサイズ・gzip の値を guidelines §1.1 にそろえる（lead-qa に依頼済み）。P0-8 でユーザーの iPhone の OS 版と PC の既定のブラウザを確認（sub-pm 経由でメイン PM へ）。03 v1.1 での取り込み（引き取りの依頼待ち）
+- 追記（テックリード）: lead-qa が追加した QS-08（判定試合の等速の実時間の分布、REQ-029 の 120 秒以内）を採用した（ADR-0012 の追補、guidelines §10）。合否は `sim accept`（full）で決め、smoke では値を出すだけにする。時間は画面と同じ `match/timeline.js` で計算する。G1 の前に回すため、`match/timeline.js` と `config/timing.js` の持ち主を T5 から T2 に移す（03 v1.1 で反映）
