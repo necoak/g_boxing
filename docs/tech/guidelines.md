@@ -278,17 +278,36 @@ manifest-src data:; base-uri 'none'; form-action 'none'
 | T3 | 書き出しの促しは日数（最後の書き出しから 7 日）だけでなく、**出来事を起点**にもする: 初回の 3 試合の後、キャリアの終わり、殿堂入り（QR-009 の提案。表示の文言と条件は 04） |
 | T4 | 削除が起きると記録（`lastExportAt` など）も消えるので、アプリからは削除を検出できない → **タイトルに「データを読み込む」を常に置き**、セーブが無いときは「書き出したファイルから戻せます」を出す |
 | T5 | 残る危険（書き出さずに 7 日あけた Safari の利用者のデータ消失）は残存リスクとして PM が受容を判断する（06 §17 D-5） |
+| T6 | **iOS ではホーム画面のアプリと Safari のタブで保存領域が分かれる前提で設計する**（I-035）。ホーム画面に追加しても、Safari で遊んだセーブは自動では移らない。移す手段は書き出し → 読み込みだけ。詳細は下の「ホーム画面のアプリへの移し方」 |
 
 **技術側の受け口**（03 v1.1 に入れる。文言と出す時機の値は企画オーナーが 04 で決める。申し送り L-15）
 | 部品 | 中身 |
 |---|---|
-| 判定の関数 | `core/backup.js` の純粋関数 `backupAdvice(meta, save, env, nowIso) → {installHint:boolean, exportPrompt:null\|{reason:'days'\|'firstFights'\|'careerEnd'\|'hallOfFame'\|'neverExported'}, persistAsk:boolean}`。DOM・時刻を直接読まない（`nowIso` は引数）。ユニットテストの対象 |
+| 判定の関数 | `core/backup.js` の純粋関数 `backupAdvice(meta, save, env, nowIso) → {installHint:boolean, installFlow:'exportFirst'\|'direct'\|null, importHint:boolean, transferredNotice:boolean, exportPrompt:null\|{reason:'days'\|'firstFights'\|'careerEnd'\|'hallOfFame'\|'neverExported'}, persistAsk:boolean}`。DOM・時刻を直接読まない（`nowIso` は引数）。ユニットテストの対象 |
 | しきい値 | `config/backup.js`（何日で促すか、初回の何試合後か、閉じたら何日出さないか）。04 が決めた値を入れる |
-| 記録（端末ごと） | `ringline.meta.v1` に `{lastExportAt, persistAsked, persistResult:'granted'\|'denied'\|'unsupported'\|null, installHintDismissedAt, exportPromptDismissedAt, promptedReasons:string[]}`。meta が無い（削除の後）のは「一度も書き出していない」と同じに扱う |
+| 記録（端末ごと） | `ringline.meta.v1` に `{lastExportAt, persistAsked, persistResult:'granted'\|'denied'\|'unsupported'\|null, installHintDismissedAt, dismissedAt:Record<reason, string>, promptedReasons:string[], lastExportFightNo:number\|null}`。`lastExportFightNo` は書き出したときの通算試合数（「最後の書き出しから 7 日以上かつその後 3 試合以上」の判定用。企画オーナーの案 04 Q-14）。`dismissedAt` は場面ごとに閉じた日時（同じ場面は 7 日出さない）。meta が無い（削除の後）のは「一度も書き出していない」と同じに扱う |
 | 出来事の起点 | `CoreEvent` の `fightCommitted`（初回の 3 試合）、`retired`（キャリアの終わり）、殿堂入り（P3）を `app/` が受けて `backupAdvice` を呼ぶ |
 | 環境 | `platform/env.js` の `ios`・`standalone`（`display-mode: standalone` か `navigator.standalone`）・`inApp`。`__game.debug.env()` で偽装できる（QE-12） |
 | `persist()` | 最初の書き出しか最初の画像の保存の**操作の中で** 1 回だけ（T2）。結果を meta に書き、端末診断に出す。`navigator.storage` が無い（http・古い版）ときは `'unsupported'` |
 | タイトルの「読み込む」 | セーブが無いときも常に表示（T4） |
+| ホーム画面のアプリかどうか | `env.standalone` ＝ `matchMedia('(display-mode: standalone)').matches` か `navigator.standalone === true`（iOS）。起動時に 1 回判定し、表示の切り替え（`display-mode` の変化）も購読する |
+
+**ホーム画面のアプリへの移し方（I-035。iOS）**
+- 事実の整理:
+
+| 項目 | 扱い |
+|---|---|
+| Safari とホーム画面のアプリの保存領域 | **分かれるものとして扱う**。WebKit の説明ではホーム画面の Web アプリは Safari とは別に扱われ（7 日の数え方も別）、Safari で保存したデータはホーム画面のアプリから見えないことが広く知られている。iOS の版ごとの挙動は実機で確かめる（DEV-06 に追加） |
+| ホーム画面のアイコンを削除したとき | そのアプリの保存領域も消えると考える（案内に「アイコンを消すとデータも消えます」を入れる。文言は 04） |
+| Android（Chrome） | ホーム画面のショートカット・インストールしたアプリは Chrome と同じ保存領域を使うと理解しているが、実機が無いので未確認（D-043）。案内は iOS だけに出す |
+| 保証できること | 書き出し → 読み込みで、セーブ・殿堂・設定・画像が完全に移る（P1-D1）。ホーム画面のアプリの中でも、書き出し（Web Share）と読み込み（ファイルの選択）が使える（Web Share は https が必要＝I-025） |
+| 保証できないこと | 自動で移すこと（2 つの保存領域の間に通り道が無い。外部通信もしない）。片方から、もう片方にデータがあるかを知ること。移した後に 2 つのセーブが別々に進むのを止めること |
+
+- 流れ（技術の受け口。文言と時機は 04）:
+  1. **Safari 側でホーム画面への追加を案内するとき、セーブがあれば先に書き出しを求める**: `backupAdvice` は `installHint` を出す条件で、セーブがあれば `installFlow:'exportFirst'` を返す。案内の中に「書き出す」ボタンを置き、書き出したら `meta.transferExportAt` を記録する。
+  2. **ホーム画面のアプリの初回起動**: `env.standalone` かつ セーブ・殿堂・meta が空 のとき、`backupAdvice` は `importHint:true` を返す。タイトルに「Safari で遊んでいたデータは、Safari で書き出したファイルをここで読み込むと移せます」と「データを読み込む」を出す。案内を閉じるか、新しく始めるか、読み込んだら `meta.standaloneIntroAt` を記録して出さない。
+  3. **移した後の Safari 側**: `meta.transferExportAt` があり、`env.standalone` でないなら、タイトルに「ホーム画面のアプリに移した場合、ここのデータは更新されません」を出す（`backupAdvice` の `transferredNotice:true`）。Safari 側のデータを消すかは利用者に任せる（既存の「すべてのデータを削除」）。
+- テスト: `backupAdvice` のユニット（standalone・空の保存領域・セーブの有無・`transferExportAt` の組み合わせ）、QE-12 に `__game.debug.env({standalone:true})` と空の保存領域での `importHint` を追加。実機（DEV-06 に追加）: Safari で遊ぶ → 書き出す → ホーム画面に追加 → 開くと空であることを確かめる（保存領域が分かれるかの確認）→ 読み込む → 戻る。書き出しの Web Share は https が要るので、I-025 の案A の環境で行う。
 
 ### 4.8 開発用サーバー
 - `tools/serve.mjs` は `dist/` だけを配信し、パスを正規化して root の外を読ませない。GET・HEAD だけ。ディレクトリの一覧を出さない。`0.0.0.0` で待ち受けるのは開発中の信頼できる LAN だけ（手順書に書く）。リポジトリのルート（`docs/`・`.git/`）は配信しない。

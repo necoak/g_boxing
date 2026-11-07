@@ -56,6 +56,7 @@
 | TR-28 | Major | テスト | §11.3 `timeModel`、§11.6 P1-T3 | 時間モデルが全等速の式だけで、新しい時間要件（速度操作を自由にした実プレイ）を見積もれない。プレイ時間の記録が `career.flags` の合計だけで、速度ごとの時間・スキップ・オートが分からない | 00 P0-8a 1、D-017・D-043 | `timeModel` に ×2 の割合・スキップ率・オートの引数を足す。記録は guidelines §6.6 の `career.playtime` にし、計測値はコマンドのデータとして渡す | ADR-0014 §4、guidelines §6.6 |
 | TR-29 | Major | 要件・時間 | §4.5 タイムライン、`config/timing.js` | D-044 で「判定試合 120 秒以内を演出側で収める」と決まったが、カウントの長さが k だけの式（0.6+0.35k）で、2 回目以降のダウンを短くする・判定の発表を設定で縮める形になっていない | D-044、06 §15.2、QS-08 | `countSec(k, n)`（n = その試合の何回目のダウンか）と `DECISION_SEC` を設定値にし、`buildTimeline` が n を数えて割り付ける。持ち主は T2（ADR-0012 の追補） | ADR-0012 追補 |
 | TR-30 | Minor | テスト | §3.3 `simulateFight`、§11.3 | bot が試合中の選択を状況に応じて選ぶ口が無い（ログかセコンド方針だけ）。QS-09 で要る | QS-09 | `simulateFight(input, {chooser})`。chooser は提示の時点の見える情報だけを受ける純粋関数。無作為の bot は sim 専用の派生シードを使う | ADR-0014 §5 |
+| TR-31 | Major | データ・端末差 | §5.1、§7.8（ITP の対策）、§9.6 | iOS ではホーム画面のアプリと Safari の保存領域が分かれる（I-035）。ホーム画面への追加を勧めると、Safari のセーブが見えなくなり「データが消えた」と受け取られる。03 には移し方も、ホーム画面のアプリの初回起動の扱いも無い | I-035、QR-009 | `env.standalone` の判定、`backupAdvice` の `installFlow`・`importHint`・`transferredNotice`、`meta.transferExportAt`・`standaloneIntroAt`。移す手段は書き出し → 読み込みだけ | guidelines §4.7 T6、ADR-0004 追補 |
 - 性別（00 P0-8a 3）: 03 v1.0 には性別のフィールドも分岐も無いので、変更は要らない（ADR-0014 §3）。
 
 ## 03 の中で良くできている点（変えないこと）
