@@ -36,6 +36,8 @@
 - 追記（同日 23:05）: サブPM の申し送り L-15（7 日削除の対策は PI-008 を待たずに v1.2・03 に入れる）を受け、CK-15 を「v1.2 と 03 に対策が入っているか」に直した。06 §17 D-5 と QR-009（状態を「対処中」に）も同じ扱いに更新
 - 追記（同日 23:15）: D-047（試合中の選択肢の効き目を v1.2 で解消。目標値は企画オーナーとリードQA で合意）を受け、lead-designer に B-25・B-26 の測り方の条件（種類ごと・対の比較・10R と 6R・5,000 場面以上・上限 15pt 超は warn・任意で B-27）を提案。06 §15.2 REQ-004 に④（合意待ち）、チェックリストに CK-21、QR-032 に D-047 を追記
 - 追記（同日 23:25）: サブPM の依頼で企画オーナーの下書き（lead_designer_drafts.md 22:30 版）を CK で事前確認し、reviews/design_v1.1 §A-2 に記録。所見: P1-T3 案は D-043 と合う（06 §15.2 REQ-027 をこの形にそろえた）／§6.2 のおまかせ規則では B-26 を満たせない見込みで、B-26 は方針の質と逆向きの指標 → B-27 を合否に、QS-09 の比較相手を「場面ごとに最良を選ぶ bot」にする案を提示／§4.2 の演出時間でも 12R・ダウン 6 回で 120.0〜122.3 秒 → 3 回目以降のダウンの短縮案／P1-P1 の書き換えと I-031 が未記載／PI-007 は D-045 で決定済み／オート＝セコンド方針が ADR-0014 と食い違う。06 §15.2 REQ-011 に情報のシート（04 Q-11）を追加。指摘は lead-designer・tech-lead に直接送付
+- 追記（同日 23:45）: I-035 を採点して QR-049（ホーム画面のアプリと Safari のタブで保存領域が分かれる。QR-009 の対策の副作用）を新設、high（4×4×4＝64）。PMO に I-035 の high への引き上げと紐付けを依頼。CK-15 に「ホーム画面に追加するときの移し方の案内」を追加、06 の QE-12 を拡張し DEV-13（Safari → ホーム画面のアプリの移し替え、https が必要）を追加。テックリードの訂正で QE-19 にスキップとの一致の検査を戻し、QU-05 の実況の字数は v1.2 で 20 字に直す予定と注記。登録簿は 49 件（high 5）。QA 文書の整合チェックを `docs/qa/tools/verify_qa_docs.mjs` として保存。引継書 `docs/handover/agents/lead-qa.md` v0.9 を作成
+- 追記（同日 23:55）: テックリードの回答を反映。オート＝セコンド方針（ADR-0014 §1 の訂正）と 03 の CSP（03 レビュー TR-10 で P0-10 の対象）を reviews §A-2 で解決済みに。I-035 の設計（guidelines §4.7 T6: exportFirst・importHint・transferredNotice）と起動前の偽装（`__GAME_ENV__`＋addInitScript）を 06 の QE-12・T-04 に反映し、QR-049 を「対処中」に。実機確認の番号は 06 の DEV-13 にそろえるようテックリードに依頼
 
 ## 2026-11-07 サブPM — 起動・連絡経路の切り替え
 - やったこと: CLAUDE.md、05（§4〜§6）、pmo/README.md、dashboard_sync_state.json、issues.md、decision_log、00、qa/traceability.md を読み、サブPM（`sub-pm`、D-019）として起動した
@@ -92,3 +94,9 @@
 - やったこと: sub-pm の依頼で `docs/pm/lead_designer_drafts.md`（TL-1〜8、TL が決める 03 Q 6 件、共同の 6 件、§4.2 の既定値、03 と 04 の食い違いの裁定）を技術の面から確かめた。技術的に無理なものは無く、すべて受けた。結果は企画オーナーに直接伝えた
 - 成果物: `docs/tech/reviews/lead_designer_drafts_review_2026-11-07.md`（技術の約束: タイムラインの区間ごとの速度の決まり、`countSec(k, n)`・`DECISION_SEC` の既定値、ヒットフレーム 60ms・15% を設定値で確定、共通乱数の種と SE、予報の試合中 4ms、オートはセコンド方針＝`ChoicePrompt.autoId`、`view` だけを読むおまかせ方針、選択肢なしの検証専用引数、`core/format.js` の丸め）。ADR-0014 §1 を訂正（オートはセコンド方針で選ぶ。QE-19 のスキップとの一致を戻す）。guidelines §4.7 の meta に `lastExportFightNo`・場面ごとの `dismissedAt` を追加
 - 残課題: 03 v1.1 で TL-1〜8 を TR-01〜30 と一緒に反映。v1.2 の確定後にもう一度突き合わせ
+
+## 2026-11-07 テックリード — I-035 と引継書
+- やったこと: I-035（iOS のホーム画面アプリと Safari の保存領域の分離）の事実を整理して移し方を設計した。sub-pm の依頼（ユーザー指示）で引継書を書いた
+- 成果物: guidelines §4.7（T6、`env.standalone`、`backupAdvice` の `installFlow`・`importHint`・`transferredNotice`、ホーム画面のアプリへの移し方: 事実の整理・保証できること／できないこと・流れ・テスト）、ADR-0004 の追補、03 レビュー TR-31。企画オーナーに案内の技術の制約を伝えた。`docs/handover/agents/tech-lead.md` v0.9
+- 残課題: lead-qa の採点、企画オーナーの文言（L-15）、実機での分離の確認（DEV-06。書き出しは https が要る＝I-025）。引継書は P0-8b で v1.0 に更新
+- 追記（テックリード）: lead-qa の依頼（QR-049＝I-035 の E2E）で、起動の時点の環境を偽装する口（`?debug=1` のときだけ `window.__GAME_ENV__` を `platform/env.js` が読む。`page.addInitScript` で置く）を guidelines §6.2 の `debug.env` の行に追加

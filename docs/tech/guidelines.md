@@ -424,7 +424,7 @@ manifest-src data:; base-uri 'none'; form-action 'none'
 | `debug.journal()` | §6.3 のコマンドの記録 | 欠陥の再現 |
 | `debug.safeArea({top, right, bottom, left})` | 安全領域の値の上書き（T-02） | QE-01 |
 | `debug.faults({idb, ls, imageDecode, share})` | 障害の注入（T-03）: `idb: 'unavailable'\|'hang'\|'quota'`、`ls: 'quota'`、`imageDecode: 'fail'`、`share: 'unsupported'` | QE-06 |
-| `debug.env({ios, standalone, inApp, lastExportAt, persist})` | 環境の偽装（T-04） | QE-12 |
+| `debug.env({ios, standalone, inApp, lastExportAt, persist})` | 環境の偽装（T-04）。呼ぶと `backupAdvice` を計算し直し、案内の表示を更新する。**起動の時点の判定（standalone の初回起動など。I-035）を偽装するとき**は、読み込みの前に Playwright の `page.addInitScript(() => { window.__GAME_ENV__ = {standalone:true, ios:true} })` で値を置き、`?debug=1` を付けて開く。`platform/env.js` は `?debug=1` のときだけ `window.__GAME_ENV__` を読み、本物の判定の上に重ねる（本番では読まない）。保存領域が空の初回起動は、`debug.storage.clearAll()` の後に再読み込みして作る | QE-12（QR-009・QR-049） |
 | `debug.metrics()` | 端末内の計測（§6.6 の `playtime`＋重ね表示の切り替え。T-05） | DEV-09、PT |
 | `debug.display({fontScale:'large', wideFont:true})` | 文字サイズ「大」・広いフォントの強制（T-08） | QE-02・14 |
 | `debug.peekBuffer()` | 先行計算のバッファ（デバッグ専用。先の展開が見える） | 開発のみ |
