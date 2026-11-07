@@ -100,3 +100,4 @@
 - 成果物: guidelines §4.7（T6、`env.standalone`、`backupAdvice` の `installFlow`・`importHint`・`transferredNotice`、ホーム画面のアプリへの移し方: 事実の整理・保証できること／できないこと・流れ・テスト）、ADR-0004 の追補、03 レビュー TR-31。企画オーナーに案内の技術の制約を伝えた。`docs/handover/agents/tech-lead.md` v0.9
 - 残課題: lead-qa の採点、企画オーナーの文言（L-15）、実機での分離の確認（DEV-06。書き出しは https が要る＝I-025）。引継書は P0-8b で v1.0 に更新
 - 追記（テックリード）: lead-qa の依頼（QR-049＝I-035 の E2E）で、起動の時点の環境を偽装する口（`?debug=1` のときだけ `window.__GAME_ENV__` を `platform/env.js` が読む。`page.addInitScript` で置く）を guidelines §6.2 の `debug.env` の行に追加
+- 追記（テックリード）: I-035 の実機確認の番号を lead-qa の 06 にそろえて DEV-13（Safari → ホーム画面のアプリの移し替え）に直した（guidelines §4.7、ADR-0004 の追補）。DEV-06 は「ホーム画面に追加して起動・persist() の結果」のまま。上の 22:12 の記録の「DEV-06」は DEV-13 と読み替える

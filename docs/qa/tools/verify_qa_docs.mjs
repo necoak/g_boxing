@@ -48,7 +48,8 @@ for (const l of strat.split('\n')) {
 }
 const re = /(?<![A-Za-z0-9])(QE|QS|QU|SC|DEV|AUD|PT|T)-([0-9A-Z]+)/g;
 for (const f of ['docs/qa/traceability.md', 'docs/qa/risk_register.md', 'docs/qa/README.md', 'docs/06_test_strategy.md']) {
-  const used = new Set([...read(f).matchAll(re)].map((m) => m[0]));
+  // T-xxx（3 桁）は decision_log のテックリード決定の転記 ID なので除外する（テスト可能性の要求は T-01〜T-15 の 2 桁）
+  const used = new Set([...read(f).matchAll(re)].map((m) => m[0]).filter((x) => !/^T-\d{3,}$/.test(x)));
   const missing = [...used].filter((x) => !defined.has(x));
   if (missing.length) { problems++; console.log('NG', f, '06 に定義の無い ID:', missing.join(' ')); }
 }

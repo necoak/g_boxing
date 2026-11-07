@@ -297,7 +297,7 @@ manifest-src data:; base-uri 'none'; form-action 'none'
 
 | 項目 | 扱い |
 |---|---|
-| Safari とホーム画面のアプリの保存領域 | **分かれるものとして扱う**。WebKit の説明ではホーム画面の Web アプリは Safari とは別に扱われ（7 日の数え方も別）、Safari で保存したデータはホーム画面のアプリから見えないことが広く知られている。iOS の版ごとの挙動は実機で確かめる（DEV-06 に追加） |
+| Safari とホーム画面のアプリの保存領域 | **分かれるものとして扱う**。WebKit の説明ではホーム画面の Web アプリは Safari とは別に扱われ（7 日の数え方も別）、Safari で保存したデータはホーム画面のアプリから見えないことが広く知られている。iOS の版ごとの挙動は実機で確かめる（DEV-13） |
 | ホーム画面のアイコンを削除したとき | そのアプリの保存領域も消えると考える（案内に「アイコンを消すとデータも消えます」を入れる。文言は 04） |
 | Android（Chrome） | ホーム画面のショートカット・インストールしたアプリは Chrome と同じ保存領域を使うと理解しているが、実機が無いので未確認（D-043）。案内は iOS だけに出す |
 | 保証できること | 書き出し → 読み込みで、セーブ・殿堂・設定・画像が完全に移る（P1-D1）。ホーム画面のアプリの中でも、書き出し（Web Share）と読み込み（ファイルの選択）が使える（Web Share は https が必要＝I-025） |
@@ -307,7 +307,7 @@ manifest-src data:; base-uri 'none'; form-action 'none'
   1. **Safari 側でホーム画面への追加を案内するとき、セーブがあれば先に書き出しを求める**: `backupAdvice` は `installHint` を出す条件で、セーブがあれば `installFlow:'exportFirst'` を返す。案内の中に「書き出す」ボタンを置き、書き出したら `meta.transferExportAt` を記録する。
   2. **ホーム画面のアプリの初回起動**: `env.standalone` かつ セーブ・殿堂・meta が空 のとき、`backupAdvice` は `importHint:true` を返す。タイトルに「Safari で遊んでいたデータは、Safari で書き出したファイルをここで読み込むと移せます」と「データを読み込む」を出す。案内を閉じるか、新しく始めるか、読み込んだら `meta.standaloneIntroAt` を記録して出さない。
   3. **移した後の Safari 側**: `meta.transferExportAt` があり、`env.standalone` でないなら、タイトルに「ホーム画面のアプリに移した場合、ここのデータは更新されません」を出す（`backupAdvice` の `transferredNotice:true`）。Safari 側のデータを消すかは利用者に任せる（既存の「すべてのデータを削除」）。
-- テスト: `backupAdvice` のユニット（standalone・空の保存領域・セーブの有無・`transferExportAt` の組み合わせ）、QE-12 に `__game.debug.env({standalone:true})` と空の保存領域での `importHint` を追加。実機（DEV-06 に追加）: Safari で遊ぶ → 書き出す → ホーム画面に追加 → 開くと空であることを確かめる（保存領域が分かれるかの確認）→ 読み込む → 戻る。書き出しの Web Share は https が要るので、I-025 の案A の環境で行う。
+- テスト: `backupAdvice` のユニット（standalone・空の保存領域・セーブの有無・`transferExportAt` の組み合わせ）、QE-12 に `__game.debug.env({standalone:true})` と空の保存領域での `importHint` を追加。実機（DEV-13: Safari → ホーム画面のアプリの移し替え）: Safari で遊ぶ → 書き出す → ホーム画面に追加 → 開くと空であることを確かめる（保存領域が分かれるかの確認）→ 読み込む → 戻る。書き出しの Web Share は https が要るので、I-025 の案A の環境で行う。
 
 ### 4.8 開発用サーバー
 - `tools/serve.mjs` は `dist/` だけを配信し、パスを正規化して root の外を読ませない。GET・HEAD だけ。ディレクトリの一覧を出さない。`0.0.0.0` で待ち受けるのは開発中の信頼できる LAN だけ（手順書に書く）。リポジトリのルート（`docs/`・`.git/`）は配信しない。
