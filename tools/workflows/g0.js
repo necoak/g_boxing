@@ -23,7 +23,7 @@ const DATE = A.date || '2026-11-07'
 const VIEWPOINTS = A.viewpoints || ['SPEC', 'REQ', 'BAL', 'UX', 'ORIG', 'DATA']
 const FOCUS = A.focusIssues || []
 const MAX_ISSUES = A.maxIssues || 12
-const CRITERIA_NOTE = A.criteriaNote || 'I-028 の受け入れ基準（docs/qa/traceability.md §3、docs/pmo/pm_inbox.md PI-001〜007）は「採用候補・PM 承認待ち」。承認済みとして扱わないこと'
+const CRITERIA_NOTE = A.criteriaNote || 'I-028 の受け入れ基準: REQ-002・003・004・029（上限）・032・033 は D-023 で確定（docs/06_test_strategy.md に記載、D-024）。REQ-031 は ADR-0007（docs/tech/guidelines.md §2.1）。REQ-045・056 はテックリードの決定（06 に記載）。REQ-011・023・027 ⑤⑥・029（下限）・051 は「ユーザー確認待ち」で未確定（docs/pmo/pm_inbox.md A 欄）。未確定のものを確定として扱わないこと。ただし、未確定の基準案がユーザーの言葉と食い違うこと自体は REQ の指摘にしてよい'
 const REPORT_PATH = ROUND === 1
   ? `docs/test_reports/adversarial_G0_${DATE}.md`
   : `docs/test_reports/adversarial_G0_${DATE}_r${ROUND}.md`
