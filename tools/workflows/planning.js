@@ -11,7 +11,9 @@ export const meta = {
   ],
 }
 
-const SCRATCH = 'C:\\Users\\necoak\\AppData\\Local\\Temp\\claude\\89fc2101dad3325e\\0e70331e-0ae2-41c4-91a9-d76876de09a9\\scratchpad'
+// 2026-11-07 の実行（wf_556a2aa7-131）では、セッション 1 のスクラッチの絶対パスを使った。
+// 再利用のため args.workDir で渡す形に改めた（07 §3: 台本にスクラッチのパスを固定しない）。各エージェントの最終回答は docs/pm/archive/wf_556a2aa7-131/ にある
+const WORK = (typeof args === 'object' && args && args.workDir) ? args.workDir : 'OS の一時フォルダ（Windows なら %TEMP%）の下の g_boxing_planning'
 
 const COMMON = `あなたはプロジェクト「g_boxing」（C:\\dev\\g_boxing）のチームメンバーです。プロジェクトルールは CLAUDE.md に従ってください。
 必ず最初に次を読むこと: docs/00_requirements.md（ユーザー確定要件・変更不可）, docs/01_original_research.md（原作の仕組み）, docs/decision_log.md。
@@ -252,7 +254,7 @@ docs/02_game_design.md を読み、**docs/04_ui_visual_design.md** を書いて�
 
 ## ロール: バランス担当（数理モデル検証）
 docs/02_game_design.md の試合シミュレーション仕様とキャリア関連の数値を、**仕様書どおりに**スクラッチ実装して統計検証してください。
-- 作業場所: ${SCRATCH}\\model_check\\ （リポジトリには実装を置かない）。Node 22 で実行。
+- 作業場所: ${WORK} の下の model_check フォルダ（リポジトリには実装を置かない）。Node 22 で実行。
 - 検証項目（各1,000試合以上、能力差パターン別: 同格 / 小差 / 大差 / スタイル相性別）:
   - 決着分布（KO/TKO/判定/引き分け）と、能力差による勝率曲線（なだらかか、番狂わせが適度にあるか）
   - 1試合のtick数→等速での所要時間が1〜2分に収まるか
