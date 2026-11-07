@@ -30,7 +30,7 @@ docs/
 ```
 
 ## 技術ベースライン（PM決定。詳細は 03_tech_design.md）
-- 成果物は **`dist/index.html` 単一ファイル**（JS/CSSインライン、外部依存・外部通信なし、`file://` でダブルクリック起動、オフライン動作）。主対象はPCブラウザ（Chrome/Edge最新）。
+- 成果物は **`dist/index.html` 単一ファイル**（JS/CSSインライン、外部依存・外部通信なし）。**スマホ最優先（iPhone Safari / Android Chrome、縦持ち・片手・タッチ）、PC はレスポンシブで横長レイアウト**。本番は静的ホスティングに1枚置いてURLで開く想定。PCの `file://` ダブルクリックでも動くこと。
 - ソースは `src/` 以下の **ES Modules（素のJavaScript + JSDoc型注釈）**。ビルドは esbuild（devDependency）でIIFEバンドルし、Nodeスクリプトで HTML にインライン化。
 - **シミュレーション層（`src/core/`）は DOM 非依存の純粋JS**、シード付き乱数で決定的、Node で単体実行可能。描画層（`src/ui/` 等）はコアの状態を読んで描くだけ。
 - テスト: `node:test` のユニットテスト、Node での大量シミュレーション（バランス検証）、Playwright による E2E（`window.__game` 経由で状態確認）。
