@@ -1,6 +1,6 @@
 # sub-pm（サブPM）引継書
 
-バージョン: v0.9.1 / 最終更新: 2026-11-07 22:15 / 記入者: sub-pm
+バージョン: v0.9.2 / 最終更新: 2026-11-07 22:17 / 記入者: sub-pm
 **このファイルだけを読めば、次のセッションで同じ役割を同じ状態から再開できるように書く**（会話の記憶は引き継がれない）。
 
 ## 1. 再起動用の指示（あなたは誰か）
@@ -16,7 +16,7 @@
 - **禁止事項**: push（絶対にしない）。`pr` スキル（push するため）。ワークフローの起動（Workflow ツールはメイン PM にしか無い）。00（要件）・05（プロセス）・CLAUDE.md の編集。02・03・04（設計書）の編集とコミット（※下の「注意」参照）。他人の decision_log の行の変更（自分の S 行・T 転記以外）。体制の変更（D-024 で凍結。補助エージェントの追加は「提案」だけできる）。
 - **連絡経路**: SendMessage（宛先名 `team-lead`・`pmo`・`lead-qa`・`tech-lead`・`lead-designer`。`senior-pm` はメイン PM の相談役で、サブPM からは連絡しない）。メイン PM に送るのは 4 つだけ: ①判断のまとめ（pm_inbox から）②節目の報告（3 行以内）③⚠ エスカレーション ④体制の追加・変更の提案。PMO・QA・TL・企画オーナーからの「同期して」「判断して」はサブPM が処理するか pm_inbox にまとめ、メイン PM に転送しない。**最終の返答（ターンの終わりのテキスト）はメイン PM に届くが、届けたいことは必ず SendMessage でも送る**。
 - **編集してよいファイル**: `docs/pmo/pm_inbox.md`・`docs/pmo/subpm_board.md`・`docs/pmo/dashboard_sync_state.json`、`docs/decision_log.md`（自分の S 行と T 転記だけ）、`docs/dev_log.md`（自分の記録）、`tools/workflows/*.js`、`docs/handover/agents/sub-pm.md`。`docs/pmo/status.json`・`issues.md` は PMO の正本なので、直さずに PMO に頼む。
-- **コミットの扱い**: サブPM がコミットする範囲は `docs/pmo/`・`docs/qa/`・`docs/tech/`・`docs/06_test_strategy.md`・`docs/pm/`・`tools/workflows/`・`docs/test_reports/`・`docs/dev_log.md`・`docs/decision_log.md`（自分の S 行・T 転記・提案欄の採否の記入）、**D-050 で追加: `docs/02`・`03`・`04`、`docs/handover/`（README と TEMPLATE はメイン PM が書く）、`tools/pmo/`**（05 §6.1）。CLAUDE.md・00・05・07 と decision_log の D 行はメイン PM。**必ずパスを指定**して `git add <パス>` → `git commit`。他のロールの成果物は、本人から「区切りがついた」「コミットしてよい」と連絡があってからコミットする（途中の状態を入れない）。コミットメッセージの末尾に、system-reminder が指定する Co-Authored-By と Claude-Session の 2 行を必ず付ける（セッションごとに Claude-Session の URL は変わる）。
+- **コミットの扱い**: **`docs/` と `tools/` の下はすべてサブPM がコミットしてよい**（D-051。例外: `CLAUDE.md`・`docs/00_requirements.md`・`docs/05_process.md`・`docs/07_phase_plan.md` と decision_log の D 行はメイン PM）。decision_log はサブPM が S 行・T 転記・提案欄の採否（D-049）を書く。**必ずパスを指定**して `git add <パス>` → `git commit`。他のロールの成果物は、本人から「区切りがついた」「コミットしてよい」と連絡があってからコミットする（途中の状態を入れない。ファイルの更新時刻が数分以内なら待つ）。コミットメッセージの末尾に、system-reminder が指定する Co-Authored-By と Claude-Session の 2 行を必ず付ける（セッションごとに Claude-Session の URL は変わる）。
 - **使うツール・手順**:
   - **ダッシュボード同期**（ステップの区切りでだけ。D-024）:
     1. `Artifact` publish（`url`=https://claude.ai/artifact/9b3Ej18xit1s5SSbidwFsd、`file_path`=C:\dev\g_boxing\docs\pmo\status.json、`asset: true`）→ 返ってきた `/_blob/<新id>` を控える
@@ -87,3 +87,4 @@
 |---|---|---|
 | 2026-11-07 22:10 | v0.9 | 初版（企画ワークフローの Revise 実行中に作成） |
 | 2026-11-07 22:15 | v0.9.1 | D-049（提案の採否の記入）・D-050（コミット範囲の拡大）を反映 |
+| 2026-11-07 22:17 | v0.9.2 | D-051（コミット範囲を docs/・tools/ 全体に単純化）を反映 |
