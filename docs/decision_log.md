@@ -18,6 +18,7 @@
 | D-012 | 2026-11-07 | PMO エージェントを設置。docs/pmo/status.json を唯一のデータ源として進捗ボード（claude.ai Dashboard: https://claude.ai/artifact/9b3Ej18xit1s5SSbidwFsd）に反映。節目ごとに PM→PMO へ通知し、PMO 更新後に PM が同期 | ユーザー指示 | ユーザー |
 | D-013 | 2026-11-07 | 保存方式: 設定・軽いデータは localStorage、画像等は IndexedDB（I-013 解消） | 画像容量のため | PM |
 | D-014 | 2026-11-07 | 品質保証体制を新設（05_process §4）: リードQA（常駐 lead-qa）によるシフトレフト机上レビュー・テスト戦略・品質リスク登録簿・トレーサビリティ・欠陥管理／企画オーナー（常駐 lead-designer）による企画受け入れ（ゲート進入条件）／PM判断で DoR・DoD・コードレビュー・自動回帰・実機確認・ペルソナ別テストプレイ・性能予算・外部通信ゼロ確認・品質の見える化・リリース判定会を追加 | ユーザー指示＋PM判断 | ユーザー／PM |
+| D-015 | 2026-11-07 | devDependency に typescript（JSDoc 型チェック: tsc --noEmit）と @playwright/test@1.58.2 を追加してよい（I-026） | 成果物の単一HTMLに影響せず、品質向上に寄与 | PM |
 
 ## 提案（各ロールから。PMが採否を記入）
 | ID | 日付 | 提案者 | 内容 | PM判断 |
