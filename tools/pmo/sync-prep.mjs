@@ -2,8 +2,11 @@
 // 使い方: node tools/pmo/sync-prep.mjs <blobUrl> <outDir>
 import fs from 'node:fs';
 import path from 'node:path';
-const [blobUrl, outDir] = process.argv.slice(2);
+const [rawUrl, outDir] = process.argv.slice(2);
+// Git Bash（MSYS）は '/_blob/..' を 'C:/Program Files/Git/_blob/..' に書き換えることがあるため、'/_blob/' 以降だけを使う
+const blobUrl = rawUrl && rawUrl.includes('/_blob/') ? rawUrl.slice(rawUrl.indexOf('/_blob/')) : rawUrl;
 if (!blobUrl || !outDir) { console.error('usage: sync-prep.mjs <blobUrl> <outDir>'); process.exit(1); }
+if (!/^\/_blob\/[0-9a-f]{32}$/.test(blobUrl)) { console.error('invalid blob url: ' + rawUrl); process.exit(1); }
 const status = JSON.parse(fs.readFileSync('docs/pmo/status.json', 'utf8'));
 const now = new Date().toISOString();
 fs.mkdirSync(outDir, { recursive: true });
