@@ -1,9 +1,9 @@
 {
   "dashboardUrl": "https://claude.ai/artifact/9b3Ej18xit1s5SSbidwFsd",
-  "currentAssetId": "d4b9b47f1e761a7e8219eac5584e54d8",
-  "currentAssetUrl": "/_blob/d4b9b47f1e761a7e8219eac5584e54d8",
-  "datasetVersion": 5,
-  "syncedStatusUpdatedAt": "2026-11-07T21:24:00+09:00",
-  "syncedBy": "PM",
-  "note": "同期のたびに更新する。datasets/meta・steps・issues・gates・activity の5つは同じ版で進む。ずれたら ArtifactData get で版を確認する。"
+  "currentAssetId": "eef43df89a73b34840f0a922be8f4ac8",
+  "currentAssetUrl": "/_blob/eef43df89a73b34840f0a922be8f4ac8",
+  "datasetVersion": 6,
+  "syncedStatusUpdatedAt": "2026-11-07T21:30:00+09:00",
+  "syncedBy": "サブPM",
+  "note": "同期のたびに更新する。datasets/meta・steps・issues・gates・activity の5つは同じ版で進む。ずれたら ArtifactData get で版を確認する。sync-prep.mjs は PowerShell から実行する（Git Bash だと /_blob/... が C:/Program Files/Git/_blob/... に書き換わる。v6 でこの不具合を修正済み）。"
 }
