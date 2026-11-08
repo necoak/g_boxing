@@ -2,7 +2,7 @@
 
 - バージョン: **v1.2** / 最終更新: 2026-11-08
 - 作成: テックリード（`tech-lead`）。v1.1 は企画ワークフローの改訂が利用上限で途中終了し、版の表記だけが変わった（D-053）。**v1.2 はテックリードが P0-10 で改訂した版**で、G0 はこの版を攻撃する。
-- 入力: `docs/00_requirements.md`（最優先。「前提確認 P0-8a」を含む）、`docs/02_game_design.md`（GDD）と企画オーナーの回答案 `docs/pm/lead_designer_drafts.md`（GDD v1.2 の下書き）、`docs/04_ui_visual_design.md`、`docs/07_phase_plan.md` v1.0、`docs/tech/guidelines.md`（技術指針）、ADR-0001〜0014、`docs/06_test_strategy.md`、decision_log（D-001〜D-054、T-001〜T-006）、批評（`docs/pm/archive/wf_556a2aa7-131/critic_*.md`）
+- 入力: `docs/00_requirements.md`（最優先。「前提確認 P0-8a」を含む）、`docs/02_game_design.md` v1.2（GDD。企画オーナーの回答案 `docs/pm/lead_designer_drafts.md` を反映済み）、`docs/04_ui_visual_design.md`、`docs/07_phase_plan.md` v1.0、`docs/tech/guidelines.md`（技術指針）、ADR-0001〜0014、`docs/06_test_strategy.md`、decision_log（D-001〜D-054、T-001〜T-006）、批評（`docs/pm/archive/wf_556a2aa7-131/critic_*.md`）
 - 位置づけ: 実装者（開発者・QA・バランス担当）が守る**モジュール境界・インターフェース・データ形式・テストの道具立て**の正。
   - ゲームの数値・式・体験は GDD が正（v1.2 で入る企画オーナーの回答を含む）。本書は「どこに置き、どう計算し、どう検証するか」を決める。
   - **非機能の予算・互換の下限・セキュリティの規則・ユニットテストの充足基準・コードレビューの基準・npm scripts の中身は `docs/tech/guidelines.md` が正**で、本書は参照するだけにする（数値を二重に書かない）。判断の理由は ADR。
@@ -127,7 +127,7 @@ g_boxing/
 │  │  ├─ version.js                   APP_VERSION, ENGINE_VERSION, SAVE_SCHEMA
 │  │  ├─ fight.js                     §3 の係数（命中・ダメージ・ST・M/G・ダウン・採点・選択肢の発火）
 │  │  ├─ career.js                    §2・§5〜§7 の係数（成長・加齢・疲労・ケガ・オファー・報酬・クラス・CD・引退）
-│  │  ├─ timing.js                    表示テンポ（T(R)・ヒットフレーム・間引き・countSec・DECISION_SEC・choiceSlowSec・区間の速度の決まり。§4.5）
+│  │  ├─ timing.js                    表示テンポ（T(R)・ヒットフレーム・間引き・countSec・DECISION_SEC・choiceSlowSec・CHOICE_DECIDE_SEC・区間の速度の決まり。§4.5。値の正は GDD §1.2）
 │  │  ├─ ui.js                        ブレークポイント・タップ最小・DPR 上限・性能モードの閾値
 │  │  ├─ audio.js                     音量既定・BPM・声部上限・先読み時間
 │  │  ├─ storage.js                   キー名・容量上限・タイムアウト（値は guidelines §1.6）
@@ -155,7 +155,7 @@ g_boxing/
 │  │  ├─ seeds.js                     STREAMS 定義・deriveSeed・seedCode（英数8文字）
 │  │  ├─ math.js                      clamp・lerp・detExp・logistic・gaussApprox（§3.2）
 │  │  ├─ text.js                      名前の正規化（NFC・制御文字の除去・書記素の上限。guidelines §4.3 D3）
-│  │  ├─ format.js                    表示用の丸め・ランク・％（1 か所に集める。T-15、GDD v1.2 §6.1）
+│  │  ├─ format.js                    表示用の丸め・ランク・％（1 か所に集める。T-15、GDD §2.1（表示の丸め））
 │  │  ├─ backup.js                    backupAdvice（書き出しの促し・ホーム画面の案内・移し方の判定。§7.8）
 │  │  ├─ stats.js                     OVR・ランク・実効能力（疲労・減量・ケガの補正）
 │  │  ├─ fight/
@@ -362,7 +362,7 @@ g_boxing/
  * @property {string|null} imageId         // mode==='user' のとき 'img_<charId>'
  * @property {{skin:number, hair:number|null, hairShape:number|null, trunks:number}} ring  // 2Dボクサーの色と髪の形（palette の添字・04 §11.2 の 9 形）
  */
-// 不変条件（validateSave で検査。批評 consistency [18]、GDD v1.2 の 04 Q-09 の回答）:
+// 不変条件（validateSave で検査。批評 consistency [18]、GDD §10b.4・§10b.6）:
 //  - mode==='gen': ring.skin・ring.hair・ring.hairShape は parts から導く（parts.skin・parts.hairColor・04 §11.2 の対応表）。
 //    保存するときに導いた値で上書きし、手で別の値を持たない。意味を持つのは ring.trunks だけ。
 //  - mode==='user': ring の全項目を手で選んだ値として使う（既定はそれまでの標準絵から導いた値）。
@@ -693,7 +693,7 @@ g_boxing/
  * @property {{cycle:number, age:number, ovr:number, health:number, w:boolean|null}[]} lifeGraph
  * @property {{reason:'voluntary'|'offer'|'doctor'|'age'|'debug', title:string|null, at:string}|null} retired
  * @property {Playtime} playtime            // 端末内のプレイ時間の記録（guidelines §6.6。外部に送らない）
- * @property {Record<ClassId, string[]>} pools   // 選手プール（クラスごとの NPC の ID。GDD v1.1 §7.1、§7.4）
+ * @property {Record<ClassId, string[]>} pools   // 選手プール（クラスごとの NPC の ID。GDD §7.1、§7.4）
  * @property {Record<string, number|boolean|string>} flags
  */
 /**
@@ -808,7 +808,7 @@ g_boxing/
  * @property {string[]} achievements  // P3
  */
 /**
- * @typedef Settings          // 'ringline.settings.v1'（批評 consistency [9]、ADR-0014、GDD v1.2 の 04 Q-06・Q-07 の回答）
+ * @typedef Settings          // 'ringline.settings.v1'（批評 consistency [9]、ADR-0014、GDD §4.1・§11.1）
  * @property {1} v
  * @property {{master:number, bgm:number, sfx:number}} vol    // 0〜1。既定 0.8/0.5/0.8
  * @property {boolean} mute
@@ -1004,7 +1004,7 @@ export function advance(st, opt) {}
 export function applyChoice(st, id, by) {}
 
 /**
- * セコンド方針による自動選択（純粋・決定的・乱数なし。GDD §4.2、GDD v1.2 §6.2 の状況の規則）。
+ * セコンド方針による自動選択（純粋・決定的・乱数なし。GDD §4.2、GDD §4.5 の状況の規則）。
  * 読んでよいのは prompt.view・prompt.options の画面に出す値（成功率・タグ・振れ幅）・自分の作戦とセコンド方針だけ（ADR-0014 §1）。
  * 相手の作戦・真の能力・先の展開は読まない。作戦ごとの好みの表は data/ に置く。
  * 時間切れ・×2 で止めない場合・スキップ・オートのすべてがこれを使う（ChoicePrompt.autoId はこの結果）。
@@ -1021,7 +1021,7 @@ export function autoChoice(prompt, own) {}
  *   chooser?:(prompt:ChoicePrompt, own:{tactic:Tactic, policy:SecondPolicy}, rng:Rng|null)=>string,
  *   choices?:'on'|'off'}} [opt]
  *   chooser: sim の bot 用（QS-09）。提示の時点の情報だけを受け取る純粋関数。rng は sim 専用の派生シード 'simBot' から作る（本番の乱数列に触れない）
- *   choices:'off': 検証専用（B-08・B-09 を「選択肢なし」で測る。GDD v1.2 L-4）。src/app・src/ui からの使用は lint で禁止。MatchInput には入れない
+ *   choices:'off': 検証専用（B-08・B-09 を「選択肢なし」で測る。GDD §12.1（選択肢なしの対戦セット））。src/app・src/ui からの使用は lint で禁止。MatchInput には入れない
  * @returns {{result:FightResult, log:ChoiceRecord[], events?:MatchEvent[]}}
  */
 export function simulateFight(input, opt) {}
@@ -1039,9 +1039,10 @@ export function hashMatch(events) {}
 - **I2 のデータ層保証**: `data/choices.js` が `EFFECT_KEYS`（GDD §4.4 の許可リスト。v1.2 で `hitAdd` を追加）を export し、`core/fight/modifiers.js` は許可リスト外の key を throw する。P1-U5 は「GDD §4.3 の全選択肢が §2.3 の Effect・ChoiceDef の形で表現でき、全 ChoiceDef の ok/ng の key ⊂ EFFECT_KEYS、かつ `G`・`M`・`hp` を含まない」をスキーマ検査する。
 - **提示の時点の写し**: 提示を作るとき、`ChoicePrompt.view`（自分と相手の HP・ST の比、ラウンド、残りのラウンド、採点帯の多数派）と `autoId`（`autoChoice` の結果）を一緒に作る。`view` は画面に見えている量だけで、先の展開を含まない。
 - **オート（ADR-0014）**: `input.choiceMode === 'auto'` の試合では、ランナーは提示で時計を止めず、`prompt.autoId` を `recordChoice`（`by:'autoMode'`）で先に保存してから、手動と同じ `applyChoice` で適用する（成否の判定で本番の乱数を同じ順に引く）。そのため「オートで X を選んだ試合」「手で X を選んだ試合」「スキップ・時間切れで X になった試合」のハッシュは一致する（E2E-33・QU-09）。発火の条件・回数・効果は手動と同じ。
-- **ラウンド間の回復（GDD v1.2 Q-01。TL-1）**: ラウンドの終わりの処理を次の順にする（最終 R の後は ① だけ）: ①採点（回復の前の G で ΔG_R）②回復 `HP ← min(HPmax, HP + HPmax×(BREAK_HP_BASE + BREAK_HP_HRT·HRT))`、`ST ← min(STmax, ST + STmax×(BREAK_ST_BASE + BREAK_ST_STA·STA))`（HRT・STA は当日の実効値。係数は `config/fight.js` に `BREAK_HP_BASE=0.01`・`BREAK_HP_HRT=0.0002`・`BREAK_ST_BASE=0.20`・`BREAK_ST_STA=0.002`）③期間が「そのラウンド」の効果を終える（tick で数える効果とダウン直後はインターバルで減らさない）④`M ← 0.5·M` ⑤G を計算し直して次のラウンドの開始の G（`roundStartG`）にする。毎 tick の ST 回復に掛かる倍率（序盤勝負・`stRegen`・温存）はラウンド間の回復には掛けない。「後半勝負」の ST +10% は、回復の後、次のラウンドの開始 tick で加える。回復後の値は `break` イベントに載せ、director がインターバルの間に線と HP 線を 0.3 秒で動かし、理由ティッカーに「インターバル: 回復」を出す。
-- **ボディの打撃（GDD v1.2 Q-03）**: `hits[].body = true` は、打った側のボディ係数が 1 より大きい間の打撃（打った側の作戦が B のとき、または受けた側に「ボディで削れ」などの効果が掛かっている間。カウンターの反撃も同じ）。判定は `core/fight/combat.js` が Modifier の集計から行う。
-- **持ち越しと勝負どころ（GDD v1.2 Q-06）**: 持ち越しの選択肢を優先して提示し、勝負どころは出さない。提示する 3 つの中身は、提示の時点（回復の後）の状態で決める。
+- **ラウンド間の回復（GDD §3.2。TL-1）**: ラウンドの終わりの処理を次の順にする（最終 R の後は ① だけ）: ①採点（回復の前の G で ΔG_R）②回復 `HP ← min(HPmax, HP + HPmax×(BREAK_HP_BASE + BREAK_HP_HRT·HRT))`、`ST ← min(STmax, ST + STmax×(BREAK_ST_BASE + BREAK_ST_STA·STA))`（HRT・STA は当日の実効値。係数は `config/fight.js` に `BREAK_HP_BASE=0.01`・`BREAK_HP_HRT=0.0002`・`BREAK_ST_BASE=0.20`・`BREAK_ST_STA=0.002`）③期間が「そのラウンド」の効果を終える（tick で数える効果とダウン直後はインターバルで減らさない）④`M ← 0.5·M` ⑤G を計算し直して次のラウンドの開始の G（`roundStartG`）にする。毎 tick の ST 回復に掛かる倍率（序盤勝負・`stRegen`・温存）はラウンド間の回復には掛けない。「後半勝負」の ST +10% は、回復の後、次のラウンドの開始 tick で加える。回復後の値は `break` イベントに載せ、director がインターバルの間に線と HP 線を 0.3 秒で動かし、理由ティッカーに「インターバル: 回復」を出す。
+- **ボディの打撃（GDD §3.5）**: `hits[].body = true` は、打った側のボディ係数が 1 より大きい間の打撃（打った側の作戦が B のとき、または受けた側に「ボディで削れ」などの効果が掛かっている間。カウンターの反撃も同じ）。判定は `core/fight/combat.js` が Modifier の集計から行う。
+- **試合の係数（GDD §2.3 の注・§3.4・§3.5・§5.3。I-031）**: 値はすべて `config/fight.js`（バランス担当が調整）。構造に関わるもの: ①ST 消費の水準係数 `(STmax_A0 + STmax_B0) / 208` は、両者の**試合開始時の STmax（選択肢などの補正の前）**から `createMatch` で 1 回だけ計算し、`MatchState` に持つ（試合中に変えない。乱数を使わない）②毎 tick の ST 回復 `0.33 + 0.008·STA` ③カウンター成功率に `−0.002·(TEC_X − 50)` を足す ④ダメージの係数・作戦の倍率（一発狙い POWER×1.5・クリーン×1.25、プレッシャー ST 消費×0.95、ボディ攻め 相手のボディ係数×1.85）・相性指数 `m = 0.7·s + 1.35·r` は定数。式を変えたら `ENGINE_VERSION` とゴールデン値を更新する（P1-A の係数調整の間は ENGINE_VERSION を 0.x のまま上げてよい）。
+- **持ち越しと勝負どころ（GDD §4.1）**: 持ち越しの選択肢を優先して提示し、勝負どころは出さない。提示する 3 つの中身は、提示の時点（回復の後）の状態で決める。
 
 ### 3.4 予報・答え合わせ（`core/fight/forecast.js`・`review.js`）
 ```js
@@ -1055,13 +1056,13 @@ export function hashMatch(events) {}
 export function* forecastIter(base, opt) {}
 /** 答え合わせの反復子。variants は career/prefight.buildReviewInputs() が作る（作戦・ペース・計量・疲労を変えた MatchInput） */
 export function* reviewIter(variants /* {id, input}[] */, opt /* {n, seedOf:(k)=>number} */) {}
-/** 答え合わせの差の判定（GDD v1.2 Q-09）。d = 変形の勝ち − base の勝ち（勝ち 1・負け 0・引き分け 0.5）の k ごとの列 */
+/** 答え合わせの差の判定（GDD §5.7）。d = 変形の勝ち − base の勝ち（勝ち 1・負け 0・引き分け 0.5）の k ごとの列 */
 export function diffWithinNoise(d /* number[] */) {} // → {mean, se, within:boolean}。se = 標本標準偏差（N−1）/√N、within = |mean| < max(2·se, 0.02)
 ```
-- 予報は `seedOf(k) = deriveSeed(world,'forecast',fightNo,k)`。答え合わせは**共通乱数**: k 本目はどの変形でも同じ種 `deriveSeed(world,'cf',fightNo,k)`（変形の番号を入れない。GDD v1.2 Q-09）。どちらも MatchInput を複製してから seed を差し替える（I5: 本番の乱数列に触れない）。
-- **誤差の範囲（GDD v1.2 Q-09）**: 変形ごとに、対の差 d_k の平均 d̄ と SE（標本標準偏差〔N−1 で割る〕／√N）を出し、|d̄| < max(2·SE, 2pt) なら「誤差の範囲」と表示する（`diffWithinNoise`。全部の d_k が同じで SE=0 のときは 2pt の下限が効く）。ユニットテスト: base と同じ条件の変形を計算すると 95% 以上で「誤差の範囲」になる。
+- 予報は `seedOf(k) = deriveSeed(world,'forecast',fightNo,k)`。答え合わせは**共通乱数**: k 本目はどの変形でも同じ種 `deriveSeed(world,'cf',fightNo,k)`（変形の番号を入れない。GDD §5.7）。どちらも MatchInput を複製してから seed を差し替える（I5: 本番の乱数列に触れない）。
+- **誤差の範囲（GDD §5.7）**: 変形ごとに、対の差 d_k の平均 d̄ と SE（標本標準偏差〔N−1 で割る〕／√N）を出し、|d̄| < max(2·SE, 2pt) なら「誤差の範囲」と表示する（`diffWithinNoise`。全部の d_k が同じで SE=0 のときは 2pt の下限が効く）。ユニットテスト: base と同じ条件の変形を計算すると 95% 以上で「誤差の範囲」になる。
 - **本数の自動調整（P1-P1）**: 最初の10本の経過時間から 200 本の所要を見積もり、1.5 秒を超えるなら n=100 に減らす。判定は `app/scheduler.js` が行い、`__game.debug.bench()` で測定値を読める。時間分割の 1 区切りは、入場（S09）の間は 8ms、試合が始まった後も計算が残っていれば **4ms** にする（試合画面の fps を守る。guidelines §1.3）。
-- **予報の待ち（GDD v1.2 Q-13。TL-4）**: 入場の演出の間に計算し、演出をタップで飛ばしても予報が終わるまでは「予報を計算中…」の進捗線で待つ。**入場の開始から 3.0 秒**で待つのをやめて試合を始め、予報帯は計算が終わった時点で 0.3 秒のフェードで現れる（値は `config/timing.js`）。
+- **予報の待ち（GDD §5.6。TL-4）**: 入場の演出の間に計算し、演出をタップで飛ばしても予報が終わるまでは「予報を計算中…」の進捗線で待つ。**入場の開始から 3.0 秒**で待つのをやめて試合を始め、予報帯は計算が終わった時点で 0.3 秒のフェードで現れる（値は `config/timing.js`）。
 - 予報帯（25〜75%）は tick ごとに n 本の G を `Float32Array(n×30R)` に溜めて分位点を取る（200×360 で 288KB。計算後に捨てる）。
 
 ### 3.5 キャリア API（`core/career/commands.js`。凍結点 F3）
@@ -1182,12 +1183,12 @@ export class MatchRunner {
 | ×1 / ×2 | `clock.speed = 1\|2`。計算には影響しない。既定は設定の `speed`（既定 1。自動では変えない＝GDD 付録A-8）。区間ごとに縮むか・下限があるかは §4.5 の決まりに従う |
 | スキップ | 1回目で「もう一度タップでスキップ」を 2 秒表示（実時間）、2回目で `runner.skipToEnd()`。残りの tick の G 点を 1.5 秒（実時間）で描き切り、演技・実況・カウントは出さない。最後に決着の演出（KO なら端に触れる演出 0.6 秒）だけ出す |
 | ページ非表示・画面ロック・着信 | `lifecycle` の `hidden`/`pagehide`/`freeze` で `clock.pause('hidden')`、選択肢タイマーも凍結。復帰しても `user` の一時停止として残す（GDD §3.11「一時停止のまま戻る」） |
-| 間引き | GDD v1.1 §3.9: `τ(R)/speed ≥ THIN_TAU_SEC`（0.10 秒）なら JAB・ストレートを演技し、COMBO は最後の 1 発で代表させる。未満のときだけ JAB・COMBO の演技 Cue を「小さな閃光＋短い音」に置き換える。POWER・カウンター・クリーンヒット・ダウンは常に演技（§4.5） |
+| 間引き | GDD §3.9: `τ(R)/speed ≥ THIN_TAU_SEC`（0.10 秒）なら JAB・ストレートを演技し、COMBO は最後の 1 発で代表させる。未満のときだけ JAB・COMBO の演技 Cue を「小さな閃光＋短い音」に置き換える。POWER・カウンター・クリーンヒット・ダウンは常に演技（§4.5） |
 
 ### 4.5 タイムライン（`match/timeline.js`。表示時刻の割り付け。純粋関数。持ち主は T2）
 等速（×1）の「試合時刻」（秒）でイベントに開始時刻と長さを割り付ける。値はすべて `config/timing.js` に置き、GDD（v1.2 で入る企画オーナーの回答。演出の時間の表）が正。**タイムラインには ×1 の長さだけを持たせる**（速度は試合の途中で変わるので、倍率は再生の時計が決める）。
 
-**区間ごとの速度の決まり（GDD v1.2 Q-04・TL-2）**: タイムラインの各区間は `{scale:'full'|'none', minIntervalSec?:number}` を持つ。`PlaybackClock` は今いる区間の決まりで進める: `full` なら speed 倍、`none` なら 1 倍、`minIntervalSec` があれば、その区間の中の刻み（カウントの間隔など）が下限を割らない倍率（`min(speed, 刻み/下限)`）にする。
+**区間ごとの速度の決まり（GDD §1.2・TL-2）**: タイムラインの各区間は `{scale:'full'|'none', minIntervalSec?:number}` を持つ。`PlaybackClock` は今いる区間の決まりで進める: `full` なら speed 倍、`none` なら 1 倍、`minIntervalSec` があれば、その区間の中の刻み（カウントの間隔など）が下限を割らない倍率（`min(speed, 刻み/下限)`）にする。
 
 | イベント | 長さ（×1） | 速度で縮むか | T(R) に含むか |
 |---|---|---|---|
@@ -1200,14 +1201,14 @@ export class MatchRunner {
 | TKO の沈み込み | 0.6 秒 | 縮む | 含まない |
 | 判定の発表 | `DECISION_SEC` = **2.4 秒**（判定の試合だけ） | **縮まない（none）**。タップで飛ばせる | 含まない |
 | 決着後の余韻 → 結果画面 | 1.2 秒 | 縮む | 含まない |
-| 選択肢（手動） | スロー `choiceSlowSec(m)`（m＝その試合で何回目の選択か。既定 0.5 秒）＋入力待ち（実時間）＋**選択後の演出 `choiceAfterSec(m)`（既定 0.6 秒。GDD v1.1 §1.2、04 §6.6）** | スローと入力は縮まない。選択後の演出は縮む（×2 で 0.3 秒） | 含まない |
+| 選択肢（手動） | スロー `choiceSlowSec(m)`（m＝その試合で何回目の選択か。1 回目 0.5 秒、2 回目以降 0.3 秒）＋入力待ち（実時間）＋**決定の演出 `CHOICE_DECIDE_SEC`（0.32 秒＝押したボタンが光る 0.12＋シートが下がる 0.2。時間モデルでは 0.3 秒）**。成否の札（0.6 秒）は再生を再開してから◆旗の横に重ねて出す（**止めない**。director の表示だけ）。GDD §1.2、04 §6.6 | スローと入力は縮まない。決定の演出は ×2 で 0.15 秒 | 含まない |
 | 選択肢（オート） | 止めない（◆旗とラベル、ティッカー 1.6 秒。04） | — | 含まない（停止 0 秒） |
-- 値の出典: GDD v1.1 §1.2「停止と演出の時間」の表と、その後の企画オーナーの回答（`docs/pm/lead_designer_drafts.md` §4.1・§4.2、decision_log T-005・T-006）。2 回目以降のダウン（GDD v1.1 は 0.9＋0.18k）と判定の発表（GDD v1.1 は 2.6 秒）は T-006 の値を既定にした。**GDD v1.2 が出たら、その表の値に合わせ、GDD の節番号に付け替える**。04 の演出表（§6.2〜§6.4・§6.6）はこの値に合わせる（UI-M5 は 1 回目のダウンに限る形に直す。L-14）。
-- **REQ-029（判定試合の等速の実時間 120 秒以内。D-044）**: 実時間 ＝ T(R) ＋ 選択の停止（時間モデルでは手動 1 回 **5.9 秒**＝スロー 0.5＋入力 4.8＋選択後の演出 0.6、オートは 0 秒）＋ カウント ＋ 判定の発表。`sim accept` の QS-08 が `buildTimeline` そのもので R ごとの分布（P95・P99・最大・120 秒超の件数）を出す（sim の中に別の式を書かない。選択後の演出の区間も入る）。超えた試合はシードと内訳を出す。**120 秒を超える試合が出たら、D-044 のとおり演出の側で収める**（値は企画オーナーが決める。GDD v1.1 §1.2 の予備の短縮〔判定の発表 2.0 秒、2 回目以降のカウント間隔 0.15 秒〕など）。`config/timing.js` の値だけで変えられる。KO などの早い決着は 1 分を下回ってよい（D-045）。
+- 値の出典: **GDD §1.2「停止と演出の時間」の表**（値の正。T-005・T-006 の値を含む）。04 の演出表（§6.2〜§6.4・§6.6）はこの値に合わせる（UI-M5 は 1 回目のダウンに限る形に直す。L-14）。
+- **REQ-029（判定試合の等速の実時間 120 秒以内。D-044）**: 実時間 ＝ T(R) ＋ 選択の停止（時間モデルでは手動の 1 回目 **5.6 秒**＝スロー 0.5＋入力 4.8＋決定の演出 0.3、2 回目以降 **5.4 秒**、オートは 0 秒）＋ カウント ＋ 判定の発表。GDD §1.2 の見積りでは、12R・選択 3 回・ダウン 6 回・すべて k=7 で約 119.8 秒。`sim accept` の QS-08 が `buildTimeline` そのもので R ごとの分布（P95・P99・最大・120 秒超の件数）を出す（sim の中に別の式を書かない。決定の演出の区間も入る）。超えた試合はシードと内訳を出す。**120 秒を超える試合が出たら、D-044 のとおり演出の側で収める**（値は企画オーナーが決める。GDD §1.2 の予備の短縮〔判定の発表を 2.0 秒＝ジャッジの札 3 枚を同時に返す〕など）。`config/timing.js` の値だけで変えられる。KO などの早い決着は 1 分を下回ってよい（D-045）。
 - **オートの試合の実時間**（P1-U7）＝ T(R)＋ダウンの演出＋判定の発表（選択の停止 0 秒）。`timeline.test.js` で確かめる。
 - **P1-T1 の検査**: 判定まで進んだ試合のタイムラインで「tick と break の長さの合計 = T(R)」（浮動小数の誤差 1ms 未満）をユニットテストし、さらに手動時計で ×1 再生したときの「最初の tick 開始〜最後の tick 終了」から停止（カウント・選択・判定の発表）を除いた時間が T(R)±2 秒であることを E2E で確かめる（E2E-14）。区間ごとの速度の決まりは、×2 で再生したときの各区間の実時間が表のとおりになることをユニットで確かめる。
 - カウント中の線の表示値 `G_disp`（GDD §3.7）はタイムラインの count 区間の中で director が計算する（I4: 状態 G は変えない）。
-- **間引き（GDD v1.1 §3.9）**: 演技できるかを、各クリップの下限の長さ（04 §5.3.3: ジャブ 0.10 秒、ストレート 0.12 秒、フック・ボディ・アッパー 0.13 秒）で決める。実効の tick 表示時間 τ_eff（τ(R)÷速度）が `THIN_TAU_SEC`（0.10 秒）以上なら JAB・ストレートは演技し、COMBO は 3 発を最後の 1 発で代表させて演技する。POWER・カウンター・クリーンヒット・ダウンは常に演技する。0.10 秒未満（スキップの描き切りなど）だけ JAB・COMBO を小さな閃光にする。値は `config/timing.js`（クリップの下限は 04 が `poses.js` と一緒に納品）。
+- **間引き（GDD §3.9）**: 演技できるかを、各クリップの下限の長さ（04 §5.3.3: ジャブ 0.10 秒、ストレート 0.12 秒、フック・ボディ・アッパー 0.13 秒）で決める。実効の tick 表示時間 τ_eff（τ(R)÷速度）が `THIN_TAU_SEC`（0.10 秒）以上なら JAB・ストレートは演技し、COMBO は 3 発を最後の 1 発で代表させて演技する。POWER・カウンター・クリーンヒット・ダウンは常に演技する。0.10 秒未満（スキップの描き切りなど）だけ JAB・COMBO を小さな閃光にする。値は `config/timing.js`（クリップの下限は 04 が `poses.js` と一緒に納品）。
 
 ### 4.6 中断と再開
 | 状況 | 動作 |
@@ -1361,16 +1362,16 @@ input, select, textarea { font-size: 16px; }                              /* iOS
 - 横スクロールの禁止: `#app { overflow-x: hidden }` に頼らず、各画面の幅を `min(100%, 480px)` で組む。E2E の P1-M1 で `scrollWidth ≤ clientWidth` を全シーンで検査。
 
 **(3) レイアウトモードと回転（`platform/viewport.js`。計算は `ui/match/layout.calc.js`）**
-判定の正は **GDD v1.1 §10.1「向き・レイアウトの判定」の行**（3 文書の正。批評 consistency [0]）。上から順に判定し、最初に当てはまったものにする。
+判定の正は **GDD §10.1「向き・レイアウトの判定」の行**（3 文書の正。批評 consistency [0]）。上から順に判定し、最初に当てはまったものにする。
 | 順 | モード | 条件（CSS px） | 内容 |
 |---|---|---|---|
 | ① | `rotate-hint` | タッチ端末（`pointer: coarse`）かつ 横向き（幅＞高さ）かつ 高さ < 500 | 「縦向きでどうぞ」の案内（閉じるボタンあり）。幅が 900 以上の横向きスマホ（915×412 など）もここ |
 | ② | `wide` | 幅 ≥ 900 かつ 幅/高さ ≥ 1.3 かつ 高さ ≥ 600 | PC 横長（GDD §10.6、04 §4.7.4）。タッチの iPad 横 1180×820 もここ。他の画面は中央 480px カラム |
 | ③ | `wide-scaled` | 幅 ≥ 900 かつ 幅/高さ ≥ 1.3 かつ 高さ < 600（PC の小さいウィンドウ） | 横長レイアウトを 1024×640 を基準に等倍率で縮小 |
 | ④ | `portrait` | 上のどれでもない | 縦レイアウト（幅 480px〔試合は 560px〕を超える分は中央に寄せる。820×1180 など）。見えている高さが 500 未満のマウス端末は tier X を高さに合わせて縮小 |
-- **案内を閉じた後**（①）: 試合画面は横長レイアウトを高さに合わせて縮小（③と同じ）、ほかの画面は 480px の中央カラム（縦スクロール）で表示する。案内は回転し直せば再び出る（GDD v1.1 §10.1。03 v1.2 の R-1 は解決）。
+- **案内を閉じた後**（①）: 試合画面は横長レイアウトを高さに合わせて縮小（③と同じ）、ほかの画面は 480px の中央カラム（縦スクロール）で表示する。案内は回転し直せば再び出る（GDD §10.1。03 v1.2 の R-1 は解決）。
 - 縮小表示（③と、案内を閉じた後）は、タップ領域 44px の検査（P1-M2・04 UI-T1）の対象外（`__game.hitRegions()` は縮小中であることを返す）。
-- **試合画面の段（tier）**は 04 §5.1 が正（GDD v1.2 04 Q-01、TL-3）: `H_avail = visualViewport.height − safe-top − safe-bottom` で、N（≥760）／C（600〜759）／X（500〜599）。各領域の高さの式は 04 §5.1 の表、±8px のヒステリシス、tier の切り替えは 200ms のフェード。tier C を主な形として扱う（Safari のタブ表示。GDD v1.2 Q-12）。03 v1.0 の `portrait-compact`（残り < 600px）は廃止。
+- **試合画面の段（tier）**は 04 §5.1 が正（GDD §10.5、TL-3）: `H_avail = visualViewport.height − safe-top − safe-bottom` で、N（≥760）／C（600〜759）／X（500〜599）。各領域の高さの式は 04 §5.1 の表、±8px のヒステリシス、tier の切り替えは 200ms のフェード。tier C を主な形として扱う（Safari のタブ表示。GDD §10.1・§10.5）。03 v1.0 の `portrait-compact`（残り < 600px）は廃止。
 - `ResizeObserver(#app)` と `visualViewport.resize`・`orientationchange` を 1 本にまとめ、100ms の間引きで `layout` を更新 → `router` が現在のシーンの `resize(layout)` を呼ぶ。Canvas はその時点で作り直す（§6.2）。
 - 画面の向きの固定（Screen Orientation API）は iOS で使えないので使わない。
 - E2E の検査サイズ（P1-M6・E2E-12）: タッチの横向き 844×390・915×412・932×430・926×428（→ ①）、マウスの 1024×640（→ ②）、タッチの 1180×820（→ ②）、820×1180（→ ④ 中央寄せ）、PC の小さいウィンドウ 1100×560（→ ③）。
@@ -1451,7 +1452,7 @@ export class Surface {
 - **間引き**（§4.4）: 演技しない JAB・COMBO は「グローブの位置に小さな閃光」だけ。
 
 ### 6.5 DOM のオーバーレイ（`ui/match/overlay.js`）
-- 実況テロップ（**1行・全角20字**・1.6 秒に1行まで。帯は常に 1 行で折り返さない。GDD v1.2 04 Q-02、TL-3）、理由ティッカー（1行）、カウントの大きな数字、ラウンド開始の帯。`textContent` だけで更新（innerHTML 禁止）。
+- 実況テロップ（**1行・全角20字**・1.6 秒に1行まで。帯は常に 1 行で折り返さない。GDD §3.9、TL-3）、理由ティッカー（1行）、カウントの大きな数字、ラウンド開始の帯。`textContent` だけで更新（innerHTML 禁止）。
 - 実況の選択は `match/commentary.js`（純粋）: `(イベント種別, ΔG 帯, 序盤/中盤/終盤, HP 状態)` でテンプレートを引き、優先度（KO・ダウン ＞ 逆転・ラッシュ・選択 ＞ 強打 ＞ 雑談）で1行に絞る。乱数は `hash32(fxSeed, t, 1)` の派生（本番の乱数は使わない）。
 
 ### 6.6 04（UI・ビジュアル設計）との契約
@@ -1521,8 +1522,8 @@ export function buildPortraitSvg(parts, opts) {}
 ### 7.4 NPC・子の顔の決まり方
 - `randomParts(createRng(deriveSeed(world,'face',charId)), role)`: 各パーツを役割の重みで `rng.weighted` で選ぶ（パーツの種類順 = `PART_KINDS` の順に引く）。
 - **生成したパーツ値は NPC と一緒にセーブに保存し、以後は再生成しない**（GDD §10b.5。生成器を更新しても既存の顔は変わらない）。P1-D3 は「オファー・試合・年表・再戦で `npcs[id].portrait.parts` が同一で、**同じ表示区分なら** SVG の hash も同一」を E2E（E2E-09）とユニットで検査。
-- NPC のパーツは編集できない（エディタにパーツの欄を出さない。ユーザー画像の設定と「標準絵に戻す」だけ）。対戦相手への設定の導線は GDD v1.1 §10b.4-8（オファーの詳細 S04・結果 S12・年表の試合の行）、受け入れ基準は P1-D4（E2E-32）。技術は `setPortrait`（§2.4）で受ける（批評 consistency [15]。03 v1.2 の R-3 は解決）。
-- **選手プール（GDD v1.1 §7.1）**: クラスごとに 8 人の NPC を保持し、オファーの相手はプールから引く（条件から ±3 を超えて離れる者しかいなければ新しく生成）。勝ち越した NPC は上のクラスへ移り、空いた枠は派生シード `npc` で補充する。リベンジ（負けた相手が 2〜3 サイクル以内に確率 0.5 で再び出る）と同期（デビュー戦の相手）は `Offer.tags`（`'revenge'`・`'peer'`。Phase1 から使う）で表す。実装は `core/career/opponents.js`、プールの状態は `Career.pools`（§2.4）に保存する。B-29 で監視（03 v1.2 の R-5 は解決）。
+- NPC のパーツは編集できない（エディタにパーツの欄を出さない。ユーザー画像の設定と「標準絵に戻す」だけ）。対戦相手への設定の導線は GDD §10b.4-8（オファーの詳細 S04・結果 S12・年表の試合の行）、受け入れ基準は P1-D4（E2E-32）。技術は `setPortrait`（§2.4）で受ける（批評 consistency [15]。03 v1.2 の R-3 は解決）。
+- **選手プール（GDD §7.1）**: クラスごとに 8 人の NPC を保持し、オファーの相手はプールから引く（条件から ±3 を超えて離れる者しかいなければ新しく生成）。勝ち越した NPC は上のクラスへ移り、空いた枠は派生シード `npc` で補充する。リベンジ（負けた相手が 2〜3 サイクル以内に確率 0.5 で再び出る）と同期（デビュー戦の相手）は `Offer.tags`（`'revenge'`・`'peer'`。Phase1 から使う）で表す。実装は `core/career/opponents.js`、プールの状態は `Career.pools`（§2.4）に保存する。B-29 で監視（03 v1.2 の R-5 は解決）。
 - 子（P3）: 親A 45%・親B 45%・ランダム 10%（派生シード `child`）。親がユーザー画像でも保持している `parts` から継ぐ。
 
 ### 7.5 表示とキャッシュ（`portrait/render.js`、`ui/components/portraitImg.js`）
@@ -1538,7 +1539,7 @@ export function buildPortraitSvg(parts, opts) {}
 | 段階 | 実装 | 注意・ブラウザ差 |
 |---|---|---|
 | 1. 選ぶ | 非表示の `<input type="file" accept="image/*">` を、ボタンの `click` 内で `input.click()`（ユーザー操作の中で開く）。`capture` 属性は付けない（iOS・Android でカメラロール／カメラ／ファイルを選べるように） | iOS は HEIC を JPEG に変換して渡すと GDD にあるが、**スパイク S-5 で実機確認**。Android で HEIC を選ばれて読めない場合は段階2の失敗として扱う |
-| 2. 検査（guidelines §4.5 I1〜I3、ADR-0009） | `file.size > 20MB` → 断る。**先頭のバイトで形式を判定**（JPEG・PNG・GIF・WebP・BMP・AVIF・HEIC。`file.type` と拡張子は信じない。SVG・テキスト・不明は断る）。**ヘッダーから寸法を読み**、幅か高さが 16,384px 超、または 6,400 万画素超なら断る（読めない形式はデコードを試す）。判定とヘッダーの読み取りは `platform/imageSniff.calc.js`（純粋。ユニットテスト） | 受け入れ基準は GDD v1.2・06 §15.2 の REQ-056（ADR-0013）: PNG・JPEG・WebP・GIF（1 枚目）は全端末、HEIC は iOS で保証 |
+| 2. 検査（guidelines §4.5 I1〜I3、ADR-0009） | `file.size > 20MB` → 断る。**先頭のバイトで形式を判定**（JPEG・PNG・GIF・WebP・BMP・AVIF・HEIC。`file.type` と拡張子は信じない。SVG・テキスト・不明は断る）。**ヘッダーから寸法を読み**、幅か高さが 16,384px 超、または 6,400 万画素超なら断る（読めない形式はデコードを試す）。判定とヘッダーの読み取りは `platform/imageSniff.calc.js`（純粋。ユニットテスト） | 受け入れ基準は GDD・06 §15.2 の REQ-056（ADR-0013）: PNG・JPEG・WebP・GIF（1 枚目）は全端末、HEIC は iOS で保証 |
 | 3. デコード | `URL.createObjectURL(file)` → `new Image()` → `await img.decode()`（**10 秒で打ち切る**）。失敗したら `createImageBitmap(file)` を試す。両方失敗 →「この画像は読み込めませんでした」（理由つき。例外を外に漏らさない） | **EXIF の向きは `<img>` に任せる**（現行ブラウザは `image-orientation: from-image` が既定で、`drawImage(img)` も向きを適用する）。`createImageBitmap` の `imageOrientation` オプションはブラウザ差があるので主経路にしない。実機で S-5 確認 |
 | 4. 作業用に縮小 | 長辺 2048px 以下の作業 Canvas に1回だけ描き、`img.src=''`・`revokeObjectURL` で元画像を手放す | 4800 万画素の写真をそのまま Canvas に描くと iOS の画素上限（16.7M）とメモリで落ちる。2048 なら 16MB 程度 |
 | 5. トリミング | 280×280 の枠に作業 Canvas を CSS transform（`translate`・`scale`・`rotate(90°単位)`）で表示。状態 `{scale, tx, ty, rot}`。1本指で移動、2本指でピンチ（Pointer Events）、スライダー・±ボタン（44px）・90°回転ボタン。拡大率の下限 = 枠を埋める倍率、上限 = 切り出し元が 256px 以上残る倍率。枠の外は暗く | `touch-action:none` を枠に付ける。iOS の Safari で、ピンチがページの拡大に化けないこと（E2E では検査しにくいので実機チェックリストに入れる） |
@@ -1546,7 +1547,7 @@ export function buildPortraitSvg(parts, opts) {}
 | 7. エンコード | `canvas.toBlob(cb,'image/jpeg',q)`。q = 0.85 → 48KB を超えたら 0.75 → 0.65。`toBlob` が無い／null なら `toDataURL` から変換。結果の `blob.type` が `image/jpeg` であることを確認 | **WebP は使わない**（Safari は WebP のエンコードに対応していない版があり、PNG が返ってくる）。JPEG は全ブラウザで同じ API で動く。256×256 は通常 15〜35KB で P1-D2（50KB 以下）を満たす |
 | 8. 保存 | `ImageRecord{id:'img_<人物 ID>', mime, bytes:ArrayBuffer, w:256, h:256, createdAt, hash}` を ImageStore に put（上限の検査を先に。同じ id は上書き）→ `store.dispatch({type:'setPortrait', charId, portrait:{…mode:'user', imageId}})` | 画像を先に保存し、成功してからセーブを書き換える（逆順だと「画像の無い user モード」が残る）。**元のファイルのバイト列は保存しない**（必ず Canvas で描き直した JPEG だけ。EXIF の位置情報などを残さない＝I5） |
 | 9. 差し戻し | 確認ダイアログ → `setPortrait`（mode:'gen'、imageId:null）→ セーブと殿堂のどこからも参照されなくなった画像だけ ImageStore から delete（§2 の ID の規約） | パーツは保持しているので元の顔に戻る（P1-D2） |
-- リングの色（GDD §10b.4-7）: `mode==='user'` の人物がボクサーなら、エディタで肌・髪（なし含む）・トランクスの色見本（44px）と、**髪の形（9 種。GDD v1.2 04 Q-09）**を選ばせる。既定はそれまでの標準絵から導いた値（§2.2 の不変条件）。
+- リングの色（GDD §10b.4-7）: `mode==='user'` の人物がボクサーなら、エディタで肌・髪（なし含む）・トランクスの色見本（44px）と、**髪の形（9 種。GDD §10b.4）**を選ばせる。既定はそれまでの標準絵から導いた値（§2.2 の不変条件）。
 - トリミングの拡大率の上限は「切り出し元が 256px 以上残る倍率」（03 の式。小さい画像を引き伸ばしてぼやけさせない。批評 consistency [11]。04 §4.15 の「×4」はこれに合わせる）。
 - 外部送信は無い（CSP で `connect-src 'none'`。P1-D2 の E2E は `page.on('request')` で http(s) の要求 0 件を検査）。
 
@@ -1578,8 +1579,8 @@ export async function openImageStore() {}   // プローブして最初に使え
 | 項目 | 上限・扱い |
 |---|---|
 | ユーザー画像 1 枚 | 256×256 の JPEG。保存の目標 48KB、受け入れ基準 50KB（P1-D2）、書き出しファイルの読み込みでの許容 64KB |
-| 画像（IndexedDB） | **100 枚以下かつ合計 5,000,000 バイト以下**（80 枚で警告）。`put` の前に `usage()` で検査し、超えるなら保存せず `{ok:false, reason:'limit'}` を返す。画面は「あと 0 枚」を出し、標準絵のまま続けられる（GDD v1.2 Q-10） |
-| 画像（localStorage 縮退時） | 合計 1,000,000 文字以下（GDD §10b.4 の「2MB」は使わない。GDD v1.2 Q-10） |
+| 画像（IndexedDB） | **100 枚以下かつ合計 5,000,000 バイト以下**（80 枚で警告）。`put` の前に `usage()` で検査し、超えるなら保存せず `{ok:false, reason:'limit'}` を返す。画面は「あと 0 枚」を出し、標準絵のまま続けられる（GDD §10b.4） |
+| 画像（localStorage 縮退時） | 合計 1,000,000 文字以下（GDD §10b.4 の「2MB」は使わない。GDD §10b.4） |
 | localStorage の全体 | 2,500,000 文字を安全な予算とする（実効の上限はスパイク S-2） |
 | セーブ本体 | 400,000 文字未満（警告 300,000）。控え（`.prev`）を含めて 800,000 文字。読み込み時に 1,000,000 文字を超えるものは壊れたデータとして扱う |
 | 殿堂 | 200,000 文字未満（読み込み時の拒否は 500,000 文字超） |
@@ -1587,7 +1588,7 @@ export async function openImageStore() {}   // プローブして最初に使え
 | 書き出しファイル | 画像 10 枚で 1MB 以下、100 枚で 8MB 以下。読み込める上限 20MB |
 - 見積り（03 v1.0）: Phase1 のセーブは約 100K 文字（NPC 60人×0.6K、試合 25件×1.5K、他）、Phase3 の 3 世代で約 300K。10 世代の大きさは QS-05 で測る。
 
-**iOS の 7 日削除（I-014・QR-009）とホーム画面のアプリへの移し方（I-035・QR-049）**: 方針と受け口の正は guidelines §4.7（T1〜T6 と「技術側の受け口」「ホーム画面のアプリへの移し方」）、ADR-0004 の追補。文言と出す時機は企画オーナーが 04 で決める（GDD v1.2 04 Q-14、申し送り L-15）。実装の要点:
+**iOS の 7 日削除（I-014・QR-009）とホーム画面のアプリへの移し方（I-035・QR-049）**: 方針と受け口の正は guidelines §4.7（T1〜T6 と「技術側の受け口」「ホーム画面のアプリへの移し方」）、ADR-0004 の追補。文言と出す時機は企画オーナーが 04 で決める（GDD §10.7、申し送り L-15）。実装の要点:
 - 判定は純粋関数 `core/backup.js` の `backupAdvice(meta, save, env, nowIso)`。返す値: `installHint`（ホーム画面への追加の案内）、`installFlow`（`'exportFirst'`＝セーブがあれば先に書き出しを求める／`'direct'`）、`importHint`（ホーム画面のアプリの初回起動で保存領域が空なら、読み込みを案内）、`transferredNotice`（移した後の Safari 側に「ここのデータは更新されません」）、`exportPrompt`（書き出しの促し。理由: 初回の 3 試合の後・キャリアの終わり・殿堂入り・最後の書き出しから 7 日以上かつその後 3 試合以上・一度も書き出していない）、`persistAsk`。しきい値は `config/backup.js`。
 - 記録は `ringline.meta.v1`（§2.6 `BackupMeta`）。meta が無い（削除の後）のは「一度も書き出していない」と同じに扱う。タイトルには「データを読み込む」を常に置く。
 - `navigator.storage.persist()` は、最初の書き出しか最初の画像の保存の**操作の中で** 1 回だけ要求し、結果を meta と端末診断に出す（許可されても削除の対象外になるとは保証されない前提で設計する）。`navigator.storage` が無い（http・古い版）ときは `'unsupported'`。
@@ -1634,7 +1635,7 @@ AudioContext（latencyHint:'interactive'）
 
 ### 8.4 iPhone の消音スイッチ
 - 既定では WebAudio は消音スイッチに従って鳴らない（iOS の標準動作。ユーザーの意図を尊重）。設定 S19 に「iPhone のマナーモード中は音が鳴りません」と1行書く（GDD §11.1）。
-- 設定「マナーモードでも鳴らす（iPhone）」（`iosPlayback`、既定 OFF。GDD v1.2 04 Q-07）を ON にしたら、`navigator.audioSession` があれば `type='playback'` にする（Safari 16.4+）。**`'audioSession' in navigator` で機能検出し、無ければこの設定を出さない**（http で使えない場合も、これで自然に隠れる）。挙動と https の要否は実機スパイク S-6 で確かめる（I-025 の環境。TL-7）。
+- 設定「マナーモードでも鳴らす（iPhone）」（`iosPlayback`、既定 OFF。GDD §11.1）を ON にしたら、`navigator.audioSession` があれば `type='playback'` にする（Safari 16.4+）。**`'audioSession' in navigator` で機能検出し、無ければこの設定を出さない**（http で使えない場合も、これで自然に隠れる）。挙動と https の要否は実機スパイク S-6 で確かめる（I-025 の環境。TL-7）。
 
 ### 8.5 ミット・タップのタイミング（GDD §6.4）
 - 拍は `music.js` のスケジューラで音声時計（`ctx.currentTime`）に予約する（100BPM、12 ノーツ）。
@@ -1727,7 +1728,7 @@ export function migrate(raw) {}
       … 共有シートの「"ファイル"に保存」で保存できる。AbortError（取り消し）は何もしない
   それ以外（Android・PC、または共有が失敗）→ <a href=objectURL download="ringline_YYYYMMDD.json"> を click
   成功後: meta.lastExportAt と meta.lastExportFightNo を記録。ホーム画面への追加の案内（installFlow:'exportFirst'）から来た書き出しなら meta.transferExportAt も記録（§7.8）
-  ボタンの名前: 共有が使えるなら「共有して保存」、それ以外は「ファイルに保存」（文言は data。GDD v1.2 Q-11）
+  ボタンの名前: 共有が使えるなら「共有して保存」、それ以外は「ファイルに保存」（文言は data。GDD §10.7）
 ```
 - GDD §10.7 は「`<a download>` を先、共有を代替」としているが、**iOS では順序を逆にする**: ホーム画面に追加したスタンドアロン表示の iOS では、`<a download>` の Blob が「戻れない全画面プレビュー」になる・何も起きない等の不具合が報告されているため（§15 Q-11）。Android Chrome は Web Share で共有できるファイルの種類に JSON が含まれないため（`canShare` が false）、自動的に `<a download>` になる。
 - Web Share は安全なコンテキスト（https）でのみ動く。開発用の LAN（http）では iOS で共有が使えないので `<a download>` を試す（開発時の制限。§10.4）。
@@ -1889,7 +1890,7 @@ npm run dev              → esbuild の watch ＋ serve ＋ ライブリロー�
 | `fight.invariants.test.js` | 標準対戦(N, 50, R)×5R で、\|G\|=100 は決着 tick だけ・判定試合は全 tick で \|G\|<100・相打ち KO なし（I1・I3）。quick 1,000／full 10,000 | **P1-U2**（合否は full） |
 | `fight.isolation.test.js` | 予報・答え合わせを 0/1/10 回計算した後の本番の結果ハッシュが一致。MatchInput が変更されていない（I5） | **P1-U3** |
 | `fight.auto.test.js` | オートの試合のハッシュ ＝ 同じ選択 ID を手で与えた試合 ＝ スキップ・時間切れで同じ選択になった試合。`autoChoice` が純粋で乱数を引かず、`view`・選択肢の表示値・自分の作戦と方針だけを読む。1 tick に引く乱数の回数が手動と同じ。入場時の設定が `MatchInput.choiceMode` に入る。同じ入力（提示・見えている情報・作戦・方針）なら同じ選択肢 | **P1-U7**・**QU-09**、ADR-0014 |
-| `fight.recovery.test.js` | ラウンド間の回復の式と順序（採点 → 回復 → 効果の終了 → M 半減 → G の再計算）を手計算の例で。最終 R の後は回復しない | GDD v1.2 Q-01 |
+| `fight.recovery.test.js` | ラウンド間の回復の式と順序（採点 → 回復 → 効果の終了 → M 半減 → G の再計算）を手計算の例で。最終 R の後は回復しない | GDD §3.2 |
 | `data.tactics.test.js` | 5すくみの 10 組がちょうど一方の勝ち、各作戦 2勝2敗 | **P1-U4** |
 | `data.choices.test.js` | GDD §4.3 の全選択肢が §2.3 の Effect・ChoiceDef の形で表現でき、key ⊂ `EFFECT_KEYS`、`G`・`M`・`hp` を含まない。イベントの EventEffect の op も同様（P2-U1 の土台） | **P1-U5** |
 | `data.text.test.js` | テキストの静的検査: 実況 20 字（v1.2 で確定）・本文 120 字・選択肢 16 字、差し込み変数がすべて解決できる、禁止語、重複、`{id,text,tags,vars}` の形（T-12）、ユーモアのタグの割合 | **QU-05** |
@@ -1898,14 +1899,14 @@ npm run dev              → esbuild の watch ＋ serve ＋ ライブリロー�
 | `career.commands.test.js` | 全コマンド × 全 phase の受理／拒否表、quickPrep、commitFight がコアで再計算すること、`reduce` が入力を変えないこと、段階解放によらず受け付けること、`recordPlaytime` | 状態遷移 |
 | `career.ids.test.js` | キャリア番号・人物 ID・画像 ID の規約（§2）。キャリア 1 の画像 → 引退 → 新しい人生の画像で、殿堂の画像の参照が変わらない。参照を数えた画像の削除 | 批評 consistency [1]、**QU-02** |
 | `minigame.test.js` | 判定窓の境界、η の範囲 1.00〜1.30、スキップで 1.00、η が成長を下げないこと | **P1-T2** |
-| `timeline.test.js` | 判定試合で tick＋break の合計 = T(R)（R=4〜12）、カウント・選択・判定の発表が合計に入らないこと、`countSec(k, n)`・`DECISION_SEC`・ヒットフレーム（40%／60%、60ms・15%）、区間ごとの速度の決まり（×2 で縮む・縮まない・下限）、選択後の演出 `choiceAfterSec`（×2 で縮む）、オートの試合の実時間＝T(R)＋ダウンの演出＋判定の発表（選択の停止 0 秒） | **P1-T1**（計算部分）・**P1-U7**、§4.5 |
+| `timeline.test.js` | 判定試合で tick＋break の合計 = T(R)（R=4〜12）、カウント・選択・判定の発表が合計に入らないこと、`countSec(k, n)`・`DECISION_SEC`・ヒットフレーム（40%／60%、60ms・15%）、区間ごとの速度の決まり（×2 で縮む・縮まない・下限）、`choiceSlowSec(m)`（1 回目 0.5・2 回目以降 0.3）と決定の演出（×2 で 0.15 秒）、成否の札が停止に入らないこと、オートの試合の実時間＝T(R)＋ダウンの演出＋判定の発表（選択の停止 0 秒） | **P1-T1**（計算部分）・**P1-U7**、§4.5 |
 | `runner.test.js` | 選択の記録→適用→続きの計算、×2 自動選択・時間切れ・スキップ・オートのログ、`replay` で途中から再開した続きが通しと一致、`ENGINE_VERSION` が違う試合途中のセーブの再開（§4.6） | 再開・スキップ、**QU-03** |
-| `review.test.js` | 共通乱数の種、`diffWithinNoise`（SE の計算、2pt の下限、base と同じ条件の変形が 95% 以上で「誤差の範囲」） | GDD v1.2 Q-09 |
+| `review.test.js` | 共通乱数の種、`diffWithinNoise`（SE の計算、2pt の下限、base と同じ条件の変形が 95% 以上で「誤差の範囲」） | GDD §5.7 |
 | `portrait.test.js` | 同じパーツ・同じ区分 → 同じ SVG（プリセット × 区分のゴールデン hash）、1 枚 12KB 以下、パーツ値の値域、同じシード → 同じ NPC の顔、組み合わせ数 ≥ 数千、パーツの外接矩形の干渉（QU-04）、識別性（ランダム 1,000 体の顔のパーツの組の重複 1% 以下。QU-07）、リングの色の不変条件（§2.2。QU-08） | **P1-D3**（生成部分）、UI-P1・P3 |
 | `save.test.js` | migrate（各版のフィクスチャ）・validate（壊したデータ。性質ベースの変異 quick 200／full 2,000）・`safeJsonParse`（`__proto__`・深さ・ノード数）・checksum32・控えのローテーションの条件・控えからの復旧・未来の版の拒否・未知のキーの扱い | P3-D1 の土台、guidelines §4.4 |
 | `export.test.js` | フェイクの kv・ImageStore で 書き出し → 全削除 → 読み込み の一致（画像 0・1・100 枚）、`format:'ringline-export'`、壊れたファイルで既存データ不変、殿堂の件数の確認用の値 | **P1-D1**（論理部分） |
 | `text.test.js` | 名前の正規化（制御文字・双方向の制御文字の除去、書記素 16・UTF-16 64 の上限、冪等）。性質ベース quick 2,000／full 20,000 | **QU-06**、guidelines §4.3 D3 |
-| `format.test.js` | 表示の丸め（ランクは表示の整数、幅は外向き、疲労・CD は切り捨て、HP% は切り上げ、28.5 が 28.4999… にならない） | **QU-01**、GDD v1.2 §6.1 |
+| `format.test.js` | 表示の丸め（ランクは表示の整数、幅は外向き、疲労・CD は切り捨て、HP% は切り上げ、28.5 が 28.4999… にならない） | **QU-01**、GDD §2.1（表示の丸め） |
 | `backup.test.js` | `backupAdvice` の全組み合わせ（iOS／他、standalone／タブ、セーブの有無、meta の有無、`transferExportAt`、日数と試合数、閉じた日時） | guidelines §4.7、I-035 |
 | `layout.calc.test.js` | 04 §5.1 の「実例（計算値）」の表の全行で tier と各領域の高さが ±1px、±8px のヒステリシスの境界値、レイアウトモードの判定順（§5.6(3)） | UI-L2、QR-001・002 |
 | `imageSniff.calc.test.js` | 先頭のバイトでの形式の判定（偽装・SVG・0 バイト）、ヘッダーからの寸法の読み取り（JPEG の SOF・PNG の IHDR・GIF・WebP・BMP）、上限 | guidelines §4.5、REQ-056 |
@@ -1931,7 +1932,7 @@ commands
   duration  判定試合の等速の実時間の分布（QS-08）        --n 2000
   names     生成した名前・異名とブロックリストの照合（QS-07）  --n 100000
   careers   キャリア（B-15〜B-21・B-28・B-29、P1-S2/S3）  --bot good|random --n 1000 --phase 1
-  time      時間モデル（P1-S3・GDD v1.2 P1-T3 ①）       --x2Share 0,0.5,1 --skipRate 0,0.3 --auto
+  time      時間モデル（P1-S3・GDD §12.2 P1-T3 ①）       --x2Share 0,0.5,1 --skipRate 0,0.3 --auto
   smoke     コミット前の粗い網（guidelines §10）
   accept    フェーズの受け入れ判定を一括で              --phase 1
   bench     速度（1試合・予報200本・答え合わせ500本）＋PC の速さの基準値（guidelines §1.3）
@@ -1944,10 +1945,10 @@ options
 ```
 - **`sim one --svg <path>`**: 1 試合の G 線・HP・ST・マーカー・採点を 1 枚の SVG に描く（P1-A の「試合の手触り」の確認用。07 §2 の試合ビューアの代わり）。依存なし（文字列で SVG を組み立てる）。
 - **`smoke`**（`npm run check`。30 秒以内）: 標準対戦セットを各 R で 400 試合。①I1・I3 ②固定シード 50 試合のハッシュがゴールデン値と一致 ③B-01〜B-07・B-13 が「目標範囲 ± 2×標準誤差」に入る ④QS-08 の値を出す（合否には使わない）。
-- **`accept`**（`npm run verify`）: P(N)-S と B-xx（Phase1 は GDD v1.1 P1-S1 の B-01〜B-16・B-21・B-25〜B-29）と QS（QS-01〜09 のうち該当するもの）を一括で回す。判定は 06 §6.2（pass／warn／fail、95% 区間、前回比のドリフト。T-10）。
-- **検証専用の引数**: `diff`・`styles` は `simulateFight(input, {choices:'off'})`（選択肢なし。GDD v1.2 L-4）。`auto` の bot は `chooser`（提示の時点の情報だけを受け取る純粋関数）、無作為の bot の乱数は sim 専用の派生シード `simBot`（§3.1）。`choices`（B-25）と `dominance`（B-27）は、提示まで進めた状態を複製し、選択肢ごとに `applyChoice` して、続きを派生シード `simFork` で N 本回す。**続きの種は選択肢の間で共有する**（同じ場面・同じ k ならどの選択肢も同じ種＝共通乱数）。B-25 は種類（ピンチ・チャンス・勝負どころ）ごとに 5,000 場面以上・10R と 6R で、最良−最悪 ≥6pt（15pt 超は warn）。B-27 は種類ごとに 1,000 場面・各選択肢の続き 200 本（重ければ 100 本）で、どの選択肢も最良になる場面が 60% 以下。B-26・B-26b は報告だけ（S-002）。
+- **`accept`**（`npm run verify`）: P(N)-S と B-xx（Phase1 は GDD P1-S1 の B-01〜B-16・B-21・B-25〜B-29）と QS（QS-01〜09 のうち該当するもの）を一括で回す。判定は 06 §6.2（pass／warn／fail、95% 区間、前回比のドリフト。T-10）。
+- **検証専用の引数**: `diff`・`styles` は `simulateFight(input, {choices:'off'})`（選択肢なし。GDD §12.1（選択肢なしの対戦セット））。`auto` の bot は `chooser`（提示の時点の情報だけを受け取る純粋関数）、無作為の bot の乱数は sim 専用の派生シード `simBot`（§3.1）。`choices`（B-25）と `dominance`（B-27）は、提示まで進めた状態を複製し、選択肢ごとに `applyChoice` して、続きを派生シード `simFork` で N 本回す。**続きの種は選択肢の間で共有する**（同じ場面・同じ k ならどの選択肢も同じ種＝共通乱数）。B-25 は種類（ピンチ・チャンス・勝負どころ）ごとに 5,000 場面以上・10R と 6R で、最良−最悪 ≥6pt（15pt 超は warn）。B-27 は種類ごとに 1,000 場面・各選択肢の続き 200 本（重ければ 100 本）で、どの選択肢も最良になる場面が 60% 以下。B-26・B-26b は報告だけ（S-002）。
 - **QS-09**（`auto`。S-002）: ①オート（セコンド方針 3 種）②場面ごとに最良を選ぶ bot（`dominance` と同じ分岐で求めた最良）③無作為に選ぶ bot を、標準対戦セット（10R、v=55）1 万試合で比べる。合否は「②−① ＝ 0〜5pt」と「③ ≤ ①＋2pt」。
-- **時間モデル**（`core/career/timeModel.js`。純粋）: GDD §12.1 の式に、×2 の割合（`x2Share`）・スキップ率（`skipRate`）・選択の秒数（手動 1 回 5.9 秒＝スロー 0.5＋入力 4.8＋選択後の演出 0.6。GDD v1.1 §1.2）・試合外の秒数・オート（選択 0 秒）を引数で足す（ADR-0014 §4）。ダウンと判定の秒数は `config/timing.js` を読む（2 か所に書かない）。合否の組み合わせは GDD v1.2 の P1-T3 ①（全試合 ×1 慣れ 中央値 37 分以下・全試合 ×1 初見 42 分以下・全試合 ×2 慣れ 中央値 20 分以上）と 06。
+- **時間モデル**（`core/career/timeModel.js`。純粋）: GDD §12.1 の式に、×2 の割合（`x2Share`）・スキップ率（`skipRate`）・選択の秒数（手動の 1 回目 5.6 秒・2 回目以降 5.4 秒。GDD §1.2）・試合外の秒数・オート（選択 0 秒）を引数で足す（ADR-0014 §4）。ダウンと判定の秒数は `config/timing.js` を読む（2 か所に書かない）。合否の組み合わせは GDD §12.2 P1-T3 ①（全試合 ×1 慣れ 中央値 37 分以下・全試合 ×1 初見 42 分以下・全試合 ×2 慣れ 中央値 20 分以上）と 06。
 - 出力（JSON）:
 ```json
 {
@@ -1999,7 +2000,7 @@ options
 | E2E-08 | 4000×3000 の JPEG を取り込み → 256×256・50KB 以下 →「標準絵に戻す」で元のパーツの SVG hash に戻る。外部要求 0 | **P1-D2** |
 | E2E-09 | 同じ NPC がオファー・試合・年表・再戦で同じパーツ値、同じ表示区分なら同じ SVG hash | **P1-D3** |
 | E2E-10 | 試合の途中（選択の後）で再読み込み → 最後の選択の直後から一時停止で再開、選択ログ不変、結果のハッシュが通しと一致 | 中断再開 |
-| E2E-11 | GDD v1.1 P1-P1 の測り方: pixel7-chromium（412×915・DPR 2.625）に CPU 4 倍の低速化をかけ、12R の試合を ×1 と ×2 で各 30 秒（実時間）再生、演出モード自動（fx=auto）で**平均 45fps 以上かつ最悪 1% のフレーム時間（p99）33ms 以下**（目標 50fps。45〜50 は warn。軽量モードに切り替わった状態で満たせば合格）。同じ条件で予報 200 本が 1.5 秒以内（超えたら 100 本に減る）。CPU 6 倍で軽量モード 30fps 以上。PC の速さ（`sim bench`）を記録して倍率を補正。30 分相当の早送りで AudioNode・DOM ノード数・リスナーが増え続けない | **P1-P1**（D-046）・長時間 |
+| E2E-11 | GDD P1-P1 の測り方: pixel7-chromium（412×915・DPR 2.625）に CPU 4 倍の低速化をかけ、12R の試合を ×1 と ×2 で各 30 秒（実時間）再生、演出モード自動（fx=auto）で**平均 45fps 以上かつ最悪 1% のフレーム時間（p99）33ms 以下**（目標 50fps。45〜50 は warn。軽量モードに切り替わった状態で満たせば合格）。同じ条件で予報 200 本が 1.5 秒以内（超えたら 100 本に減る）。CPU 6 倍で軽量モード 30fps 以上。PC の速さ（`sim bench`）を記録して倍率を補正。30 分相当の早送りで AudioNode・DOM ノード数・リスナーが増え続けない | **P1-P1**（D-046）・長時間 |
 | E2E-12 | 向きとレイアウトの判定（02 v1.1 P1-M6。06 §7.1 の rotate・tablet-webkit）: タッチの横向き 844×390・915×412・932×430・926×428 で「縦向きでどうぞ」→ 閉じると縮小表示。マウスの 1024×640・1280×720 は横長。iPad の 1180×820（タッチ）は横長、820×1180 は中央寄せの縦 | **P1-M6**、§5.6(3) |
 | E2E-13 | Android の戻る（`page.goBack()`）でシーンが1つ戻る。試合中は一時停止になる | 戻る操作 |
 | E2E-14 | ×1 の判定試合を手動時計で再生し、停止を除く表示時間が T(R)±2 秒 | **P1-T1** |
@@ -2041,13 +2042,13 @@ options
 | P1-E3 | E2E-34 |
 | P1-M1〜M4 | E2E-03〜E2E-06（＋E2E-15〜17） |
 | P1-M6 | E2E-12（rotate・tablet-webkit のプロジェクト。02 v1.1 で追加された向きとレイアウトの判定） |
-| P1-M5 | 実機（iPhone のみ。D-043）: 1 キャリアの完走・音・ホーム画面からの起動（https の方法は I-025 の判断）。Android は E2E の全プロジェクトで判定し、実機での確認ができないことは残存リスク（D-046）。基準の書き換えは GDD v1.2（企画オーナー） |
+| P1-M5 | 実機（iPhone のみ。D-043）: 1 キャリアの完走・音・ホーム画面からの起動（https の方法は I-025 の判断）。Android は E2E の全プロジェクトで判定し、実機での確認ができないことは残存リスク（D-046）。基準は GDD §12.2（v1.2 で書き換え済み） |
 | P1-D1〜D3 | E2E-07〜E2E-09＋ユニット |
 | P1-D4 | E2E-32（対戦相手へのユーザー画像。GDD v1.1 で追加） |
 | P1-P1 | E2E-11（CPU 4 倍の Chromium。D-046・ADR-0014 §6）。iPhone 実機の fps は自己診断で参考値として記録 |
 | P1-T1 | ユニット（timeline）＋E2E-14 |
 | P1-T2 | ユニット（minigame・成長） |
-| P1-T3 | GDD v1.2 の書き換え（企画オーナーの回答 L-2）: ①時間モデル（`sim time`。主）②ペルソナ・テストプレイの推定時間（端末内の記録 `career.playtime` から）③ユーザー本人の実機 1 キャリア（任意）④線の理由の説明。判定は 06 §15.2 |
+| P1-T3 | GDD §12.2 P1-T3: ①時間モデル（`sim time`。主）②ペルソナ・テストプレイの推定時間（端末内の記録 `career.playtime` から）③ユーザー本人の実機 1 キャリア（任意）④線の理由の説明。判定は 06 §15.2 |
 
 
 ---
@@ -2141,7 +2142,7 @@ P1-C 育成・キャリア・セーブ（Phase1 完成）───────�
 ---
 
 ## 15. GDD への疑問点・提案の状態（v1.2 の時点）
-03 v1.0 の Q-01〜Q-17 は、企画オーナーの回答案（`docs/pm/lead_designer_drafts.md`、テックリードの技術レビュー `docs/tech/reviews/lead_designer_drafts_review_2026-11-07.md`）と PM の決定で、すべて扱いが決まった。GDD v1.2 に入った時点で、本書の「GDD v1.2 Qxx」の参照を GDD の節番号に付け替える。
+03 v1.0 の Q-01〜Q-17 は、企画オーナーの回答案（`docs/pm/lead_designer_drafts.md`、テックリードの技術レビュー `docs/tech/reviews/lead_designer_drafts_review_2026-11-07.md`）と PM の決定で、すべて扱いが決まった。回答は GDD v1.2 に入ったので、本書は GDD の節番号で参照する。
 | ID | 内容 | 状態 | 本書の反映先 |
 |---|---|---|---|
 | Q-01 | ラウンド間の回復の式 | 決定（企画オーナー。式と順序） | §3.3 |
@@ -2165,12 +2166,12 @@ P1-C 育成・キャリア・セーブ（Phase1 完成）───────�
 **v1.2 で挙げた判断待ち（R-1〜R-6）の状態**
 | # | 事項 | 状態 | 本書の反映先 |
 |---|---|---|---|
-| R-1 | 横向きの案内を閉じた後の表示 | **決定（GDD v1.1 §10.1）**: 試合画面は横長レイアウトを高さに合わせて縮小、ほかの画面は 480px の中央カラム | §5.6(3) |
+| R-1 | 横向きの案内を閉じた後の表示 | **決定（GDD §10.1）**: 試合画面は横長レイアウトを高さに合わせて縮小、ほかの画面は 480px の中央カラム | §5.6(3) |
 | R-2 | 書き出しファイルの読み込みで、殿堂を置き換えるか統合するか | **PM の判断待ち**。暫定は置き換え＋確認ダイアログに件数 | §9.6 |
-| R-3 | 対戦相手へのユーザー画像の設定の導線と P1-D4 | **決定（GDD v1.1 §10b.4-8・P1-D4）** | §7.4、E2E-32 |
-| R-4 | 間引きで演技させる条件 | **決定（GDD v1.1 §3.9）**: τ_eff ≥ 0.10 秒なら JAB・ストレートは演技、COMBO は最後の 1 発で代表 | §4.4・§4.5 |
-| R-5 | Phase1 の選手プール・再戦の規則 | **決定（GDD v1.1 §7.1）**: クラスごとに 8 人、リベンジ、同期 | §7.4、§2.4 の `Career.pools` |
-| R-6 | 選択の重み・支配的な選択肢・オートの質の目標 | **決定（S-002）**: B-25 ≥6pt（合否）、B-26 は報告だけ、B-27 どの選択肢も最良が 60% 以下（合否）、QS-09。おまかせ方針の状況の規則の中身は GDD v1.2 | §11.3、§3.3 |
+| R-3 | 対戦相手へのユーザー画像の設定の導線と P1-D4 | **決定（GDD §10b.4-8・P1-D4）** | §7.4、E2E-32 |
+| R-4 | 間引きで演技させる条件 | **決定（GDD §3.9）**: τ_eff ≥ 0.10 秒なら JAB・ストレートは演技、COMBO は最後の 1 発で代表 | §4.4・§4.5 |
+| R-5 | Phase1 の選手プール・再戦の規則 | **決定（GDD §7.1）**: クラスごとに 8 人、リベンジ、同期 | §7.4、§2.4 の `Career.pools` |
+| R-6 | 選択の重み・支配的な選択肢・オートの質の目標 | **決定（S-002）**: B-25 ≥6pt（合否）、B-26 は報告だけ、B-27 どの選択肢も最良が 60% 以下（合否）、QS-09。おまかせ方針の状況の規則の中身は GDD §4.5 | §11.3、§3.3 |
 
 ---
 

@@ -128,3 +128,4 @@
   - 試作（ld_tune）を tools/model_check/ に移した（既定では元の結果と同じことを確認）。README に説明
   - 提案 P-LD-03（B-09b）・P-LD-04（B-30）を decision_log に。引継書 docs/handover/agents/lead-designer.md v0.9
 - 残課題: D-047 のピンチの直し方（メイン PM の判断待ち）、G0 の攻撃中に承認用サマリー、G0 の修正ラウンド
+- 追記（テックリード）: 企画オーナーの連絡（02 v1.2）を受けて 03 v1.2 を合わせた。§4.5 の選択の行を GDD §1.2 に（`choiceSlowSec(m)` 1 回目 0.5・2 回目以降 0.3 秒、決定の演出 `CHOICE_DECIDE_SEC` 0.32 秒〔×2 で 0.15〕、成否の札 0.6 秒は止めずに重ねる、時間モデルの選択は 5.6／5.4 秒、最悪の見積り約 119.8 秒）。§3.3 に試合の係数（I-031）の構造の約束（ST 消費の水準係数は試合開始時の STmax から createMatch で 1 回だけ計算して MatchState に持つ、値は config/fight.js）。「GDD v1.2 Qxx」の参照をすべて GDD の節番号に付け替えた
