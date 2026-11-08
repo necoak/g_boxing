@@ -20,5 +20,5 @@ I-031（スタイル相性の水準依存）・I-030（世界王座）・D-047�
   - `style_delta.mjs`: スタイル×能力差
   - `career_style.mjs`: `node career_style.mjs <params> <phase> <bot> <N> <restAt>` キャリアのスタイル別の集計（被ダメ・ΔCD・KO負け）
   - `choice_v11.mjs`: `node choice_v11.mjs <params> <R> <N> [B27の場面数] [続きの本数]` B-25（種類ごとの最良−最悪）・B-26（おまかせの分布）・B-27（最良の割合）。環境変数 `OVR`（JSON）で係数を上書きして試せる
-- `fixes.js` のパラメータの組: ld1〜ld11。**GDD v1.2 の試合の係数は ld9**（キャリアは ld10＝ld9＋fix2 のキャリア側）、**v1.1 の選択肢を入れたものが ld11**。ld3・ld5・ld7 は途中の候補（ld3 は v=50 で KO 率と最低 ST 比が外れ、ld5 は v=55 で SLG が外れた）。
+- `fixes.js` のパラメータの組: ld1〜ld15。**GDD v1.2 の試合の係数は ld9**（キャリアは ld10＝ld9＋fix2 のキャリア側）、**v1.1 の選択肢を入れたものが ld11、GDD v1.2 の選択肢（D-055: ピンチの発火 −30・効果は次のRの終わりまで、勝負どころの支配の解消）の最終の初期値が ld15**（ld12〜ld14 は途中の候補。ld12・ld13 は採点に直接足す効果で B-07 が悪化、ld14 は勝負どころのガードが B-27 で 67%）。engine.js に `pinchThr`・`pinchRearm`（ピンチの発火）と `P.v11.pinchV2`（ピンチの効果を次のRの終わりまで）を足した（既定では元のまま）。ld3・ld5・ld7 は途中の候補（ld3 は v=50 で KO 率と最低 ST 比が外れ、ld5 は v=55 で SLG が外れた）。
 - 結果の要点は GDD v1.2 §2.3 の注・§4.3 の注・§13 の冒頭の注と、`docs/pm/lead_designer_drafts.md` §6.6。

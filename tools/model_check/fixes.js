@@ -60,3 +60,6 @@ defineParams('ld13', LD13);
 // ld14: 採点への直接の効果（scoreAdj）を使わず、代償を「自分の手数が減る」で表す（線と判定がずれない。B-07）
 export const LD14 = { ...LD12, v11: { ...LD12.v11, p2ClinchScore: 0, p2HbScore: 0, jabScore: 0, spurtScore: 0, guardScore: 0, p2ClinchAtk: 0.45, guardAtk: 0.5, spurtAtk: 1.35 } };
 defineParams('ld14', LD14);
+// ld15: ld14 ＋ 勝負どころの支配を解消（ガード 被命中×0.8・攻撃×0.4、スパート攻撃×1.5、温存の最終R×1.7）＋ クリンチの v×0.8（GDD v1.2 の最終の初期値）
+export const LD15 = { ...LD14, v11: { ...LD14.v11, p2ClinchV: 0.8, guardHit: 0.8, guardAtk: 0.4, spurtAtk: 1.5, saveFinal: 1.7 } };
+defineParams('ld15', LD15);
