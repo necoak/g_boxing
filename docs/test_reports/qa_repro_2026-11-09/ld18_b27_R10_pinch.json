@@ -1,0 +1,103 @@
+{
+ "meta": {
+  "tool": "docs/qa/tools/repro_choice.mjs",
+  "params": "ld18",
+  "R": 10,
+  "part": "b27merge",
+  "ovr": {},
+  "date": "2026-11-08T21:40:08.912Z",
+  "mergedFrom": [
+   "C:/dev/g_boxing/docs/test_reports/qa_repro_2026-11-09/ld18_b27_shards/R10_pinch_0.json",
+   "C:/dev/g_boxing/docs/test_reports/qa_repro_2026-11-09/ld18_b27_shards/R10_pinch_1.json",
+   "C:/dev/g_boxing/docs/test_reports/qa_repro_2026-11-09/ld18_b27_shards/R10_pinch_2.json",
+   "C:/dev/g_boxing/docs/test_reports/qa_repro_2026-11-09/ld18_b27_shards/R10_pinch_3.json"
+  ],
+  "K": 200
+ },
+ "b27": {
+  "pinch": {
+   "scenes": 1000,
+   "presented": {
+    "clinch": 1000,
+    "footwork": 996,
+    "hitback": 1000,
+    "breathe": 4
+   },
+   "shards": [
+    "0/4",
+    "1/4",
+    "2/4",
+    "3/4"
+   ],
+   "win": {
+    "clinch": {
+     "best": 377,
+     "share": 0.377,
+     "judged": true
+    },
+    "footwork": {
+     "best": 72.5,
+     "share": 0.07279116465863454,
+     "judged": true
+    },
+    "hitback": {
+     "best": 546.5,
+     "share": 0.5465,
+     "judged": true
+    },
+    "breathe": {
+     "best": 4,
+     "share": 1,
+     "judged": false
+    },
+    "maxJudgedShare": 0.5465
+   },
+   "koAvoid": {
+    "clinch": {
+     "best": 535.5,
+     "share": 0.5355,
+     "judged": true
+    },
+    "footwork": {
+     "best": 247.99999999999997,
+     "share": 0.24899598393574293,
+     "judged": true
+    },
+    "hitback": {
+     "best": 214.5,
+     "share": 0.2145,
+     "judged": true
+    },
+    "breathe": {
+     "best": 2,
+     "share": 0.5,
+     "judged": false
+    },
+    "maxJudgedShare": 0.5355
+   },
+   "koWin": {
+    "clinch": {
+     "best": 77,
+     "share": 0.077,
+     "judged": true
+    },
+    "footwork": {
+     "best": 61,
+     "share": 0.06124497991967871,
+     "judged": true
+    },
+    "hitback": {
+     "best": 858,
+     "share": 0.858,
+     "judged": true
+    },
+    "breathe": {
+     "best": 4,
+     "share": 1,
+     "judged": false
+    },
+    "maxJudgedShare": 0.858
+   }
+  }
+ }
+}

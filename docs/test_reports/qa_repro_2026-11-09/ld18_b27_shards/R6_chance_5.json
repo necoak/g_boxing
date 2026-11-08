@@ -1,0 +1,121 @@
+{
+ "meta": {
+  "tool": "docs/qa/tools/repro_choice.mjs",
+  "params": "ld18",
+  "R": 6,
+  "part": "b27",
+  "ovr": {},
+  "date": "2026-11-08T21:41:36.168Z",
+  "baseFightsScanned": 3388,
+  "K": 200
+ },
+ "b27": {
+  "chance": {
+   "scenes": 125,
+   "presented": {
+    "body": 125,
+    "jabpoint": 97,
+    "rush": 125,
+    "bait": 28
+   },
+   "shard": "5/8",
+   "raw": {
+    "best": {
+     "win": {
+      "jabpoint": 47.5,
+      "rush": 55.33333333333333,
+      "bait": 7.333333333333333,
+      "body": 14.833333333333332
+     },
+     "koAvoid": {
+      "jabpoint": 34.5,
+      "rush": 43,
+      "body": 35.5,
+      "bait": 12
+     },
+     "koWin": {
+      "rush": 76.33333333333333,
+      "jabpoint": 24.333333333333336,
+      "bait": 7.5,
+      "body": 16.833333333333332
+     }
+    },
+    "presented": {
+     "body": 125,
+     "jabpoint": 97,
+     "rush": 125,
+     "bait": 28
+    }
+   },
+   "win": {
+    "body": {
+     "best": 14.833333333333332,
+     "share": 0.11866666666666666,
+     "judged": false
+    },
+    "jabpoint": {
+     "best": 47.5,
+     "share": 0.4896907216494845,
+     "judged": false
+    },
+    "rush": {
+     "best": 55.33333333333333,
+     "share": 0.44266666666666665,
+     "judged": false
+    },
+    "bait": {
+     "best": 7.333333333333333,
+     "share": 0.2619047619047619,
+     "judged": false
+    },
+    "maxJudgedShare": null
+   },
+   "koAvoid": {
+    "body": {
+     "best": 35.5,
+     "share": 0.284,
+     "judged": false
+    },
+    "jabpoint": {
+     "best": 34.5,
+     "share": 0.3556701030927835,
+     "judged": false
+    },
+    "rush": {
+     "best": 43,
+     "share": 0.344,
+     "judged": false
+    },
+    "bait": {
+     "best": 12,
+     "share": 0.42857142857142855,
+     "judged": false
+    },
+    "maxJudgedShare": null
+   },
+   "koWin": {
+    "body": {
+     "best": 16.833333333333332,
+     "share": 0.13466666666666666,
+     "judged": false
+    },
+    "jabpoint": {
+     "best": 24.333333333333336,
+     "share": 0.2508591065292096,
+     "judged": false
+    },
+    "rush": {
+     "best": 76.33333333333333,
+     "share": 0.6106666666666666,
+     "judged": false
+    },
+    "bait": {
+     "best": 7.5,
+     "share": 0.26785714285714285,
+     "judged": false
+    },
+    "maxJudgedShare": null
+   }
+  }
+ }
+}

@@ -1,0 +1,111 @@
+{
+ "meta": {
+  "tool": "docs/qa/tools/repro_choice.mjs",
+  "params": "ld18",
+  "R": 10,
+  "part": "b27merge",
+  "ovr": {},
+  "date": "2026-11-08T21:50:27.514Z",
+  "mergedFrom": [
+   "C:/dev/g_boxing/docs/test_reports/qa_repro_2026-11-09/ld18_b27_shards/R10_chance_0.json",
+   "C:/dev/g_boxing/docs/test_reports/qa_repro_2026-11-09/ld18_b27_shards/R10_chance_1.json",
+   "C:/dev/g_boxing/docs/test_reports/qa_repro_2026-11-09/ld18_b27_shards/R10_chance_2.json",
+   "C:/dev/g_boxing/docs/test_reports/qa_repro_2026-11-09/ld18_b27_shards/R10_chance_3.json",
+   "C:/dev/g_boxing/docs/test_reports/qa_repro_2026-11-09/ld18_b27_shards/R10_chance_4.json",
+   "C:/dev/g_boxing/docs/test_reports/qa_repro_2026-11-09/ld18_b27_shards/R10_chance_5.json",
+   "C:/dev/g_boxing/docs/test_reports/qa_repro_2026-11-09/ld18_b27_shards/R10_chance_6.json",
+   "C:/dev/g_boxing/docs/test_reports/qa_repro_2026-11-09/ld18_b27_shards/R10_chance_7.json"
+  ],
+  "K": 200
+ },
+ "b27": {
+  "chance": {
+   "scenes": 1000,
+   "presented": {
+    "body": 1000,
+    "jabpoint": 787,
+    "rush": 1000,
+    "bait": 213
+   },
+   "shards": [
+    "0/8",
+    "1/8",
+    "2/8",
+    "3/8",
+    "4/8",
+    "5/8",
+    "6/8",
+    "7/8"
+   ],
+   "win": {
+    "body": {
+     "best": 231.16666666666669,
+     "share": 0.2311666666666667,
+     "judged": true
+    },
+    "jabpoint": {
+     "best": 352.66666666666663,
+     "share": 0.4481152054214316,
+     "judged": true
+    },
+    "rush": {
+     "best": 366.66666666666663,
+     "share": 0.36666666666666664,
+     "judged": true
+    },
+    "bait": {
+     "best": 49.5,
+     "share": 0.2323943661971831,
+     "judged": true
+    },
+    "maxJudgedShare": 0.4481152054214316
+   },
+   "koAvoid": {
+    "body": {
+     "best": 386.66666666666674,
+     "share": 0.38666666666666677,
+     "judged": true
+    },
+    "jabpoint": {
+     "best": 232.16666666666666,
+     "share": 0.2950021177467175,
+     "judged": true
+    },
+    "rush": {
+     "best": 303.6666666666667,
+     "share": 0.3036666666666667,
+     "judged": true
+    },
+    "bait": {
+     "best": 77.5,
+     "share": 0.36384976525821594,
+     "judged": true
+    },
+    "maxJudgedShare": 0.38666666666666677
+   },
+   "koWin": {
+    "body": {
+     "best": 145.33333333333334,
+     "share": 0.14533333333333334,
+     "judged": true
+    },
+    "jabpoint": {
+     "best": 296.83333333333337,
+     "share": 0.37717069038542994,
+     "judged": true
+    },
+    "rush": {
+     "best": 488.3333333333333,
+     "share": 0.48833333333333334,
+     "judged": true
+    },
+    "bait": {
+     "best": 69.5,
+     "share": 0.32629107981220656,
+     "judged": true
+    },
+    "maxJudgedShare": 0.48833333333333334
+   }
+  }
+ }
+}
