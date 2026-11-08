@@ -68,3 +68,6 @@ P0-8a のユーザー回答（00 末尾、D-043）で次が決まった。
 - 悪い点・残るリスク: Android 固有の挙動は確かめられない（Android Emulator を入れれば一部は確かめられる）。オートのルールが決まるまで `resolveAuto` は仮の実装（セコンド方針「おまかせ」と同じ）にする。
 - PM への報告: Android Emulator を使うかどうか、P1-M5・P1-P1 の Android 部分の代わりの判定と残存リスクの受容。
 - 03 との関係: §2.3（MatchInput・ChoiceRecord）、§2.6（Settings）、§3.3（`simulateFight`・`resolveAuto`）、§4.3（ランナー）、§11.2・§11.3（テスト・timeModel）、§11.6（P1-M5・P1-P1・P1-T3）を P0-10 の改訂で直す（03 は改訂待ち）。
+
+## 追補（2026-11-09、G0 SPEC-01・05）
+- `ChoicePrompt.view` の「採点帯の多数派」は、GDD v1.2 §4.5 の「採点の状態」に合わせて `scoreState`（'ahead'|'behind'|'even'。それまでのラウンドで 2 人以上のジャッジの合計点が上か下か）に改めた（03 §2.3）。`autoChoice` は必ず提示された ID のどれかを返す（GDD §4.5 の受け皿。03 §3.3）。
