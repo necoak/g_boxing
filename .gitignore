@@ -3,3 +3,6 @@ test-results/
 playwright-report/
 .DS_Store
 *.log
+
+# Playwright MCP のログ（ツールの作業跡。D-062）
+.playwright-mcp/
