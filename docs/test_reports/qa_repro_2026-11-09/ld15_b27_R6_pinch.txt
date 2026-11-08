@@ -1,0 +1,4 @@
+== B-27 ld15 R=6 pinch: 場面 1000、K=200
+   win: clinch 69.3%（提示 1000） footwork 3.5%（提示 1000） hitback 27.2%（提示 1000） | 最大 69.3%
+   koAvoid: clinch 87.2%（提示 1000） footwork 8.5%（提示 1000） hitback 4.2%（提示 1000） | 最大 87.2%
+   koWin: clinch 3.6%（提示 1000） footwork 6.0%（提示 1000） hitback 90.3%（提示 1000） | 最大 90.3%
