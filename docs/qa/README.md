@@ -15,6 +15,8 @@
 | `docs/qa/risk_register.md` | 品質リスク登録簿（QR） | 机上レビューのたび、ゲートの後、欠陥の傾向が変わったとき |
 | `docs/qa/reviews/<対象>_<日付>.md` | 机上レビューの記録（RV） | レビューのたびに 1 ファイル |
 | `docs/qa/defects.md`（実装開始時に作る） | 欠陥の一覧（DEF） | 起票・状態変更のたび |
+| `docs/qa/dor_backlog.md` | ゲートの指摘のうち P1 の各タスクの DoR に入れるもの（フェーズ・タスクごと） | ゲートの後、各フェーズの開始時の DoR 判定のたび |
+| `docs/qa/tools/repro_choice.mjs` | 選択肢の効き目（B-25・B-26・B-27）を QA の定義で独立に測る（D-058(5) の再現） | バランスの見直しの数値が出たとき |
 | `docs/qa/tools/verify_qa_docs.mjs` | QA 文書の整合チェック（REQ の連番と状態の内訳、QR の採点と優先度、テスト ID の参照）。`node docs/qa/tools/verify_qa_docs.mjs` | QA 文書を直したたび |
 | `docs/test_reports/` | テスト・シミュ・テストプレイ・実機確認・ゲートの結果 | 実行のたび |
 
