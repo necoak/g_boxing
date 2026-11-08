@@ -201,7 +201,7 @@ function buildOptionsV11(kind, self, ctx, P) {
   } else {
     opts.push({ id: 'spurt', tag: '攻め', sw: 'M', p0: 0.70, stat: 'STA', ok: [RD('wAtk', 'mul', C.spurtAtk ?? 1.25, rd, R), RD('stCost', 'mul', P.spurtSt ?? 1.15, rd, R, { cost: true }), ...(C.spurtScore ? [RD('scoreAdj', 'add', C.spurtScore, rd, R)] : [])], ngHalf: true });
     opts.push({ id: 'guard', tag: '守り', sw: 'S', p0: 0.75, stat: 'DEF', ok: [RD('hitTaken', 'mul', C.guardHit ?? 0.7, rd, R), RD('wAtk', 'mul', C.guardAtk ?? 0.7, rd, R, { cost: true }), ...(C.guardScore ? [RD('scoreAdj', 'add', C.guardScore, rd, R, { cost: true })] : [])], ngHalf: true });
-    if (R - rd + 1 === 2) opts.push({ id: 'save', tag: '堅実', sw: 'M', p0: 0.70, stat: 'HRT', ok: [RD('wAtk', 'mul', 0.8, rd, rd, { cost: true }), RD('stRegen', 'mul', 1.5, rd, rd), RD('wAtk', 'mul', C.saveFinal ?? 1.4, R, R)], ngHalf: true });
+    if (R - rd + 1 === 2 && !C.clutchV2) opts.push({ id: 'save', tag: '堅実', sw: 'M', p0: 0.70, stat: 'HRT', ok: [RD('wAtk', 'mul', 0.8, rd, rd, { cost: true }), RD('stRegen', 'mul', 1.5, rd, rd), RD('wAtk', 'mul', C.saveFinal ?? 1.4, R, R)], ngHalf: true });
     else opts.push({ id: 'allin', tag: '攻め', sw: 'L', p0: null, stat: null, ok: [RD('wPOWER', 'mul', C.allinPow ?? 2, rd, R), RD('clean', 'mul', 1.5, rd, R), RD('eva', 'add', -10, rd, R, { cost: true })] });
   }
   return opts;
@@ -235,6 +235,12 @@ function pickAutoV11(self, opts, ctx) {
     return pick('body');
   }
   const left = ctx.R - ctx.rd + 1;
+  if (ctx.clutchV2) {
+    // v1.2（G0 後の勝負どころの組）: 採点で勝っていればガードで逃げ切り、負けていれば一発に懸け、互角ならスパート
+    if (sc > 0) return pick('guard');
+    if (sc < 0) return pick('allin');
+    return pick('spurt');
+  }
   if (left === 2 && s < 0.6) return pick('save', 'spurt');
   if (sc > 0) return pick('guard');
   if (sc < 0) return finalR ? pick('allin', 'spurt') : pick('spurt');
@@ -328,7 +334,7 @@ export function simulateFight(cfg, P = SPEC_PARAMS) {
   function present(kind, rd) {
     const opts = buildOptions(kind, A, { rd, R }, P);
     const fid = (cfg.forceFirst && nChoices === 0) ? cfg.forceFirst : (cfg.force && cfg.force[kind]);
-    const o = (fid && opts.find((x) => x.id === fid)) || (cfg.policyRandom ? opts[Math.floor(cfg.policyRandom() * opts.length)] : (P.choiceSet === 'v11' ? pickAutoV11(A, opts, { rd, R, cards, opp: B, kind, autoV2: !!(P.v11 && P.v11.autoV2) }) : pickOmakase(A, opts, P)));
+    const o = (fid && opts.find((x) => x.id === fid)) || (cfg.policyRandom ? opts[Math.floor(cfg.policyRandom() * opts.length)] : (P.choiceSet === 'v11' ? pickAutoV11(A, opts, { rd, R, cards, opp: B, kind, autoV2: !!(P.v11 && P.v11.autoV2), clutchV2: !!(P.v11 && P.v11.clutchV2) }) : pickOmakase(A, opts, P)));
     const res = executeChoice(o, A, B, rng, P);
     nChoices++; lastChoiceTick = tick;
     if (P.choiceSet === 'v11') choices.push({ tick, kind, ...res, G, presented: opts.map((x) => x.id) });

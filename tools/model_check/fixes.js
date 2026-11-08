@@ -75,3 +75,6 @@ export const LD18 = { ...LD17, v11: { ...LD17.v11, guardHit: 0.85 } };
 defineParams('ld18', LD18);
 // ld18n: B-10a〜c・B-11 を選択なしで測るための組（D-058 の 4、測り方の定義）
 defineParams('ld18n', { ...LD18, noChoiceTactic: true });
+// ld19: ld18 ＋ 勝負どころの組を「ガード・スパート・一発に懸けろ」に（温存を外す。採点の状況で正解が入れ替わる組。自動選択も採点の状態で）
+export const LD19 = { ...LD18, v11: { ...LD18.v11, clutchV2: true } };
+defineParams('ld19', LD19);
