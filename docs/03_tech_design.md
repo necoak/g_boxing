@@ -806,6 +806,7 @@ g_boxing/
  * @typedef SaveData          // localStorage 'ringline.save.v1'（§9）
  * @property {'ringline-save'} format
  * @property {number} schema          // SAVE_SCHEMA（整数。Phase1 = 1。P1-B から付けて保存する＝07 §2）
+ * @property {string} saveId          // このセーブの ID（s_<16進 16 桁>）。新しい人生を始めるとき app が crypto.getRandomValues で作って newSave に渡す。書き出しの記録を結びつける（§7.8。r2 DATA-05）
  * @property {string} engine          // 保存時の ENGINE_VERSION
  * @property {string} app             // 保存時の APP_VERSION
  * @property {string} createdAt       // ISO 8601
@@ -850,13 +851,15 @@ g_boxing/
 // 性能の演出モード fx（'auto'|'full'|'lite'。§5.7）は Settings に入れない。内部の値で、設定画面には出さず、端末診断にだけ表示する
 /**
  * @typedef BackupMeta        // 'ringline.meta.v1'。端末ごとの案内の記録（guidelines §4.7。書き出しファイルには入れない）
+ * @property {1} v                                  // meta の版。未来の版なら §5.1 の 'readOnly'（r2 DATA-08）
+ * @property {string|null} exportFor                // 最後に書き出した（または読み込んだ）セーブの saveId。今のセーブと違えば「一度も書き出していない」
  * @property {string|null} lastExportAt
  * @property {number|null} lastExportFightNo        // 書き出したときの通算試合数
  * @property {boolean} persistAsked
  * @property {'granted'|'denied'|'unsupported'|null} persistResult
  * @property {string|null} installHintDismissedAt
  * @property {Record<string, string>} dismissedAt   // 促しの場面ごとに閉じた日時
- * @property {string[]} promptedReasons
+ * @property {Record<string, string[]>} promptedReasons   // セーブ（saveId）ごとに、出した促しの理由
  * @property {string|null} transferExportAt         // ホーム画面のアプリへ移すために書き出した日時（I-035）
  * @property {string|null} standaloneIntroAt        // ホーム画面のアプリの初回の案内を出し終えた日時（I-035）
  * @property {number} bootFail                      // 続けて起動に失敗した回数（§5.1 のセーフモード）
@@ -878,6 +881,7 @@ g_boxing/
  * @property {number} h               // 256
  * @property {string} createdAt
  * @property {string} hash            // hashBytes(bytes) の16進。書き出し・読み込みの一致確認
+ * @property {'v1'} gen              // 保存したときのキーの世代（§9.1）。孤児の削除は同じ世代の画像だけ（r2 DATA-08）
  */
 /**
  * @typedef ExportFile        // ringline_YYYYMMDD.json（§9.6）
@@ -1100,7 +1104,7 @@ export function diffWithinNoise(d /* number[] */) {} // → {mean, se, within:bo
  * @returns {{save:SaveData, events:CoreEvent[]}}
  */
 export function reduce(save, cmd, ctx) {}
-export function newSave(worldSeed, seedMode, now) {}          // 空のセーブ（career=null）
+export function newSave(worldSeed, seedMode, now, saveId) {}  // 空のセーブ（career=null）。saveId は app が作って渡す（§2.6）
 
 // 画面の表示用の読み取り関数（純粋。UI はこれらを呼んで表示値を得る。式を UI に書かない）
 export function effectiveStats(boxer, opts) {}   // 当日の実効値（疲労・減量・ケガ）
@@ -1267,43 +1271,50 @@ export class MatchRunner {
 
 ### 5.1 起動シーケンス（`app/boot.js`）
 ```
-0. performance.mark('boot:start')。meta（ringline.meta.v1）の bootFail を +1 して保存（読めなければメモリだけ）
+0. performance.mark('boot:start')。meta（ringline.meta.v1）を読み、bootFail を +1（meta が未来の版なら書かずにメモリだけで数える）
    → bootFail が 2 以上（2 回続けて起動に失敗）、または URL に ?safe=1 があればセーフモード（下記）へ
-1. env を判定（iOS/Android/standalone/inApp/touch/file:/secureContext）。<html> に data-* 属性で付ける
+1. env を判定（iOS/iPadOS/macOS Safari〔webkitItp〕/Android/standalone/inApp/touch/file:/secureContext）。<html> に data-* 属性で付ける
    - standalone ＝ matchMedia('(display-mode: standalone)').matches か navigator.standalone === true
+   - webkitItp ＝ iOS か、iPadOS（UA が Macintosh かつ navigator.maxTouchPoints > 1）か、macOS の Safari（G0 r2 DATA-09）
    - ?debug=1 のときだけ window.__GAME_ENV__ を本物の判定の上に重ねる（E2E 用。guidelines §6.2）
 2. viewport を初期化（--app-h・セーフエリア・レイアウトモード・tier）。回転とリサイズの購読を開始
 3. kv（localStorage）をプローブ → 使えなければメモリ縮退し「保存できない環境です」を常時表示
-4. 設定を読む（壊れていれば既定値。§9.3 の検証を通す）
+4. 設定・meta を読む（§9.3 の検証。未来の版なら下の 'readOnly' の判定に入れる。壊れていれば既定値）
 5. ImageStore のプローブを**開始だけ**する（IndexedDB → localStorage → メモリ。§7.7）。**完了を待たない**
    （タイトルは画像を使わない。画像が要る画面に入るときに完了を待つ。起動の予算 guidelines §1.2）
-6. 読み込みの途中の記録（ringline.import.v1。§9.6）が残っていれば、先に最後まで進めるか巻き戻す
-7. セーブ・殿堂を読む（§9.3: 大きさ → checksum32 → 安全な JSON.parse → 移行 → 検証 → 失敗なら控え）
-   → 結果から保存の状態（storageMode）を決める（下の表）
-8. 画像との参照の整合（QU-02）は、ImageStore のプローブの完了後に裏で確かめる。**孤児の画像の削除は、
-   storageMode が 'normal' で、本体・控え・殿堂がすべて「読めた」か「無い」ときだけ**行う（どれか 1 つでも
-   読めない・未来の版・kv がメモリのときは削除しない。DATA-02 ②）
+6. 読み込みの途中の記録（ringline.import.v1。§9.6）が残っていれば、**このときだけ** ImageStore のプローブの完了を待ち、
+   保存の排他（下記）を取ってから、staging なら巻き戻し、committing なら最後まで進める。完了できなければ storageMode = 'importPending'
+7. セーブ・殿堂を読む（§9.3: 大きさ → checksum32 → 安全な JSON.parse → 移行 → 検証 → セーブは失敗なら控え）
+   → キーごとの状態（ok／absent／broken／future）から保存の状態（storageMode）を決める（下の表。判定は app/boot.calc.js）
+8. 画像との参照の整合（QU-02）は、ImageStore のプローブの完了後に裏で確かめる。**孤児の画像の削除は、次をすべて満たすときだけ**:
+   storageMode が 'normal'／セーブ・殿堂・設定・meta のどれも broken・future でない／セーブか殿堂の少なくとも一方がある
+   （どちらも無いのに画像だけがあるときは消さず、端末診断に「画像だけが残っています」と出す）／画像の記録のキーの世代（gen）が
+   今の世代と同じ／一時の id（imp_*）は常に除く（G0 DATA-02 ②、r2 DATA-02・08）
 9. store・router・loop・audio（未開始）を作る。window.__game を公開
 10. 音声の解除待ちを登録（最初の pointerup/touchend/click/keydown で AudioContext を作って resume。§8.2）
-11. storageMode が 'readOnly' なら S01 タイトルへ（試合の再開も「つづきから」も出さない）。meta.playFail が 2 以上なら、自動の再開に入らず
-    S01 タイトルでセーフモードを案内する（G0 CK-G0-01）。そうでなく career.phase==='fight' なら試合の再開へ（playFail を +1 して保存してから）。
-    それ以外は S01 タイトルへ。backupAdvice を計算して案内を出す（§7.8）
+11. storageMode が 'normal' 以外、または殿堂が broken なら S01 タイトルへ（下の表の出口を出す。試合の再開も「つづきから」も出さない）。
+    meta.playFail が 2 以上なら、自動の再開に入らず S01 タイトルでセーフモードを案内する（CK-G0-01）。
+    そうでなく career.phase==='fight' なら試合の再開へ。それ以外は S01 タイトルへ。backupAdvice を計算して案内を出す（§7.8）
 12. 最初のシーンが入力を受け付けたら performance.mark('app:ready')、__game.ready を解決、meta.bootFail を 0 に戻す
 ```
-**保存の状態 `storageMode`（DATA-02 ①③。`store.getState().storageMode`、`__game.state()` で読める）**
-| 状態 | なる条件 | できること・できないこと |
-|---|---|---|
-| `'normal'` | セーブ・殿堂が読めた、または無い。kv が本物 | すべて |
-| `'readOnly'` | セーブか殿堂の**どれかが未来の版**（schema が現行より新しい）、または**本体と控えの両方が読めない**（壊れている） | 保存（設定を除く）・ローテーション・新しい人生の開始・試合の再開と「つづきから」・画像の取り込みと削除（§7.6）・孤児の画像の削除・読み込みを**すべて止める**（store は設定以外のコマンドを `rejected`〔reason `'readOnly'`〕にする。§3.7）。タイトルは「このデータは新しい版で作られました。新しい版で開くか、書き出してください」（壊れている場合は「セーブが壊れています」）と、**生のデータの書き出し**（`exportRaw()`。§9.6。検証しないので、未来の版や壊れたデータでも書き出せる）だけを出す。壊れている場合に限り、書き出しの後に**壊れているものだけ**を初期化できる: セーブが壊れていれば「セーブを初期化する（殿堂は残す）」、殿堂が壊れていれば「殿堂を初期化する（セーブは残す）」（選んだら 'normal' に戻る。P3-D1、CK-G0-06）。未来の版の場合は初期化を出さない。読み込みの再試行が失敗したとき（§9.6）もこの状態にする |
-| `'memory'` | kv がメモリに縮退（localStorage が使えない） | 遊べるが、閉じると消える（常時表示）。孤児の画像の削除はしない（IndexedDB に前の画像が残っていても、メモリのセーブが参照していないだけのため） |
-- `'readOnly'` は、配信を前の版に戻したとき・PC の file:// で古いコピーを開いたときに起きる（DATA-02 の経路）。新しい版のセーブを 2 タップで失う事故を防ぐ。
-- **セーフモード**（起動の失敗が続くとき。TR-13、DATA-10、guidelines §3）: 最小の画面（DOM だけ。Canvas・音・ImageStore を使わない）で「起動に問題があります」と、①生のセーブを書き出す ②控え（`.prev`）に戻す ③セーブを初期化する（殿堂は残す）④もう一度起動する、を出す。どれかを選んだら bootFail・playFail を 0 に戻す。入る条件:
+**保存の状態 `storageMode` とキーごとの状態（G0 DATA-02、r2 DATA-01・02・08。`store.getState().storageMode`、`__game.state()` で読める）**
+| 状態 | なる条件 | 止めるもの | 出口（タイトルに出すもの） |
+|---|---|---|---|
+| `'normal'` | 下のどれでもない | — | — |
+| `'readOnly'`（未来の版） | セーブ・殿堂・設定・meta の**どれかが未来の版**（schema・v が現行より新しい） | **すべての書き込み**（設定と meta も書かない。bootFail はメモリだけで数える）、ローテーション、新しい人生、試合の再開と「つづきから」、画像の取り込みと削除、孤児の画像の削除 | 「このデータは新しい版で作られました。新しい版で開くか、書き出してください」。生のデータの書き出し `exportRaw()`（§9.6）。「データを読み込む」（生の書き出しを済ませた確認の後。読み込むと今のデータは置き換わる） |
+| `'readOnly'`（セーブが壊れた） | セーブの**本体と控えの両方**が読めない | 同上（設定と meta は書いてよい） | 「セーブが壊れています」。生のデータの書き出し、「データを読み込む」、生の書き出しの後に「セーブを初期化する（殿堂は残す）」（P3-D1） |
+| `'importPending'` | 読み込みの途中の記録が残り、完了できなかった（§9.6） | 同上。一時の id・一時のキーは消さない（S19 の画像の削除・全削除も止める） | 「読み込みが完了していません」。「もう一度試す」、「画像を除いて完了する」（読み込んだセーブの user の肖像は標準絵に戻し、一時の画像を捨てる。空きができる）、生のデータの書き出し |
+| `'memory'` | kv がメモリに縮退（localStorage が使えない） | 孤児の画像の削除（IndexedDB に前の画像が残っていても、メモリのセーブが参照していないだけのため） | 「保存できない環境です」（常時） |
+| （殿堂だけが壊れた） | セーブは読めたが、殿堂が読めない（殿堂には控えが無い。§9.1） | storageMode は 'normal' のまま。ただし出口を選ぶまで殿堂への書き込み（引退・新しい人生）と「つづきから」を止める | 「殿堂（記録）が読めません」。殿堂の生の文字列を `ringline.hall.v1.broken` に退避して書き出し、「**殿堂を初期化してセーブを続ける**」（セーブは消さない。r2 DATA-01）。初期化のときの `seq.careerNo` は、セーブの career.id・ImageStore の画像の id（img_c<N>_…）・退避した殿堂から読める番号の最大値＋1 にする（番号を 1 に戻して画像を上書きしない。第 1 回 DATA-08） |
+- 未来の版の 'readOnly' は、配信を前の版に戻したとき・PC の file:// で古いコピーを開いたときに起きる（DATA-02 の経路）。新しい版のセーブを失う事故を防ぐ。キーの世代が違う（新しい版が ringline.save.v2 に保存した）場合も、古い版から見ると v1 のキーは「無い」だけなので、画像の記録の世代（`ImageRecord.gen`）を見て、ほかの世代の画像は消さない（r2 DATA-08）。
+- **保存の排他**（r2 DATA-02 ⑥）: 読み込み（§9.6）と、起動の手順 6 の後始末は、`navigator.locks.request('ringline-storage', …)` で排他にする。`navigator.locks` が無い環境（http など）では、localStorage の貸し出し（`ringline.lock.v1 = {tabId, until}`。10 秒ごとに延長）で代える。排他を取れない起動は、「別の画面で読み込み中です」と出して待つ。
+- **セーフモード**（起動・再開の失敗が続くとき。TR-13、DATA-10、r2 DATA-06、guidelines §3）: 最小の画面（DOM だけ。Canvas・音・ImageStore を使わない）で「起動に問題があります」と、**壊さない操作を先に**出す: ①もう一度起動する ②生のセーブを書き出す ③控え（`.prev`）と入れ替える（本体は消さずに入れ替える。§9.7）。壊す操作（④セーブを初期化する。殿堂は残す）は最後に、確認つきで出す。どれかを選んだら bootFail・playFail を 0 に戻す。入る条件:
   1. `bootFail` が 2 以上（起動の処理そのものが続けて落ちる）。
-  2. **`playFail` が 2 以上**（DATA-10 ①）: セーブを使って遊び始める操作（「つづきから」・試合の自動の再開）の**前に** meta へ +1 して保存し（その後の処理の中で例外になっても数が残るように。CK-G0-02）、その後に**最初のコマンドが受理されて保存に成功したとき**に 0 に戻す。「中身のせいで、使うと例外になるセーブ」を拾う（起動しただけで閉じる人の回数は増えない）。2 以上なら、試合の自動の再開に入らず、タイトルでセーフモードを案内する（強制はしない。手順 11）。
-  3. 同じ起動の中で、`app/errors.js` が `reduce` か試合の再開の例外を 2 回記録したら、トーストでセーフモードを案内する（DATA-10 ②）。
-  4. URL に `?safe=1`、または S19 の端末診断の「セーフモードで開く」（DATA-10 ③）。端末診断には「控え（.prev）に戻す」「生のセーブを書き出す」を常に置く。
+  2. **`playFail` が 2 以上**（DATA-10 ①、r2 DATA-06）: セーブを使って遊び始めた後に、`app/errors.js` が `reduce`・試合の再開・再生の**例外を記録したら、その場で meta へ +1 して保存**する（例外の無い「開いて見るだけ」では増えない）。**進行のコマンド**（`recordPlaytime`・`attachForecast`・`attachReview` 以外）が受理されて保存に成功したら 0 に戻す。`recordPlaytime` は `commitFight` の成功の後に渡す（例外の前に 0 に戻さないため）。2 以上なら、試合の自動の再開に入らず、タイトルでセーフモードを案内する（強制はしない。手順 11）。
+  3. 同じ起動の中で `reduce` か試合の再開の例外を 2 回記録したら、トーストでセーフモードを案内する。試合の再開の画面でも、例外を記録したらセーフモードへの導線を出す。
+  4. URL に `?safe=1`、または S19 の端末診断の「セーフモードで開く」。端末診断には「控えと入れ替える」「生のセーブを書き出す」を常に置く。
 - `navigator.storage.persist()` は起動では呼ばない。**最初の書き出しか最初の画像の保存の操作の中で** 1 回だけ要求する（§7.8、guidelines §4.7 T2）。
-- テスト（P1 の DoR に入れる。DATA-02 ⑤・DATA-10 ④）: ユニット（`save.test.js`・`boot.calc.test.js`）と E2E（E2E-20・21）に、①schema+1 のセーブ（と殿堂）で起動しても画像が消えず、「はじめる」でも上書きされず、ローテーションも起きない ②本体と控えの両方が壊れたセーブで 'readOnly' になり、生の書き出しの後にだけ初期化できる ③kv がメモリのとき孤児の削除が起きない ④再開の直後に例外になるセーブを注入すると、2 回目でセーフモードが案内される、を足す。保存の状態の決め方は `app/boot.calc.js`（純粋）に置く。
+- テスト（P1 の DoR に入れる。DATA-02 ⑤・DATA-10 ④・r2）: ユニット（`save.test.js`・`boot.calc.test.js`）と E2E（E2E-20・21・24）に次を足す。①schema+1 のセーブ・殿堂・設定・meta で起動しても、画像が消えず、どのキーも書き換わらず、「はじめる」も出ない ②本体と控えの両方が壊れたセーブで 'readOnly'、生の書き出しの後にだけ初期化・読み込みができる ③殿堂だけが壊れたとき、セーブを消さずに「殿堂を初期化してセーブを続ける」に進め、careerNo が戻らない ④kv がメモリ・セーブも殿堂も無いのに画像だけある・ほかの世代の画像があるときに、孤児の削除が起きない ⑤再開の直後・commitFight で例外になるセーブを注入すると、2 回目でセーフモードが案内され、開いて閉じるだけでは案内されない ⑥読み込みの記録が残ったまま完了できないと 'importPending' になり、一時の画像が消えない。保存の状態の決め方は `app/boot.calc.js`（純粋）に置く。
 
 ### 5.2 シーン（`app/router.js`）
 ```js
@@ -1637,8 +1648,9 @@ export async function openImageStore() {}   // プローブして最初に使え
 **iOS の 7 日削除（I-014・QR-009）とホーム画面のアプリへの移し方（I-035・QR-049）**: 方針と受け口の正は guidelines §4.7（T1〜T6 と「技術側の受け口」「ホーム画面のアプリへの移し方」）、ADR-0004 の追補。文言と出す時機は企画オーナーが 04 で決める（GDD §10.7、申し送り L-15）。実装の要点:
 - 判定は純粋関数 `core/backup.js` の `backupAdvice(meta, save, env, nowIso)`。返す値: `installHint`（ホーム画面への追加の案内）、`installFlow`（`'exportFirst'`＝セーブがあれば先に書き出しを求める／`'direct'`）、`importHint`（ホーム画面のアプリの初回起動で、読み込みを案内。**条件は「standalone かつ セーブが無い かつ 殿堂のキャリアが 0 件 かつ `meta.standaloneIntroAt` が null かつ `meta.lastExportAt` が null」**。meta そのものが空かどうかは見ない〔起動の手順 0 で bootFail を書くため〕。殿堂は最初の `newCareer` で初めて作って保存し、起動では作らない〔無い＝0 件〕。DATA-04）、`transferredNotice`（移した後の Safari 側に「ここのデータは更新されません」）、`exportPrompt`（書き出しの促し。理由: 初回の 3 試合の後・キャリアの終わり・殿堂入り・最後の書き出しから 7 日以上かつその後 3 試合以上・**一度も書き出していない（通算 3 試合以上なら、セッションの最初のホームで毎回 1 行出し、閉じても翌日また出す。DATA-07 ①）**）、`unsavedFights`（最後の書き出しから進んだ試合数。一度も書き出していなければ通算の試合数。ホームに常に小さく「未保存 8 試合」のように出す。DATA-07 ②）、`persistAsk`。しきい値は `config/backup.js`。
 - 記録は `ringline.meta.v1`（§2.6 `BackupMeta`）。meta が無い（削除の後）のは「一度も書き出していない」と同じに扱う。タイトルには「データを読み込む」を常に置く。
+- **記録はセーブに結びつける**（r2 DATA-05）: meta の `exportFor` に、最後に書き出したセーブの `saveId`（§2.6。新しい人生ごとに作る）を持つ。`exportFor` が今のセーブの `saveId` と違えば（削除の後の新しいセーブ・古いファイルの読み込みの後など）「このセーブは一度も書き出していない」と扱う。`promptedReasons` もセーブごと（`{[saveId]: string[]}`）にし、「最初の 3 試合の後」はセーブごとに 1 回。読み込みが完了したら、`lastExportAt`・`lastExportFightNo`・`exportFor` を読み込んだファイルの値にする（§9.6 g。移したばかりのデータに「未保存」と出さない）。
 - `navigator.storage.persist()` は、最初の書き出しか最初の画像の保存の**操作の中で** 1 回だけ要求し、結果を meta と端末診断に出す（許可されても削除の対象外になるとは保証されない前提で設計する）。`navigator.storage` が無い（http・古い版）ときは `'unsupported'`。
-- iOS ではホーム画面のアプリと Safari の保存領域が**分かれるものとして扱う**。移す手段は書き出し → 読み込みだけ。ホーム画面のアイコンを消すと、そのアプリのデータも消えると考えて案内する。Android は同じ保存領域と理解しているが未確認（実機なし）なので、移し方の案内は iOS だけに出す。
+- WebKit（iOS・iPadOS・macOS の Safari。`env.webkitItp`）ではホーム画面のアプリと Safari の保存領域が**分かれるものとして扱う**。移す手段は書き出し → 読み込みだけ。ホーム画面のアイコンを消すと、そのアプリのデータも消えると考えて案内する。7 日削除も同じく WebKit の方針なので、ホーム画面への追加の案内・`installFlow:'exportFirst'`・`transferredNotice`・`importHint` の条件は `env.webkitItp` で判定する（iPadOS 13 以降の Safari は Mac の UA を名乗るので、UA が Macintosh かつ `navigator.maxTouchPoints > 1` を iPadOS とみなす。macOS 向けの文言は 04。r2 DATA-09）。Android は同じ保存領域と理解しているが未確認（実機なし）なので、移し方の案内は出さない。
 - テスト: `backupAdvice` のユニット（環境・保存領域・記録の組み合わせ）、E2E-26（QE-12。起動前の環境の偽装は `window.__GAME_ENV__`）、実機 DEV-06（ホーム画面から起動・persist の結果）と DEV-13（Safari → ホーム画面のアプリの移し替え。Web Share に https が要るので I-025 の環境で）。
 
 
@@ -1712,9 +1724,10 @@ AudioContext（latencyHint:'interactive'）
 ### 9.2 書き込み（`platform/saveStore.js`）
 ```
 save(saveData):
-  storageMode が 'readOnly' なら何も書かない（{ok:false, reason:'readOnly'}。設定だけは別の関数で書ける。§5.1）
+  storageMode が 'normal'・'memory' 以外なら何も書かない（{ok:false, reason:storageMode}。§5.1。未来の版の 'readOnly' では設定と meta も書かない）
   body = JSON.stringify(saveData)          // 値の検査（NaN・Infinity・undefined があれば dev では throw、本番はログして続行）
   if body.length > SAVE_WARN_CHARS(300K) → 警告ログ。> SAVE_MAX_CHARS(400K) → 警告を画面にも（guidelines §1.6）
+  if body.length > SAVE_REJECT_CHARS(1,000,000) → 書かない（{ok:false, reason:'tooLarge'}。読み込みで拒否する大きさのものは書かない。r2 DATA-01 ④）
   try: cur = localStorage['ringline.save.v1']
        cur があり、checksum32(cur.body) === cur.sum（本体が正しい）、かつ cur の schema が現行以下のときだけ → localStorage['ringline.save.v1.prev'] = cur
        localStorage['ringline.save.v1'] = JSON.stringify({sum: checksum32(body), body})
@@ -1725,25 +1738,27 @@ save(saveData):
 - 壊れた本体で正常な控えを上書きしないため、ローテーションは本体のチェックサムが正しいときだけ行う（TR-14）。
 - 容量不足の判定は `name === 'QuotaExceededError'`・`code === 22`・Firefox の `NS_ERROR_DOM_QUOTA_REACHED`（1014）をまとめて `quota` にする（guidelines §4.6 S2）。
 - 書き込みの時間の予算は guidelines §1.4（Phase1 10ms、Phase3 30ms）。
+- **書き込みの上限は読み込みの拒否の上限と同じ値**にする（`config/storage.js` の 1 か所。読めなくなるものを書かない）。殿堂は、書く前に警告の値（200,000 文字）を超えたら、古いキャリアから順に `thumbs`（縮小図）を外して詰める。それでも拒否の値（500,000 文字）を超えるなら書かず、書き出しを促す（r2 DATA-01 ④）。
 
 ### 9.3 読み込みと破損の扱い（検証の規則の正は guidelines §4.4 V1〜V8、ADR-0009）
 ```
 load():
   raw = localStorage['ringline.save.v1']
   0. raw の長さが上限（1,000,000 文字）を超える → 壊れたデータとして 3 へ
+  （キーごとに状態を ok／absent／broken／future に分ける。どの状態から storageMode をどう決めるかは §5.1 の表）
   1. safeJsonParse(raw) → {sum, body} → checksum32(body) === sum を確認
   2. safeJsonParse(body) → migrate(data)（§9.4。各段の出力を検証）→ validateSave(data)（許可リスト方式。型・有限の数・整数・列挙・値域・
      文字列の長さ・ID の正規表現〔§2〕・配列の長さ・参照の整合・リングの色の不変条件〔§2.2〕）→ 検証済みの値だけで新しいオブジェクトを組み立てる
   3. 1〜2 のどこかで失敗 → '.prev' で 0〜2 を試す → 成功なら「直前の状態に戻しました」を表示
-  4. 両方失敗 → 壊れた raw を 'ringline.save.v1.broken' に退避（1件だけ。容量が足りなければ退避しない）→ storageMode = 'readOnly'。
-     「セーブが壊れています」と生のデータの書き出しを出し、書き出しの後に利用者が「初期化する（殿堂は残す）」を選んだときだけ初期化する（§5.1。P3-D1）
+  4. 両方失敗 → セーブは broken。壊れた raw を 'ringline.save.v1.broken' に退避（1件だけ。容量が足りなければ退避しない）→ storageMode = 'readOnly'。
+     出口は §5.1 の表（生の書き出し、読み込み、生の書き出しの後の「セーブを初期化する（殿堂は残す）」。P3-D1）
   5. schema が現行より新しい（新しい版で保存されたデータを古い版で開いた）→ 読み込まず、storageMode = 'readOnly'。
      「新しい版のデータです」と生のデータの書き出しだけを出し、何も上書きしない（ローテーション・孤児の画像の削除・新しい人生の開始も止める。DATA-02）
 ```
 - `safeJsonParse`（`core/save/safeJson.js`）: reviver で `__proto__`・`constructor`・`prototype` のキーを見つけたら `InvalidDataError` を投げて全体を拒否し、解析後に入れ子の深さ（32 まで）とノード数（200 万まで）を数える（V2）。
 - `validateSave` は依存ライブラリを使わない手書きの検査（`core/save/schema.js`）。検査の失敗は文字列の配列で返し、テストで網羅する（P3-D1「破損したセーブは安全に初期化され、殿堂は残る」、性質ベースの変異テスト guidelines §7.3）。localStorage の未知のキーは捨てて警告、書き出しファイルの未知のキーは拒否する（V3）。
 - 読み込んだオブジェクトをそのまま状態に入れない。`Object.assign(既存, 読み込んだもの)` と再帰のマージは禁止（V4）。
-- 殿堂・設定・meta も同じ手順（それぞれの上限は §7.8）。設定が壊れていれば既定値に戻す。
+- **殿堂・設定・meta はキーごとに扱う**（r2 DATA-01・08）: 殿堂には控えが無い（§9.1）ので、殿堂が読めなければ broken（セーブは止めず、§5.1 の「殿堂を初期化してセーブを続ける」へ）。設定と meta は、壊れていれば既定値に戻す（broken でも止めない）。**未来の版（設定の `v`・meta の `v` を含む）は、どのキーでも future で、§5.1 の 'readOnly'（未来の版）にする**（既定値で上書きしない）。それぞれの上限は §7.8。
 
 ### 9.4 バージョンとマイグレーション（`core/save/migrate.js`）
 | 番号 | 意味 | 上げる条件 |
@@ -1777,7 +1792,8 @@ export function migrate(raw) {}
       … 共有シートの「"ファイル"に保存」で保存できる。AbortError（取り消し）は何もしない
   それ以外（Android・PC、または共有が失敗）→ <a href=objectURL download="ringline_YYYYMMDD.json"> を click
   成功後（<a download> の経路では、アプリに分かるのはクリックしたことだけなので、「ファイルに保存できましたか」で「はい」を押したときを成功とする。
-          iOS の共有は Promise の resolve を成功とみなす。DATA-07 ③）: meta.lastExportAt と meta.lastExportFightNo を記録。ホーム画面への追加の案内（installFlow:'exportFirst'）から来た書き出しなら meta.transferExportAt も記録（§7.8）
+          iOS の共有も、共有先が「ファイル」とは限らないので、resolve の後に同じ確認をする〔G0 r2 DATA-04 の 03 側。文言は 04〕。DATA-07 ③）:
+          meta.lastExportAt・meta.lastExportFightNo・meta.exportFor（今のセーブの saveId）を記録。ホーム画面への追加の案内（installFlow:'exportFirst'）から来た書き出しなら meta.transferExportAt も記録（§7.8）
   ボタンの名前: 共有が使えるなら「共有して保存」、それ以外は「ファイルに保存」（文言は data。GDD §10.7）
 ```
 - GDD §10.7 は「`<a download>` を先、共有を代替」としているが、**iOS では順序を逆にする**: ホーム画面に追加したスタンドアロン表示の iOS では、`<a download>` の Blob が「戻れない全画面プレビュー」になる・何も起きない等の不具合が報告されているため（§15 Q-11）。Android Chrome は Web Share で共有できるファイルの種類に JSON が含まれないため（`canShare` が false）、自動的に `<a download>` になる。
@@ -1792,27 +1808,38 @@ export function migrate(raw) {}
      実際に <img>.decode() でデコードできるかを全数確認（壊れた画像を混ぜない）
   4. 「現在のデータを上書きします」の確認ダイアログ（現在と読み込むデータの名前・戦績・画像枚数・殿堂の件数を並べて表示）。
      ダイアログの中に「先に今のデータを書き出す」を置く（読み込みの前に今のデータの書き出しを促す。D-057）
-  （storageMode が 'readOnly' のときは読み込みを出さない。§5.1）
-  容量の検査は 4 の確認ダイアログの前に行う: 必要量 ＝ 今の量 − 読み込みで消える分 ＋ 読み込む分 ＋ 一時の置き場の分（下の c・d）。
-     足りなければ「画像を除いて読み込む」を選べるようにする（file:// などの縮退環境でも読み込みが動くように）
-  5. 適用（2 相。途中で閉じても「全部か無し」になる。DATA-01、guidelines §4.4 V7）:
-     a. 記録 ringline.import.v1 = {stage:'staging', importId, ids} を書く
-     b. 画像を一時の id（imp_<importId>_<id>）で ImageStore に put（hash を検証）。今の画像には触れない
+  （storageMode が 'readOnly' のときも、生のデータの書き出しを済ませた確認の後なら読み込める〔手元の正しいファイルで戻すのが最も自然な回復のため。
+   r2 DATA-01 ③〕。'importPending' のときは新しい読み込みを始めない。§5.1）
+  容量の検査は 4 の確認ダイアログの前に、2 つ行う（r2 DATA-03）:
+     ・途中の山 ＝ 今 ＋ 読み込む分（画像は枚数とバイト、localStorage は一時のキーを含む文字数）。端末の空き（IndexedDB の割り当て、
+       localStorage の 250 万文字の予算、縮退時の画像 100 万文字）に収まるか。一時の id（imp_*）は、アプリの画像の上限（100 枚・500 万バイト）の
+       数え方から外す（読み込みの間だけ上限を超えてよい）
+     ・最終 ＝ 今 − 読み込みで消える分 ＋ 読み込む分。アプリの画像の上限に収まるか
+     足りないときの選択肢: ①「今の画像を先に消してから読み込む」（全部か無しにならないことを確認してから）②「画像を除いて読み込む」
+     （今の画像は消さない。読み込むセーブの user の肖像は、hash が一致する今の画像があればそれを使い、無ければ標準絵〔mode:'gen'〕に
+     戻してから検証する〔V3 の参照の検査を通るように〕）
+  5. 適用（2 相。途中で閉じても「全部か無し」になる。DATA-01、guidelines §4.4 V7）。全体を保存の排他（§5.1）の中で行う:
+     a. 記録 ringline.import.v1 = {stage:'staging', importId, ids, imageStore:'idb'|'ls'|'mem', file:{exportedAt, saveId, fights}} を書く
+     b. 画像を一時の id（imp_<importId>_<id>）で ImageStore に put（hash を検証）。今の画像には触れない。上限・容量で落ちたら
+        「端末の空きが足りません（今の画像 N 枚）。画像を除いて読み込めます」を出す
      c. save・hall・settings を一時のキー（ringline.save.v1.import など）に書く
      d. 記録を {stage:'committing'} にする（ここから先は、途中で閉じても起動時に最後まで進める）
-     e. 一時のキー → 本来のキー（save・hall・settings）に移す（setItem → removeItem）。殿堂は丸ごと置き換える（D-057。確認ダイアログに
+     e. 一時のキー → 本来のキー（save・hall・settings）に移す（setItem → removeItem）。**控え（.prev）も読み込んだ save で置き換える**
+        （読み込む前のセーブが控えから戻ってこないように。r2 DATA-07）。殿堂は丸ごと置き換える（D-057。確認ダイアログに
         「殿堂 現在 N件 → 読み込み後 M件」を出す。careerId での統合は殿堂を作る P3 で決める。批評 consistency [20]）
      f. IndexedDB の 1 つの readwrite トランザクションで、一時の id → 本来の id に移し（put と delete）、読み込んだデータに無い画像を削除する
         （トランザクションなので画像は全部か無し）。ImageStore が localStorage・メモリに縮退しているときは 1 枚ずつ移すので、**f は冪等にする**:
         一時の id が残っているものだけを付け替え、付け替え済み（一時の id が無い）ものは飛ばす。再試行で同じ結果になる（CK-G0-05）
-     g. 記録を消す → 再起動（boot からやり直す。kv がメモリのときはページを読み直さず、app/boot.js の restart() で起動の処理をやり直す）
-  起動時に記録が残っていたら（§5.1 手順 6）: stage が 'staging' なら一時の id とキーを消して巻き戻す（今のデータはそのまま）、
-     'committing' なら e・f を最後まで進める
+     g. meta を更新する: lastExportAt ＝ ファイルの exportedAt、lastExportFightNo ＝ ファイルのセーブの通算試合数、exportFor ＝ ファイルの saveId
+        （その時点の内容は利用者がファイルで持っているため。r2 DATA-05）
+     h. 記録を消す → 再起動（boot からやり直す。kv がメモリのときはページを読み直さず、app/boot.js の restart() で起動の処理をやり直す）
+  起動時に記録が残っていたら（§5.1 手順 6。ImageStore のプローブの完了を待ち、排他を取ってから）: stage が 'staging' なら一時の id とキーを
+     消して巻き戻す（今のデータはそのまま）、'committing' なら e〜g を最後まで進める。記録の imageStore と今の置き場が違う（IndexedDB が今回は
+     開けない など）ときは進めず 'importPending' にする
   b・c で失敗 → 一時の id とキーを消して中止（今のデータは変わらない）
   e・f で失敗（容量不足など。committing の後）→ 巻き戻さない（1 キーでも本来のキーへ移した後は、進めるしかないため）。一時のキーと記録を残し、
-     「空きが足りないため読み込みを完了できません。空きを作って再起動すると、続きから完了します」を出す。次の起動の手順 6 で再試行する。
-     **再試行も失敗したら storageMode を 'readOnly' にする**（save だけ移って hall がまだ、のような途中の状態で遊ばせない。遊んだ分を次の再試行が
-     上書きしないように。CK-G0-04）。生の書き出しは使える
+     storageMode を 'importPending' にする（遊ばせない。孤児の削除・画像の削除・全削除も一時の id とキーには触れない。CK-G0-04、r2 DATA-02）。
+     出口は §5.1 の表（もう一度試す／画像を除いて完了する／生の書き出し）
   2〜3 で失敗 → 理由（「形式が違います」「新しい版のデータです」「ファイルが壊れています」）を出し、既存のデータは一切変えない
 ```
 - P1-D1 の検査: 書き出し → 全削除 → 読み込みで、save・hall の JSON が一致、各画像の `hash`（バイト列の hash）が一致 → デコードした画素の hash も一致（同じバイト列なので必ず一致する）。
@@ -1827,7 +1854,8 @@ export function migrate(raw) {}
 |---|---|---|
 | すべてのデータを削除 | `saveStore.clear({keepHall:boolean})`＋`imageStore.clear()`（殿堂を残すなら、殿堂が参照する画像は残す） | 確認ダイアログの後。殿堂を残すかを選ぶ（04 §4.14） |
 | 画像をすべて削除（標準絵に戻す） | すべての人物を `mode:'gen'` にする `setPortrait` を順に dispatch → `imageStore.clear()` | セーブを先に直してから画像を消す（画像の無い user モードを作らない） |
-| 端末ごとの記録 | `ringline.meta.v1` は「すべてのデータを削除」でも消さない（書き出しの記録・案内を閉じた記録を残す） | — |
+| 端末ごとの記録 | `ringline.meta.v1` は「すべてのデータを削除」でも消さない（書き出しの記録・案内を閉じた記録を残す。記録はセーブの saveId に結びついているので、新しいセーブには効かない。§7.8） | — |
+| 控え（.prev）と入れ替える（端末診断・セーフモード） | 本体と控えを**入れ替える**（本体は消さない）。控えが殿堂・画像と整合しない（参照する画像が無い、careerNo が殿堂の seq を超える）なら、入れ替える前に警告する（r2 DATA-07） | — |
 - どれも `platform/` の関数で、失敗は `{ok:false, reason}` で返す（guidelines §4.6 S1）。
 
 ---
@@ -2082,9 +2110,9 @@ options
 | E2E-21 | モンキー再読み込み（1 キャリアの間に 30 回）→ 試合数 ＝ 戦績の合計、資金の収支、選択ログ不変、例外 0。**再開の直後に例外になるセーブを注入すると、2 回目でセーフモードが案内される**（DATA-10 ④） | QE-07、DATA-10 |
 | E2E-22 | 音の状態（最初のタップの前は locked、後は running、非表示で suspended、復帰で running、ミュートで master が 0、設定の保存）。12R を ×2 で再生する間、同時に鳴る効果音が常に 16 以下（`debug.audio.voices`。UI-S2） | QE-08、UI-S1〜S4 |
 | E2E-23 | ライフサイクル（pagehide・freeze・bfcache の pageshow、storage イベント） | QE-09 |
-| E2E-24 | 読み込みのファズ（壊れた書き出しファイル 50 種、名前のファズ）→ 既存データ不変、例外 0、HTML が実行されない。**同じ id の画像を含むファイルを読み込み、途中で失敗させる・途中でページを閉じる**（各段階）→ 再起動の後、今のデータのまま（staging）か読み込んだデータ（committing）のどちらかに必ずなり、混ざらない（DATA-01 ⑤）。容量が足りないときは「画像を除いて読み込む」が出る | QE-10、DATA-01 |
+| E2E-24 | 読み込みのファズ（壊れた書き出しファイル 50 種、名前のファズ）→ 既存データ不変、例外 0、HTML が実行されない。**同じ id の画像を含むファイルを読み込み、途中で失敗させる・途中でページを閉じる**（各段階）→ 再起動の後、今のデータのまま（staging）か読み込んだデータ（committing）のどちらかに必ずなり、混ざらない（DATA-01 ⑤）。容量が足りないときは「画像を除いて読み込む」と「今の画像を先に消してから読み込む」が出る。（今 60・読込 60）（今 80・読込 30）（今 0・読込 100）の組み合わせで、検査と実際の結果が合う（r2 DATA-03）。committing の後に失敗すると 'importPending' になり、一時の画像が消えず、もう一度試すか画像を除いて完了できる（r2 DATA-02）。読み込みの直後に控えに戻しても、読み込む前のセーブが戻らない（r2 DATA-07） | QE-10、DATA-01 |
 | E2E-25 | 表示値と内部値の一致（`core/format.js` の規則どおり）、再生位置より先の情報が DOM と `__game.match()` に無い、試合中に有効な操作の一覧 | QE-11 |
-| E2E-26 | iOS 向けの案内（`installFlow`・`importHint`・`transferredNotice`・書き出しの促し）の表示条件。起動前の環境は `window.__GAME_ENV__`（guidelines §6.2） | QE-12、I-014・I-035 |
+| E2E-26 | WebKit 向けの案内（`installFlow`・`importHint`・`transferredNotice`・書き出しの促し）の表示条件。起動前の環境は `window.__GAME_ENV__`（guidelines §6.2）。iOS・**iPadOS の UA（Macintosh かつタッチ）**・macOS の Safari で出て、Android・Chromium では出ない（r2 DATA-09）。削除の後の新しいセーブ・古いファイルの読み込みの後・移した直後の standalone で、促しと「未保存 N 試合」が正しく出る（r2 DATA-05） | QE-12、I-014・I-035 |
 | E2E-27 | 性能（起動〔`app:ready`〕・長いタスク・タップの応答・シーンの切り替え・答え合わせの計算中の応答）。肖像: キャッシュ済みの 13 枚を 1 フレーム（16.7ms）以内に描き、キャッシュなしの 13 枚の生成が CPU 4 倍で合計 150ms 以内（`debug.perf().portraitGenMs`。UI-P2） | QE-13、guidelines §1、UI-P2 |
 | E2E-28 | アクセシビリティ（文字サイズ「大」、`prefers-reduced-motion`、グレースケール、コントラスト）。色以外の手がかり: 相手の HP 線が破線（`setLineDash` が空でない）・ゾーンのハッチの角度が自分と相手で違う・採点帯のマスに文字がある（`debug.drawLog`。UI-A1）。読み上げ: ダウン・KO・ラウンド終了で `aria-live` の領域に文が入る、選択肢シートが `role=dialog` で開くと最初の選択肢にフォーカス（UI-A4） | QE-14、UI-A1・A4・M1 |
 | E2E-29 | 実時間のスモーク（早送りなし、×2 で 4R を 1 試合、選択 1 回） | QE-15 |
