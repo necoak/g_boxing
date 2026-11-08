@@ -4,5 +4,5 @@ playwright-report/
 .DS_Store
 *.log
 
-# Playwright MCP のログ（ツールの作業跡。D-062）
+# Playwright MCP のログ（ツールの作業跡）
 .playwright-mcp/
