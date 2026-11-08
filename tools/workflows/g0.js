@@ -1,10 +1,9 @@
 export const meta = {
   name: 'gboxing-g0',
-  description: 'G0 敵対的検証（設計）: 観点別の攻撃者→指摘ごとに反証役3名の多数決→確定指摘のレポート。args で観点と回（再攻撃）を切り替える。前提: D-009（ゲート手順 05 §2）・D-017（時間要件の判定）・D-021（ワークフロー統制）・D-023/D-029/D-042（受け入れ基準）・D-025（GDD v1.2 を攻撃）・D-027（GDD 付録 C 採用）・D-028（対応下限）・D-043（P0-8a のユーザー回答: 時間要件の解釈・オート・男性のみ・実機は iPhone のみ）・D-044/D-045（REQ-029 の上限は演出で収める・早い決着は下限を問わない）・D-046（Android はエミュレーション＋CPU 低速化で判定）',
+  description: 'G0 敵対的検証（設計）: 観点別の攻撃者 5 名（SPEC と ORIG は 1 名にまとめる）→ 攻撃者ごとに反証役 2 名（05 §2 の「2〜3 名」の下限）が全指摘を検証 → 確定指摘を返す（レポートは返り値からサブPM が書く）。計 15 エージェント（D-054: おおむね 15 以内）。args で観点のまとめ方と回（再攻撃）を切り替える。前提: D-009（ゲート手順 05 §2）・D-017（時間要件の判定）・D-021（ワークフロー統制）・D-023/D-029/D-042（受け入れ基準）・D-025（GDD v1.2 を攻撃）・D-027（GDD 付録 C 採用）・D-028（対応下限）・D-043（P0-8a のユーザー回答: 時間要件の解釈・オート・男性のみ・実機は iPhone のみ）・D-044/D-045（REQ-029 の上限は演出で収める・早い決着は下限を問わない）・D-046（Android はエミュレーション＋CPU 低速化で判定）',
   phases: [
-    { title: 'Attack', detail: '観点別（SPEC・REQ・BAL・UX・ORIG・DATA）の攻撃者が設計を壊す' },
-    { title: 'Verify', detail: '攻撃者ごとに観点の異なる反証役3名が全指摘を独立に検証し、多数決で確定' },
-    { title: 'Report', detail: '確定指摘と反証された指摘を docs/test_reports に記録' },
+    { title: 'Attack', detail: '観点別（SPEC+ORIG・REQ・BAL・UX・DATA）の攻撃者 5 名が設計を壊す' },
+    { title: 'Verify', detail: '攻撃者ごとにレンズの異なる反証役 2 名が全指摘を独立に検証し、多数決で確定（1 対 1 は「同数」として PM 判断へ）' },
   ],
 }
 
@@ -12,7 +11,8 @@ export const meta = {
 // 起動の args（すべて省略可）
 //   round:        回（1 = 初回、2 以降 = 修正後の再攻撃）。既定 1
 //   date:         レポートの日付（YYYY-MM-DD）。既定 '2026-11-07'（Date は使えないため args で渡す）
-//   viewpoints:   攻撃する観点の配列。既定 ['SPEC','REQ','BAL','UX','ORIG','DATA']
+//   groups:       攻撃者 1 名ごとの観点のまとめ方。既定 [['SPEC','ORIG'],['REQ'],['BAL'],['UX'],['DATA']]（5 名）
+//   viewpoints:   groups の代わりに観点の配列で指定すると、観点ごとに 1 名（再攻撃で一部の観点だけを攻めるとき。例 ['UX','BAL']）
 //   focusIssues:  再攻撃で重点にする前回の確定指摘 [{ id, viewpoint, claim }]。修正済みと称する箇所を狙う
 //   criteriaNote: REQ 観点に渡す受け入れ基準の状態（例: 'PI-006 は PM 承認済み（D-0xx）'）
 //   maxIssues:    攻撃者 1 名あたりの指摘の上限。既定 12
@@ -23,10 +23,12 @@ export const meta = {
 const A = (typeof args === 'object' && args) ? args : {}
 const ROUND = A.round || 1
 const DATE = A.date || '2026-11-07'
-const VIEWPOINTS = A.viewpoints || ['SPEC', 'REQ', 'BAL', 'UX', 'ORIG', 'DATA']
+const GROUPS = A.groups || (A.viewpoints ? A.viewpoints.map(v => [v]) : [['SPEC', 'ORIG'], ['REQ'], ['BAL'], ['UX'], ['DATA']])
+const VIEWPOINTS = GROUPS.flat()
 const FOCUS = A.focusIssues || []
 const MAX_ISSUES = A.maxIssues || 12
 const CRITERIA_NOTE = A.criteriaNote || 'I-028 の受け入れ基準: REQ-002・003・004・029（上限）・032・033 は D-023 で確定、REQ-031・045・056 はテックリードの決定（ADR-0007・ADR-0013）。9 件とも docs/06_test_strategy.md §15.2 に記載。REQ-011・027（時間要件の解釈）・029（下限）は D-043・D-045 で確定（00 末尾「前提確認 P0-8a」）。REQ-023（トーンの比率）・051（絵柄）は「ユーザー確認待ち」（P0-8b、docs/pmo/pm_inbox.md A-2）。未確定のものを確定として扱わないこと。ただし、未確定の基準案がユーザーの言葉と食い違うこと自体は REQ の指摘にしてよい'
+// レポートは、返り値からサブPM がこのパスに書く（D-054 でエージェント数を減らすため記録係を置かない）
 const REPORT_PATH = ROUND === 1
   ? `docs/test_reports/adversarial_G0_${DATE}.md`
   : `docs/test_reports/adversarial_G0_${DATE}_r${ROUND}.md`
@@ -170,26 +172,25 @@ const VERIFY_SCHEMA = {
   required: ['verdicts'],
 }
 
-// 反証役のレンズ（指摘 1 件につき 3 名＝05 §2 の「2〜3 名・観点の異なるレンズ」）
+// 反証役のレンズ（指摘 1 件につき 2 名＝05 §2 の「2〜3 名・観点の異なるレンズ」の下限。D-054 でエージェント数を抑えるため）
 const VERIFIERS = [
-  { key: 'text', lens: '原文の精読: 指摘が引用する文書の該当箇所（file §節）を実際に開き、指摘が文書を正しく読んでいるか、別の節ですでに定義・対処されていないかを確かめる' },
-  { key: 'repro', lens: '再現と計算: 指摘の数値・手順・計算を自分で再現する（手計算、または Node でスクリプトを書いて実行）。再現しなければ反証する' },
-  { key: 'impact', lens: '影響と重大度: 実装者・プレイヤー・ユーザー要件（00）の立場で、指摘の影響と重大度が妥当かを判断する。誇張されていれば重大度を下げる。既知の課題（docs/pmo/issues.md、03 §15、04 §13）の単なる再掲で新しい情報が無ければ、その旨を書く' },
+  { key: 'evidence', lens: '原文の精読と再現: 指摘が引用する文書の該当箇所（file §節）を実際に開き、指摘が文書を正しく読んでいるか、別の節ですでに定義・対処されていないかを確かめる。数値・手順・計算は自分で再現する（手計算、または Node でスクリプトを書いて実行）。再現しなければ反証する' },
+  { key: 'impact', lens: '影響と重大度: 実装者・プレイヤー・ユーザー要件（00）の立場で、指摘の影響と重大度が妥当かを判断する。誇張されていれば重大度を下げる。既知の課題（docs/pmo/issues.md、批評の指摘 docs/pm/archive/wf_556a2aa7-131/critic_*.md）の単なる再掲で新しい情報が無ければ、その旨を書く' },
 ]
 
 const SEV_RANK = { high: 3, medium: 2, low: 1 }
 const RANK_SEV = { 3: 'high', 2: 'medium', 1: 'low' }
 
-function attackPrompt(vp) {
-  const L = LENSES[vp]
-  const focus = L.focus.concat(FOCUS.filter(f => f.viewpoint === vp).map(f => `前回の確定指摘 ${f.id} の再攻撃: ${f.claim}（修正済みとされる箇所が本当に直っているか、直したことで別の箇所が壊れていないか）`))
+function attackPrompt(group) {
+  const focus = group.flatMap(vp => LENSES[vp].focus.map(f => `[${vp}] ${f}`))
+    .concat(FOCUS.filter(f => group.includes(f.viewpoint)).map(f => `[${f.viewpoint}] 前回の確定指摘 ${f.id} の再攻撃: ${f.claim}（修正済みとされる箇所が本当に直っているか、直したことで別の箇所が壊れていないか）`))
   return `${COMMON}
 
 ## あなたのロール
-攻撃者（Red Team）。観点 **${vp}: ${L.name}**。作った人とは独立に、設計の誤り・抜け・破綻を本気で探す。褒めない・遠慮しない。
+攻撃者（Red Team）。観点 **${group.map(vp => `${vp}: ${LENSES[vp].name}`).join('／')}**。作った人とは独立に、設計の誤り・抜け・破綻を本気で探す。褒めない・遠慮しない。
 
 ## やり方
-${L.how}
+${group.map(vp => `- ${vp}: ${LENSES[vp].how}`).join('\n')}
 
 ## 重点（それぞれ「壊せたか」を focusVerdicts で必ず答える）
 ${focus.length ? focus.map((f, i) => `${i + 1}. ${f}`).join('\n') : '（観点全体を広く攻撃する）'}
@@ -198,17 +199,18 @@ ${focus.length ? focus.map((f, i) => `${i + 1}. ${f}`).join('\n') : '（観点�
 ${CRITERIA_NOTE}
 
 ## 指摘のルール
-- id は「${vp}-01」から連番（反証役とレポートが参照する）。
+- id は観点ごとに「${group[0]}-01」のように、その指摘の観点の名前で連番（${group.join('・')}。反証役とレポートが参照する）。
 - target には必ず「ファイル §節」を書く。根拠（evidence）には、引用・計算・再現手順・実行ログの要点を書く。根拠の無い指摘は反証される。
 - 既知の未決事項（docs/pmo/issues.md の open 課題、03 §15、04 §13）をそのまま再掲しない。再掲するときは、既知の扱いでは足りない理由を書き、relatedIssue に課題 ID を書く。
-- 指摘は最大 ${MAX_ISSUES} 件。high（このまま実装すると破綻・要件違反・大きな手戻り）から順に。
+- 指摘は最大 ${MAX_ISSUES * group.length} 件（観点ごとにおおむね ${MAX_ISSUES} 件）。high（このまま実装すると破綻・要件違反・大きな手戻り）から順に。
 - severity: high＝破綻・要件違反・大きな手戻り、medium＝実装者が迷う・体験を損なう、low＝軽微。
 
 ## 出力
 schema どおりの JSON。issues・focusVerdicts（重点ごとに broken と要約）・notes（攻撃の範囲と、時間の都合で見られなかった所）。`
 }
 
-function verifyPrompt(vp, v, attack) {
+function verifyPrompt(groupLabel, v, attack) {
+  const vp = groupLabel
   return `${COMMON}
 
 ## あなたのロール
@@ -235,7 +237,7 @@ function median(nums) {
 
 // 確定の規則（05 §2）: 過半数の反証役が「反証できなかった」指摘だけを確定とする。
 // unverified は「反証できなかった」側に数える。反証役の返事が 1 件も無い指摘は「検証なし」、
-// 反証役が欠けて票が同数になった指摘は「同数」として別扱い（サブPM が判定案で扱いを提案し、PM が判断）。
+// 票が同数（反証役 2 名で 1 対 1、または欠けて割れた）の指摘は「同数」として別扱い（サブPM が判定案で扱いを提案し、PM が判断）。
 function decide(issue, votes) {
   const n = votes.length
   const refuted = votes.filter(x => x.verdict === 'refuted').length
@@ -243,7 +245,7 @@ function decide(issue, votes) {
   let status
   if (n === 0) status = 'no-verifier'
   else if (notRefuted > n / 2) status = 'confirmed'
-  else if (n < VERIFIERS.length && notRefuted * 2 === n) status = 'tie' // 反証役が欠けて同数。黙って反証にしない
+  else if (notRefuted * 2 === n) status = 'tie' // 同数。黙って反証にしない
   else status = 'refuted'
   const keep = votes.filter(x => x.verdict !== 'refuted').map(x => SEV_RANK[x.adjustedSeverity] || SEV_RANK[issue.severity])
   const finalSeverity = status === 'confirmed' && keep.length ? RANK_SEV[median(keep)] : issue.severity
@@ -251,15 +253,15 @@ function decide(issue, votes) {
 }
 
 // ---------------------------------------------------------------------------
-// Attack → Verify（攻撃者ごとに、その指摘を反証役 3 名へ流す）
+// Attack → Verify（攻撃者ごとに、その指摘を反証役 2 名へ流す）
 // ---------------------------------------------------------------------------
 phase('Attack')
-log(`G0 第 ${ROUND} 回: 観点 ${VIEWPOINTS.join('・')}、再攻撃の重点 ${FOCUS.length} 件`)
+log(`G0 第 ${ROUND} 回: 攻撃者 ${GROUPS.length} 名（${GROUPS.map(g => g.join('+')).join('・')}）、反証役 ${GROUPS.length * VERIFIERS.length} 名、再攻撃の重点 ${FOCUS.length} 件`)
 
 const results = await pipeline(
-  VIEWPOINTS,
-  (vp) => agent(attackPrompt(vp), { label: `attacker:${vp}`, phase: 'Attack', schema: ATTACK_SCHEMA })
-    .then(r => ({ vp, attack: r || { issues: [], focusVerdicts: [], notes: '攻撃者の出力なし（失敗）' }, failed: !r })),
+  GROUPS,
+  (group) => agent(attackPrompt(group), { label: `attacker:${group.join('+')}`, phase: 'Attack', schema: ATTACK_SCHEMA })
+    .then(r => ({ vp: group.join('+'), attack: r || { issues: [], focusVerdicts: [], notes: '攻撃者の出力なし（失敗）' }, failed: !r })),
   async (x) => {
     if (!x.attack.issues.length) return { ...x, decided: [] }
     const vr = await parallel(VERIFIERS.map(v => () =>
@@ -279,6 +281,7 @@ const count = (sev) => confirmed.filter(d => d.finalSeverity === sev).length
 const summary = {
   round: ROUND,
   viewpoints: VIEWPOINTS,
+  groups: GROUPS.map(g => g.join('+')),
   attackersFailed: rows.filter(r => r.failed).map(r => r.vp),
   raised: decided.length,
   confirmed: { high: count('high'), medium: count('medium'), low: count('low') },
@@ -286,37 +289,18 @@ const summary = {
   noVerifier: decided.filter(d => d.status === 'no-verifier').map(d => d.id),
   tie: decided.filter(d => d.status === 'tie').map(d => d.id),
 }
-log(`確定: high ${summary.confirmed.high} / medium ${summary.confirmed.medium} / low ${summary.confirmed.low}（指摘 ${summary.raised}、反証 ${summary.refuted}）`)
+log(`確定: high ${summary.confirmed.high} / medium ${summary.confirmed.medium} / low ${summary.confirmed.low}（指摘 ${summary.raised}、反証 ${summary.refuted}、同数 ${summary.tie.length}）`)
 
-// ---------------------------------------------------------------------------
-// Report
-// ---------------------------------------------------------------------------
-phase('Report')
-const report = await agent(`${COMMON}
-
-## あなたのロール
-G0 の記録係。以下の集計済みの結果（JSON）を、**${REPORT_PATH}** に Markdown で書く（Write ツールで新規作成。このファイルだけは書いてよい）。内容の判断や指摘の追加はしない。
-
-## 書く内容
-1. 見出し「G0 敵対的検証（設計）第 ${ROUND} 回 — ${DATE}」、対象（文書と版。各文書の冒頭の版を読んで書く）、観点、手順（攻撃者 ${VIEWPOINTS.length} 名、指摘ごとに反証役 3 名の多数決。unverified は反証できなかった側に数える）
-2. 集計: 確定 high・medium・low の件数、反証された件数、検証なし、失敗した攻撃者
-3. 重点の結果: 攻撃者ごとの focusVerdicts（壊せたか・要約）を表にする。I-004・I-007・I-010・I-014・I-019 との対応が分かるように
-4. 確定指摘の一覧（重大度の高い順）: id・最終の重大度（攻撃者の重大度と違えば併記）・対象・問題・根拠・修正案・関連課題・反証役の票（text/repro/impact）
-5. 付録 A: 反証された指摘（id・対象・問題・反証の理由）
-6. 付録 B: 検証なし（no-verifier）と同数（tie: 反証役が欠けて票が割れた）の指摘、攻撃者の notes（見られなかった範囲）
-7. 末尾に「ゲート通過条件（05 §2）との照合」: 確定 high が 0 件か、medium の扱いは PM のトリアージ待ち、と事実だけを書く（合否は書かない。判定はサブPM が案を作り、メイン PM が承認する）
-
-## 結果（JSON）
-${JSON.stringify({ summary, focus: rows.map(r => ({ viewpoint: r.vp, focusVerdicts: r.attack.focusVerdicts, notes: r.attack.notes || '' })), issues: decided }, null, 1)}
-
-最終回答: 書いたファイルのパスと、確定 high の id 一覧を 1〜3 行で。`, { label: 'reporter', phase: 'Report' })
-
+// レポートはサブPM が返り値から REPORT_PATH に書く（記録係のエージェントは置かない。D-054）。
+// レポートに書くこと: 対象の文書と版、手順（攻撃者と反証役の数、unverified は反証できなかった側、同数は PM 判断）、集計、
+// 重点の結果（focusVerdicts。I-004・I-007・I-014・I-019・I-035 と I-010 との対応）、確定指摘（重大度順、票）、付録（反証・同数・検証なし・notes）、
+// ゲート通過条件（05 §2）との照合（事実だけ。合否の判定案はサブPM、承認はメイン PM）
 return {
   summary,
   reportPath: REPORT_PATH,
-  reporter: report,
   confirmed: confirmed
     .sort((a, b) => SEV_RANK[b.finalSeverity] - SEV_RANK[a.finalSeverity])
-    .map(d => ({ id: d.id, severity: d.finalSeverity, raisedAs: d.severity, target: d.target, problem: d.problem, fix: d.fix, relatedIssue: d.relatedIssue || '' })),
-  focus: rows.map(r => ({ viewpoint: r.vp, focusVerdicts: r.attack.focusVerdicts })),
+    .map(d => ({ id: d.id, severity: d.finalSeverity, raisedAs: d.severity, target: d.target, problem: d.problem, evidence: d.evidence, fix: d.fix, relatedIssue: d.relatedIssue || '', votes: d.votes })),
+  others: decided.filter(d => d.status !== 'confirmed').map(d => ({ id: d.id, status: d.status, severity: d.severity, target: d.target, problem: d.problem, votes: d.votes })),
+  focus: rows.map(r => ({ group: r.vp, failed: r.failed, focusVerdicts: r.attack.focusVerdicts, notes: r.attack.notes || '' })),
 }

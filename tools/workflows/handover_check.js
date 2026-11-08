@@ -1,12 +1,10 @@
 export const meta = {
   name: 'gboxing-handover-check',
-  description: '引継書の検証（07 §3 終了時 4）: 機械チェック → 新しいメイン PM として README だけを読む（1 回目）→ 各エージェントとして docs/handover/** だけを読む（2 回目）。①見つからない ②迷った ③誤解した ④実行できない を報告させ、起動し直す Agent 呼び出し 6 件を書かせて正しい呼び出しと比べる。検証役が実際の状態と突き合わせ、横断の食い違いを見て、記録係が docs/test_reports に書く。前提: D-019〜D-022（体制）・D-024（凍結・正本）・D-048（セッションの区切り）・D-052（07 v1.0）',
+  description: '引継書の検証（07 §3 終了時 4）: 機械チェックの結果（サブPM が起動前に tools/handover/check_handover.mjs を実行し args.machine で渡す）→ 新しいメイン PM として README だけを読む（1 回目）→ 各エージェントとして docs/handover/** だけを読む（2 回目）。①見つからない ②迷った ③誤解した ④実行できない を報告させ、起動し直す Agent 呼び出し 6 件を書かせて正しい呼び出しと比べる。検証役が実際の状態と突き合わせ、横断の食い違いを見る。レポートは返り値からサブPM が書く。計 15 エージェント（D-054）。前提: D-019〜D-022（体制）・D-024（凍結・正本）・D-048（セッションの区切り）・D-052（07 v1.0）・D-054（エージェント数）',
   phases: [
-    { title: 'Machine', detail: 'tools/handover/check_handover.mjs と id_latest.mjs を実行（git clean・参照先・スクラッチのパス・currentStepId・ID の最新番号）' },
     { title: 'README', detail: '1 回目: 新しいメイン PM が README だけを読み、再開手順と Agent 呼び出し 6 件を書く → 検証' },
     { title: 'Agents', detail: '2 回目: 各エージェントが自分の引継書（と docs/handover/**）だけを読み、再開の問いに答える → 検証' },
     { title: 'Cross', detail: '引継書どうし・README との食い違い' },
-    { title: 'Report', detail: 'docs/test_reports/handover_check_<日付>.md に記録' },
   ],
 }
 
@@ -16,6 +14,8 @@ export const meta = {
 //   round:   回（直した後の再検証は 2 以降）。既定 1
 //   workDir: 作業用フォルダ（リポジトリの外）。省略時は OS の一時フォルダの下に作るよう指示する（07 §3: 台本にスクラッチのパスを固定しない）
 //   agents:  検証する常駐エージェント [{ name, role, model }]。既定は README §3 の 6 名
+//   machine: 機械チェックの結果 { ok, problems, info, idTable }。サブPM が起動前に `node tools/handover/check_handover.mjs --json` と
+//            `node tools/handover/id_latest.mjs` を実行して渡す（機械チェックのためにエージェントを使わない。D-054）
 // ---------------------------------------------------------------------------
 const A = (typeof args === 'object' && args) ? args : {}
 const DATE = A.date || '2026-11-07'
@@ -124,23 +124,7 @@ const CHECK_SCHEMA = {
   required: ['findings', 'restartable', 'summary'],
 }
 
-const MACHINE_SCHEMA = {
-  type: 'object',
-  properties: {
-    ok: { type: 'boolean' },
-    problems: {
-      type: 'array',
-      items: {
-        type: 'object',
-        properties: { check: { type: 'string' }, severity: { type: 'string' }, message: { type: 'string' } },
-        required: ['check', 'severity', 'message'],
-      },
-    },
-    info: { type: 'array', items: { type: 'string' } },
-    idTable: { type: 'string' },
-  },
-  required: ['ok', 'problems', 'info', 'idTable'],
-}
+// 機械チェックの結果（args.machine）の形: { ok, problems: [{ check, severity, message }], info: [...], idTable: '<id_latest.mjs の表>' }
 
 const SEV_RANK = { high: 3, medium: 2, low: 1 }
 
@@ -179,17 +163,8 @@ function compareCalls(calls) {
 }
 
 // ---------------------------------------------------------------------------
-phase('Machine')
-const machine = await agent(`${COMMON}
-
-## あなたの立場
-機械チェックの実行係。リポジトリのルート（C:\\dev\\g_boxing）で次の 2 つを実行し、結果をそのまま返す（判断や修正はしない）。
-1. \`node tools/handover/check_handover.mjs --json\` → 出力の JSON の ok・problems・info をそのまま返す（終了コードが 1 でも出力は JSON）
-2. \`node tools/handover/id_latest.mjs\` → 出力の Markdown の表を idTable にそのまま入れる
-
-## 出力
-schema どおりの JSON。`, { label: 'machine-check', phase: 'Machine', schema: MACHINE_SCHEMA })
-log(`機械チェック: ${machine ? (machine.ok ? 'OK' : `問題 ${machine.problems.length} 件`) : '失敗'}`)
+const machine = A.machine || null
+log(`機械チェック: ${machine ? (machine.ok ? 'OK' : `問題 ${(machine.problems || []).length} 件`) : '渡されていない（args.machine）'}`)
 
 // ---------------------------------------------------------------------------
 phase('README')
@@ -308,45 +283,23 @@ const summary = {
   findings: { high: count('high'), medium: count('medium'), low: count('low') },
   readerIssues: kindCount,
   notRestartable: [readmeCheck && !readmeCheck.restartable ? 'README' : null].concat(rows.filter(r => r.check && !r.check.restartable).map(r => r.a.name)).filter(Boolean),
-  failed: [machine ? null : 'machine', readmeRead ? null : 'reader:README'].concat(rows.filter(r => !r.read).map(r => `reader:${r.a.name}`)).concat(rows.filter(r => r.read && !r.check).map(r => `checker:${r.a.name}`)).filter(Boolean),
+  failed: [machine ? null : 'machine（args.machine が渡されていない）', readmeRead ? null : 'reader:README'].concat(rows.filter(r => !r.read).map(r => `reader:${r.a.name}`)).concat(rows.filter(r => r.read && !r.check).map(r => `checker:${r.a.name}`)).filter(Boolean),
 }
 log(`指摘: high ${summary.findings.high} / medium ${summary.findings.medium} / low ${summary.findings.low}。読み手の報告: ${JSON.stringify(kindCount)}。再開できない: ${summary.notRestartable.join('・') || 'なし'}`)
 
-phase('Report')
-const report = await agent(`${COMMON}
+// レポートはサブPM が返り値から REPORT_PATH に書く（記録係のエージェントは置かない。D-054）。
+// 書くこと: 対象（各引継書の版）、手順、集計（指摘の件数・①〜④・再開できないもの・失敗）、機械チェックと ID の最新番号の表、
+// 起動の呼び出し 6 件と約束との差、引継書ごとの表、横断の指摘、付録（各読み手の issues と firstActions）、次の手順（high を直して round 2）
 
-## あなたの立場
-記録係。以下の結果（JSON）を **${REPORT_PATH}** に Markdown で書く（Write ツールで新規作成。このファイルだけは書いてよい）。内容の判断や指摘の追加はしない。
-
-## 書く内容
-1. 見出し「引継書の検証 第 ${ROUND} 回 — ${DATE}」、対象（README と agents/*.md の各ファイルの冒頭の「バージョン」行を読んで書く）、手順（機械チェック → README だけで再開（1 回目）→ 各エージェントが docs/handover/** だけで再開（2 回目）→ 突き合わせ → 横断）
-2. 集計: 指摘の件数（high・medium・low）、読み手の報告の分類（①見つからない ②迷った ③誤解した ④実行できない）の件数、再開できないと判定されたもの、失敗したエージェント
-3. 機械チェックの結果（問題の一覧と、ID の最新番号の表 idTable をそのまま）
-4. 起動の呼び出し: 読み手が書いた 6 件の表（name・subagent_type・model・run_in_background・プロンプトの要約）と、約束との差
-5. 引継書ごとの表: 再開できるか、要約、指摘（id・重大度・種類・箇所・問題・根拠・直し方）
-6. 横断の指摘
-7. 付録: 各読み手の issues（①〜④）と firstActions
-8. 末尾に「次の手順」: high を各引継書の持ち主が直し、同じ台本の round 2 で high が 0 になるまで繰り返す、と事実だけを書く
-
-## 結果（JSON）
-${JSON.stringify({
-  summary,
+return {
   idTable: machine ? machine.idTable : '',
-  machineInfo: machine ? machine.info : [],
   agentCalls: readmeRead ? readmeRead.agentCalls : [],
-  readme: readmeRead ? { situation: readmeRead.situation, restartSteps: readmeRead.restartSteps, firstMessageToSubPm: readmeRead.firstMessageToSubPm, waitingOnUser: readmeRead.waitingOnUser } : null,
-  readmeRestartable: readmeCheck ? readmeCheck.restartable : null,
+  readme: readmeRead ? { situation: readmeRead.situation, restartSteps: readmeRead.restartSteps, firstMessageToSubPm: readmeRead.firstMessageToSubPm, waitingOnUser: readmeRead.waitingOnUser, restartable: readmeCheck ? readmeCheck.restartable : null } : null,
   perAgent: rows.map(r => ({ name: r.a.name, restartable: r.check ? r.check.restartable : null, summary: r.check ? r.check.summary : '', firstActions: r.read ? r.read.firstActions : [] })),
   readerIssues,
   findings,
-}, null, 1)}
-
-最終回答: 書いたファイルのパスと、high の id 一覧を 1〜3 行で。`, { label: 'reporter', phase: 'Report' })
-
-return {
   summary,
   reportPath: REPORT_PATH,
-  reporter: report,
   high: findings.filter(f => f.severity === 'high').map(f => ({ id: f.id, target: f.target, where: f.where, problem: f.problem, fix: f.fix })),
   callDiffs,
 }
