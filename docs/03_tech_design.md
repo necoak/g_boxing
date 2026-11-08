@@ -1986,7 +1986,7 @@ commands
   fights    標準対戦セット(N, v, R)                    --n 2000 --v 50 --R 4,6,8,10,12
   diff      能力差セット(N, Δ)（選択肢なし）             --n 10000 --delta 0,5,10
   styles    スタイル総当たり（B-09。選択肢なし）          --n 1200 --v 40,55,70
-  tactics   作戦（B-10a/b/c）                            --mode vsN|context|rfix --n 3000
+  tactics   作戦（B-10a/b/c。B-10a は選択肢なし〔choices:'off'〕で合否、選択ありは報告だけ。D-061）  --mode vsN|context|rfix --n 3000
   info      情報の価値（B-11）                          --n 5000
   calib     予想勝率の較正（B-12）                      --n 10000
   stamina   スタミナ（B-13/B-14）                       --n 2000
