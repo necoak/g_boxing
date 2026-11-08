@@ -17,6 +17,7 @@ const out = {
   fights: { p10: q(fights, 0.1), med: q(fights, 0.5), p90: q(fights, 0.9), max: Math.max(...fights), mean: mean(fights) },
   timeUsedMin: { med: q(L.map((l) => l.timeUsed / 60), 0.5), p90: q(L.map((l) => l.timeUsed / 60), 0.9), max: Math.max(...L.map((l) => l.timeUsed / 60)) },
   timeNewMin: { med: q(L.map((l) => l.timeNew / 60), 0.5), p90: q(L.map((l) => l.timeNew / 60), 0.9) },
+  ...(P.timeV12 ? { timeX2Min: { med: q(L.map((l) => l.timeX2 / 60), 0.5), p10: q(L.map((l) => l.timeX2 / 60), 0.1), p90: q(L.map((l) => l.timeX2 / 60), 0.9) }, timeX2NewMin: { med: q(L.map((l) => l.timeX2New / 60), 0.5) }, timeNewMiniMin: { med: q(L.map((l) => (l.timeNew + l.timeMini) / 60), 0.5), p90: q(L.map((l) => (l.timeNew + l.timeMini) / 60), 0.9) }, timeUsedMiniMin: { med: q(L.map((l) => (l.timeUsed + l.timeMini) / 60), 0.5), p90: q(L.map((l) => (l.timeUsed + l.timeMini) / 60), 0.9) } } : {}),
   winRateMed: q(L.map((l) => l.wins / l.fights), 0.5),
   FdayMed: q(L.flatMap((l) => l.Fday), 0.5),
   injuriesMean: mean(L.map((l) => l.injuries)),

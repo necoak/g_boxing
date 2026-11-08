@@ -102,7 +102,7 @@ export function simulateCareer(seed, opt) {
   const rng = mulberry32(hash32(seed, 'career'));
   const b = newBoxer(seed, opt);
   b.injuries = 0;
-  const log = { fights: 0, timeUsed: 0, timeNew: 0, Fday: [], wins: 0, eliteWins: 0, retire: null, titleFights: [], belts: {}, worldChallenge: false, firstTitleFight: null, weighFails: 0, choices: 0, cdHist: [] };
+  const log = { fights: 0, timeUsed: 0, timeNew: 0, timeX2: 0, timeX2New: 0, timeMini: 0, Fday: [], wins: 0, eliteWins: 0, retire: null, titleFights: [], belts: {}, worldChallenge: false, firstTitleFight: null, weighFails: 0, choices: 0, cdHist: [] };
   let cls = 0, clsWins = 0, shioCount = 0;
   // Phase2 の状態
   let org = null, rank = null, outWins = 0, champ = null, defenses = 0;
@@ -192,7 +192,19 @@ export function simulateCareer(seed, opt) {
     if (tactic !== 'N') { b.recentT.push(tactic); if (b.recentT.length > 3) b.recentT.shift(); }
     else { b.recentT.push('N'); if (b.recentT.length > 3) b.recentT.shift(); }
     // 時間モデル
-    const fs = res.endTick * tau(res.R) + (res.roundsReached - 1) * 1.0 + 5.3 * res.nChoices + 2.5 * (res.downs[0] + res.downs[1]);
+    let fs;
+    if (P.timeV12) {
+      // v1.2: 選択の停止は1回目5.6・2回目以降5.4秒（×2 では決定の演出が0.15秒短い）、ダウンは両者合わせて1回目2.5・2回目1.6・3回目以降1.25秒（×2 で半分）、判定の発表2.4秒（縮めない）
+      const nd = res.downs[0] + res.downs[1], nc = res.nChoices;
+      const downSec = nd <= 0 ? 0 : 2.5 + (nd >= 2 ? 1.6 : 0) + Math.max(0, nd - 2) * 1.25;
+      const chSec = nc <= 0 ? 0 : 5.6 + (nc - 1) * 5.4;
+      const dec = res.method === 'DEC' || res.winner === 'D' ? 2.4 : 0;
+      const play = res.endTick * tau(res.R) + (res.roundsReached - 1) * 1.0;
+      fs = play + chSec + downSec + dec;
+      const fs2 = play / 2 + (chSec - 0.15 * nc) + downSec / 2 + dec;
+      log.timeX2 += fs2 + 35; log.timeX2New += fs2 + (log.fights + 1 <= 5 ? 75 : 45);
+      log.timeMini += 20; // 任意のミニゲーム（1キャンプ1回・20秒以内）を毎回遊ぶ人の上乗せ
+    } else fs = res.endTick * tau(res.R) + (res.roundsReached - 1) * 1.0 + 5.3 * res.nChoices + 2.5 * (res.downs[0] + res.downs[1]);
     log.timeUsed += fs + 35; log.timeNew += fs + (log.fights <= 5 ? 75 : 45);
     log.choices += res.nChoices;
     // ---- ⑦ 結果 ----
@@ -249,7 +261,7 @@ export function simulateCareer(seed, opt) {
       if (retire) { log.retire = 'shio'; break; }
     }
   }
-  log.timeUsed += 180; log.timeNew += 180;
+  log.timeUsed += 180; log.timeNew += 180; log.timeX2 += 180; log.timeX2New += 180;
   log.age = b.age; log.cd = b.cd; log.record = b.record; log.injuries = b.injuries; log.ovr = ovr(b.stats); log.style = b.style; log.growth = b.growth; log.money = b.money;
   log.reachedElite = cls === 4; log.clsFinal = cls;
   return log;

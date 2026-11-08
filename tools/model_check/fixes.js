@@ -63,3 +63,15 @@ defineParams('ld14', LD14);
 // ld15: ld14 ＋ 勝負どころの支配を解消（ガード 被命中×0.8・攻撃×0.4、スパート攻撃×1.5、温存の最終R×1.7）＋ クリンチの v×0.8（GDD v1.2 の最終の初期値）
 export const LD15 = { ...LD14, v11: { ...LD14.v11, p2ClinchV: 0.8, guardHit: 0.8, guardAtk: 0.4, spurtAtk: 1.5, saveFinal: 1.7 } };
 defineParams('ld15', LD15);
+// ld16: ld15 ＋ キャリア側（CD 基礎 2.5、Phase2 の相手 OVR −4/−5/−6）＋ v1.2 の時間モデル（BAL-09）
+export const LD16 = { ...LD15, cdBase: 2.5, p2shift: [4, 5, 6], timeV12: true };
+defineParams('ld16', LD16);
+// ld17: G0 後のピンチの見直し（D-058）。ld15 ＋ クリンチはそのRだけ（被命中×0.5・v×0.7）、打ち返せは次のRの終わりまで（POWER×2.8・相手の v×2.1・自分の v×1.3）、
+//       足を使えの代償（ST消費×1.8、EVA+8）、採点の 10-10 の幅 ±6・ジャッジのぶれ σ3（B-07）、ピンチの自動選択は採点で勝っていればクリンチ・それ以外は打ち返せ
+export const LD17 = { ...LD15, judge109: 6, judgeSd: 3, v11: { ...LD15.v11, p2ClinchThisRound: true, p2ClinchHit: 0.5, p2ClinchV: 0.7, p2HbOppV: 2.1, p2HbPow: 2.8, p2HbSelfV: 1.3, p2FootSt: 1.8, p2FootEva: 8, autoV2: true } };
+defineParams('ld17', LD17);
+// ld18: ld17 ＋ 勝負どころのガードの被命中 ×0.8→×0.85（採点の係数を変えた後の B-27 を 60% 以下に）
+export const LD18 = { ...LD17, v11: { ...LD17.v11, guardHit: 0.85 } };
+defineParams('ld18', LD18);
+// ld18n: B-10a〜c・B-11 を選択なしで測るための組（D-058 の 4、測り方の定義）
+defineParams('ld18n', { ...LD18, noChoiceTactic: true });

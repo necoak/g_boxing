@@ -181,7 +181,9 @@ function buildOptionsV11(kind, self, ctx, P) {
     const r2 = Math.min(R, rd + 1);
     const N2 = (key, op, val, x) => ({ t: 'self', key, op, val, rFrom: rd, rTo: r2, ...(x || {}) });
     const NO = (key, op, val, x) => ({ t: 'opp', key, op, val, rFrom: rd, rTo: r2, ...(x || {}) });
-    opts.push({ id: 'clinch', tag: '守り', sw: 'S', p0: 0.60, stat: 'TEC', ok: [N2('hitTaken', 'mul', C.p2ClinchHit ?? 0.6), NO('wAtk', 'mul', 0.7), N2('wAtk', 'mul', C.p2ClinchAtk ?? 0.6, { cost: true }), N2('v', 'mul', C.p2ClinchV ?? 0.75), N2('scoreAdj', 'add', C.p2ClinchScore ?? -2, { cost: true })], ngHalf: true, ngWarn: 1 });
+    const C1 = (key, op, val, x) => ({ t: 'self', key, op, val, rFrom: rd, rTo: C.p2ClinchThisRound ? rd : r2, ...(x || {}) });
+    const C1O = (key, op, val, x) => ({ t: 'opp', key, op, val, rFrom: rd, rTo: C.p2ClinchThisRound ? rd : r2, ...(x || {}) });
+    opts.push({ id: 'clinch', tag: '守り', sw: 'S', p0: 0.60, stat: 'TEC', ok: [C1('hitTaken', 'mul', C.p2ClinchHit ?? 0.6), C1O('wAtk', 'mul', C.p2ClinchOppAtk ?? 0.7), C1('wAtk', 'mul', C.p2ClinchAtk ?? 0.6, { cost: true }), C1('v', 'mul', C.p2ClinchV ?? 0.75), C1('scoreAdj', 'add', C.p2ClinchScore ?? -2, { cost: true })], ngHalf: true, ngWarn: 1 });
     if (s >= 0.3) opts.push({ id: 'footwork', tag: '守り', sw: 'M', p0: 0.50, stat: 'SPD', ok: [N2('eva', 'add', C.p2FootEva ?? 10), N2('wAtk', 'mul', 0.75), N2('stCost', 'mul', C.p2FootSt ?? 1.3, { cost: true })], ng: [T('eva', 'add', -8, 4)] });
     else opts.push({ id: 'breathe', tag: '安全', sw: 'S', p0: 0.80, stat: 'STA', ok: [{ t: 'self', key: 'stNow', val: 0.25 }, N2('stRegen', 'mul', 1.3), T('lockGuard', 'add', 1, 4, { cost: true })], ng: [{ t: 'self', key: 'stNow', val: 0.10 }, T('lockGuard', 'add', 1, 4)] });
     opts.push({ id: 'hitback', tag: '攻め', sw: 'L', p0: null, stat: null, ok: [N2('wPOWER', 'mul', C.p2HbPow ?? 2), N2('clean', 'mul', C.p2HbClean ?? 1.5), NO('v', 'mul', C.p2HbOppV ?? 1.4), N2('scoreAdj', 'add', C.p2HbScore ?? 1), N2('eva', 'add', -8, { cost: true }), N2('v', 'mul', C.p2HbSelfV ?? 1.25, { cost: true })] });
@@ -210,6 +212,12 @@ function pickAutoV11(self, opts, ctx) {
   const pick = (...ids) => { for (const id of ids) { const o = opts.find((x) => x.id === id); if (o) return o; } return opts[0]; };
   const s = self.ST / self.STmax, h = self.HP / self.HPmax, oh = ctx.opp.HP / ctx.opp.HPmax;
   const sc = cardState(ctx.cards), finalR = ctx.rd === ctx.R, tac = self.tactic;
+  if (ctx.kind === 'pinch' && ctx.autoV2) {
+    // v1.2（G0 後）: 採点で勝っていればクリンチで逃げ切り、互角か負けていれば打ち返す
+    if (s < 0.3) return pick('breathe');
+    if (sc > 0) return pick('clinch');
+    return pick('hitback');
+  }
   if (ctx.kind === 'pinch') {
     if (s < 0.3) return pick('breathe');
     if (h < 0.35) return pick('clinch');
@@ -320,7 +328,7 @@ export function simulateFight(cfg, P = SPEC_PARAMS) {
   function present(kind, rd) {
     const opts = buildOptions(kind, A, { rd, R }, P);
     const fid = (cfg.forceFirst && nChoices === 0) ? cfg.forceFirst : (cfg.force && cfg.force[kind]);
-    const o = (fid && opts.find((x) => x.id === fid)) || (cfg.policyRandom ? opts[Math.floor(cfg.policyRandom() * opts.length)] : (P.choiceSet === 'v11' ? pickAutoV11(A, opts, { rd, R, cards, opp: B, kind }) : pickOmakase(A, opts, P)));
+    const o = (fid && opts.find((x) => x.id === fid)) || (cfg.policyRandom ? opts[Math.floor(cfg.policyRandom() * opts.length)] : (P.choiceSet === 'v11' ? pickAutoV11(A, opts, { rd, R, cards, opp: B, kind, autoV2: !!(P.v11 && P.v11.autoV2) }) : pickOmakase(A, opts, P)));
     const res = executeChoice(o, A, B, rng, P);
     nChoices++; lastChoiceTick = tick;
     if (P.choiceSet === 'v11') choices.push({ tick, kind, ...res, G, presented: opts.map((x) => x.id) });

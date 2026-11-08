@@ -22,7 +22,7 @@ const cfgOf = (i, extra) => {
 const pct = (x) => (100 * x).toFixed(1);
 const sc = (r) => (r.winner === 'A' ? 1 : r.winner === 'D' ? 0.5 : 0);
 const kinds = ['pinch', 'chance', 'clutch'];
-const agg = {}; for (const k of kinds) agg[k] = { n: 0, auto: 0, none: 0, picks: {}, opt: {} };
+const agg = {}; for (const k of kinds) agg[k] = { n: 0, auto: 0, none: 0, picks: {}, opt: {}, grp: {} };
 let nCh = 0, n0 = 0;
 const koL = (r) => (r.winner === 'B' && (r.method === 'KO' || r.method === 'TKO') ? 1 : 0), koW = (r) => (r.winner === 'A' && (r.method === 'KO' || r.method === 'TKO') ? 1 : 0);
 const scenes = { pinch: [], chance: [], clutch: [] };
@@ -32,9 +32,11 @@ for (let i = 0; i < N; i++) {
   if (!base.choices.length) continue;
   const c0 = base.choices[0]; const a = agg[c0.kind];
   a.n++; a.auto += sc(base); a.picks[c0.id] = (a.picks[c0.id] || 0) + 1;
+  const gk = [...c0.presented].sort().join('+'); const g = (a.grp[gk] ||= { n: 0, opt: {} }); g.n++;
   for (const id of c0.presented) {
     const r = id === c0.id ? base : simulateFight(cfgOf(i, { forceFirst: id }), P);
     const o = (a.opt[id] ||= { n: 0, w: 0, kl: 0, kw: 0 }); o.n++; o.w += sc(r); o.kl += koL(r); o.kw += koW(r);
+    const go = (g.opt[id] ||= { w: 0, kl: 0, kw: 0 }); go.w += sc(r); go.kl += koL(r); go.kw += koW(r);
   }
   if (scenes[c0.kind].length < S27) scenes[c0.kind].push({ i, presented: c0.presented });
 }
@@ -47,10 +49,16 @@ for (const k of kinds) {
   const ko = Object.entries(a.opt).filter(([, o]) => o.n >= 30).map(([id, o]) => [id, o.kl / o.n, o.kw / o.n]);
   const kl = ko.map((x) => x[1]), kw = ko.map((x) => x[2]);
   console.log(`   代わりの物差し ${k}: KO負け率 ` + ko.map(([id, l]) => `${id} ${pct(l)}`).join(' ') + ` 差${pct(Math.max(...kl) - Math.min(...kl))}pt | KO勝ち率 ` + ko.map(([id, , w]) => `${id} ${pct(w)}`).join(' ') + ` 差${pct(Math.max(...kw) - Math.min(...kw))}pt`);
+  // BAL-11: 組ごとに最良−最悪（勝率・KO負け率・KO勝ち率）を出し、場面数で重み付けて平均
+  let wW = 0, wL = 0, wK = 0, tot = 0; const parts = [];
+  for (const [gk, g] of Object.entries(a.grp)) { if (g.n < 30) continue; const vals = Object.values(g.opt); const mw = vals.map((o) => o.w / g.n), ml = vals.map((o) => o.kl / g.n), mk = vals.map((o) => o.kw / g.n);
+    const dW = Math.max(...mw) - Math.min(...mw), dL = Math.max(...ml) - Math.min(...ml), dK = Math.max(...mk) - Math.min(...mk); wW += dW * g.n; wL += dL * g.n; wK += dK * g.n; tot += g.n; parts.push(`${gk}(${g.n}) ${pct(dW)}`); }
+  console.log(`   B-25（組ごと・BAL-11）${k}: 勝率 ${pct(wW / tot)}pt ｜ KO負け率 ${pct(wL / tot)}pt ｜ KO勝ち率 ${pct(wK / tot)}pt ｜ ` + parts.join(' / '));
   console.log(`B-26 ${k}: ` + Object.entries(a.picks).map(([id, c]) => `${id} ${pct(c / a.n)}%`).join(' '));
 }
 if (S27 > 0) {
-  for (const k of kinds) {
+  const k27 = process.env.KINDS ? process.env.KINDS.split(',') : kinds;
+  for (const k of k27) {
     const bestCount = {}; let m = 0;
     for (const sc0 of scenes[k]) {
       const means = sc0.presented.map((id) => { let w = 0; for (let j = 0; j < K27; j++) w += sc(simulateFight(cfgOf(sc0.i, { forceFirst: id, reseedAfterFirst: (sc0.i * 1009 + j * 7919 + 12345) >>> 0 }), P)); return [id, w / K27]; });

@@ -90,7 +90,7 @@ if (want('style')) {
 if (want('tactic')) {
   const rnd = mulberry32(777);
   const rStyle = () => STYLES[Math.floor(rnd() * 5)];
-  const fight = (seed, sa, ta, sb, tb, R = 10) => simulateFight({ R, seed, A: { stats: flat(55), style: sa, tactic: ta }, B: { stats: flat(55), style: sb, tactic: tb }, choiceA: true }, P);
+  const fight = (seed, sa, ta, sb, tb, R = 10) => simulateFight({ R, seed, A: { stats: flat(55), style: sa, tactic: ta }, B: { stats: flat(55), style: sb, tactic: tb }, choiceA: !P.noChoiceTactic }, P);
   const wr = (rs) => rs.reduce((x, r) => x + (r.winner === 'A' ? 1 : r.winner === 'D' ? 0.5 : 0), 0) / rs.length;
   out.b10a = {};
   for (const t of [...TACTICS, 'N']) {
@@ -129,8 +129,8 @@ if (want('tactic')) {
     const cs = TACTICS.filter((x) => TACTIC_BEATS[x].includes(npc.tend[0]));
     const t1 = cs[Math.floor(rnd() * 2)];
     const B = { stats: flat(55), style: npc.style, tactic: tb };
-    b11.lv0.push(simulateFight({ R: 10, seed: 500000 + 7919 * i, A: { stats: flat(55), style: sa, tactic: t0_ }, B, choiceA: true }, P));
-    b11.lv1.push(simulateFight({ R: 10, seed: 500000 + 7919 * i, A: { stats: flat(55), style: sa, tactic: t1 }, B, choiceA: true }, P));
+    b11.lv0.push(simulateFight({ R: 10, seed: 500000 + 7919 * i, A: { stats: flat(55), style: sa, tactic: t0_ }, B, choiceA: !P.noChoiceTactic }, P));
+    b11.lv1.push(simulateFight({ R: 10, seed: 500000 + 7919 * i, A: { stats: flat(55), style: sa, tactic: t1 }, B, choiceA: !P.noChoiceTactic }, P));
   }
   out.b11 = { lv0: wr(b11.lv0), lv1: wr(b11.lv1) };
   log('b11');
