@@ -110,7 +110,7 @@
 | 道具 | 中身 |
 |---|---|
 | `tools/check.mjs`（`npm run lint` の一部） | dist の生・gzip の大きさ、外部 URL、CSP。数値は `dist/build-report.json` |
-| `__game.debug.perf()` | `{bootMs, readyMarkMs, fps, longTasks, canvasBytes, saveWriteMs:{last, max}, forecastMs, reviewMs}` |
+| `__game.debug.perf()` | `{bootMs, readyMarkMs, fps, longTasks, canvasBytes, saveWriteMs:{last, max}, forecastMs, reviewMs, portraitGenMs}` |
 | Playwright＋CDP（Chromium） | `Emulation.setCPUThrottlingRate`、`Performance.getMetrics`、`HeapProfiler.collectGarbage`。WebKit では使えないので、性能の合否は Chromium で決め、WebKit では例外が無いことだけを見る |
 | 自己診断 `?selftest=1`（T1 で作る） | 実機で保存・画像・音の解除・決定性のハッシュ・fps・予報の時間・起動時間・`storage.persist()` の結果を調べて 1 画面に出す（スクリーンショットで報告。QR-008） |
 
@@ -418,6 +418,7 @@ manifest-src data:; base-uri 'none'; form-action 'none'
 | `debug.fps()`・`debug.perf()`・`debug.bench()` | §1 の計測値 | E2E-11、QE-13 |
 | `debug.audio.state()`・`debug.audio.voices()` | 音の状態・鳴っている声部の数 | QE-08、UI-S2 |
 | `debug.fxLog()` | 演出のログ（閃光・揺れ・インパクト・音の予約時刻）の最新 500 件 | UI-M1〜M5 |
+| `debug.drawLog({on})` | Canvas の描画の記録（`on:true` の間、`setLineDash`・`fillStyle` のパターン・`font`・`fillText` などの呼び出しを最新 2,000 件まで記録して返す。`?debug=1` のときだけ ctx を包む） | UI-A1・UI-X1（E2E-16・28） |
 | `debug.storage.mode()`・`usage()`・`estimate()`・`clearAll()` | 保存方式・使用量 | QE-06、E2E-07 |
 | `debug.imageHash(id)` | 画像のバイト列の hash | P1-D1・D2 |
 | `debug.hashMatch()`・`debug.hashFights({seeds, R})` | 現在の試合のハッシュ／ブラウザの中で N 試合を計算したハッシュ（T-07） | QE-04 |
