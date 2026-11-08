@@ -7,20 +7,20 @@
 ## 一覧
 | ID | 件名 | 状態 | 日付 | 03 v1.0 との関係 |
 |---|---|---|---|---|
-| [ADR-0001](ADR-0001-single-html-build.md) | 単一 HTML の配布（esbuild で IIFE にバンドルしてインライン化） | 承認 | 2026-11-07 | 同じ方針。サイズ予算・ビルド時刻の扱いは 03 改訂待ち |
-| [ADR-0002](ADR-0002-plain-js-jsdoc-tsc.md) | 素の JavaScript（ESM）＋JSDoc＋tsc による型検査（3 設定） | 承認 | 2026-11-07 | `jsconfig.json` 1 本の案を置き換え（03 改訂待ち） |
+| [ADR-0001](ADR-0001-single-html-build.md) | 単一 HTML の配布（esbuild で IIFE にバンドルしてインライン化） | 承認 | 2026-11-07 | 同じ方針。サイズ予算・ビルド時刻の扱いは 03 v1.2 に反映済み |
+| [ADR-0002](ADR-0002-plain-js-jsdoc-tsc.md) | 素の JavaScript（ESM）＋JSDoc＋tsc による型検査（3 設定） | 承認 | 2026-11-07 | `jsconfig.json` 1 本の案を置き換え（03 v1.2 に反映済み） |
 | [ADR-0003](ADR-0003-pure-deterministic-core.md) | コアを DOM 非依存の純粋な層にし、シード付き乱数で決定的にする | 承認 | 2026-11-07 | 同じ方針。`hash32` の用途を種の派生に限定 |
-| [ADR-0004](ADR-0004-storage-localstorage-indexeddb.md) | 保存方式: localStorage＋IndexedDB＋縮退＋書き出し・読み込み | 承認 | 2026-11-07 | チェックサム関数・控えの条件・`persist()` の時点を変更（03 改訂待ち） |
-| [ADR-0005](ADR-0005-test-infrastructure.md) | テスト基盤: node:test（組み込みカバレッジ）＋Playwright（Chromium・WebKit） | 承認 | 2026-11-07 | カバレッジの計測と充足基準を追加（03 改訂待ち） |
-| [ADR-0006](ADR-0006-zero-network-csp.md) | 外部通信ゼロと CSP（スクリプトはハッシュで許可） | 承認 | 2026-11-07 | CSP を置き換え（03 改訂待ち） |
-| [ADR-0007](ADR-0007-browser-support-floor.md) | 対応ブラウザの下限（iOS 16.4・Chrome 120 など）とビルドのターゲット | 承認（00 への記載は PM 判断） | 2026-11-07 | `safari15`・`chrome100` を置き換え（03 改訂待ち） |
-| [ADR-0008](ADR-0008-dependency-policy.md) | 依存関係の方針と許可リスト（`@types/node` の追加） | 承認 | 2026-11-07 | devDependencies に `@types/node` を追加（03 改訂待ち） |
-| [ADR-0009](ADR-0009-input-validation.md) | 読み込むデータ（セーブ・書き出しファイル・画像・名前）の検証と無害化 | 承認 | 2026-11-07 | 検証の規則を追加（03 改訂待ち） |
-| [ADR-0010](ADR-0010-game-hook-contract.md) | テスト用フック `window.__game` の契約（v1） | 承認 | 2026-11-07 | 03 §11.5・04 §12 を 1 本化（03 改訂待ち、04 は PM 経由で依頼） |
-| [ADR-0011](ADR-0011-npm-scripts-gates.md) | npm scripts の構成（lint／check／verify／soak） | 承認（lead-qa と合意済み） | 2026-11-07 | `check` の定義を置き換え（03 改訂待ち） |
-| [ADR-0012](ADR-0012-qa-test-adoption.md) | QA の追加テストとテスト可能性の要求の採用（I-029） | 承認 | 2026-11-07 | 03 v1.1 の §11・§12.2 に取り込む（03 改訂待ち） |
-| [ADR-0013](ADR-0013-acceptance-criteria-tech.md) | 技術の要明確化 3 件の受け入れ基準（REQ-031・045・056。I-028） | 承認（REQ-031 は D-043 で iOS 16.4 に確定） | 2026-11-07 | §10.2・§10.3・§7.6 に反映（03 改訂待ち） |
-| [ADR-0014](ADR-0014-user-answers-p0-8a.md) | ユーザー回答 P0-8a（D-043）の反映: オート・Android の検証・性別・プレイ時間の記録 | 承認（オートのルールは GDD v1.2） | 2026-11-07 | §2.3・§2.6・§3.3・§4.3・§11 を P0-10 の改訂で直す（03 改訂待ち） |
+| [ADR-0004](ADR-0004-storage-localstorage-indexeddb.md) | 保存方式: localStorage＋IndexedDB＋縮退＋書き出し・読み込み | 承認 | 2026-11-07 | チェックサム関数・控えの条件・`persist()` の時点を変更（03 v1.2 に反映済み） |
+| [ADR-0005](ADR-0005-test-infrastructure.md) | テスト基盤: node:test（組み込みカバレッジ）＋Playwright（Chromium・WebKit） | 承認 | 2026-11-07 | カバレッジの計測と充足基準を追加（03 v1.2 に反映済み） |
+| [ADR-0006](ADR-0006-zero-network-csp.md) | 外部通信ゼロと CSP（スクリプトはハッシュで許可） | 承認 | 2026-11-07 | CSP を置き換え（03 v1.2 に反映済み） |
+| [ADR-0007](ADR-0007-browser-support-floor.md) | 対応ブラウザの下限（iOS 16.4・Chrome 120 など）とビルドのターゲット | 承認（00 への記載は PM 判断） | 2026-11-07 | `safari15`・`chrome100` を置き換え（03 v1.2 に反映済み） |
+| [ADR-0008](ADR-0008-dependency-policy.md) | 依存関係の方針と許可リスト（`@types/node` の追加） | 承認 | 2026-11-07 | devDependencies に `@types/node` を追加（03 v1.2 に反映済み） |
+| [ADR-0009](ADR-0009-input-validation.md) | 読み込むデータ（セーブ・書き出しファイル・画像・名前）の検証と無害化 | 承認 | 2026-11-07 | 検証の規則を追加（03 v1.2 に反映済み） |
+| [ADR-0010](ADR-0010-game-hook-contract.md) | テスト用フック `window.__game` の契約（v1） | 承認 | 2026-11-07 | 03 §11.5・04 §12 を 1 本化（03 v1.2 に反映済み、04 は PM 経由で依頼） |
+| [ADR-0011](ADR-0011-npm-scripts-gates.md) | npm scripts の構成（lint／check／verify／soak） | 承認（lead-qa と合意済み） | 2026-11-07 | `check` の定義を置き換え（03 v1.2 に反映済み） |
+| [ADR-0012](ADR-0012-qa-test-adoption.md) | QA の追加テストとテスト可能性の要求の採用（I-029） | 承認 | 2026-11-07 | 03 v1.1 の §11・§12.2 に取り込む（03 v1.2 に反映済み） |
+| [ADR-0013](ADR-0013-acceptance-criteria-tech.md) | 技術の要明確化 3 件の受け入れ基準（REQ-031・045・056。I-028） | 承認（REQ-031 は D-043 で iOS 16.4 に確定） | 2026-11-07 | §10.2・§10.3・§7.6 に反映（03 v1.2 に反映済み） |
+| [ADR-0014](ADR-0014-user-answers-p0-8a.md) | ユーザー回答 P0-8a（D-043）の反映: オート・Android の検証・性別・プレイ時間の記録 | 承認（オートのルールは GDD v1.2） | 2026-11-07 | §2.3・§2.6・§3.3・§4.3・§11 を P0-10 の改訂で直す（03 v1.2 に反映済み） |
 
 ## 書き方
 - ファイル名: `ADR-<4 桁の番号>-<英小文字とハイフンの短い名前>.md`。番号は欠番にしても再利用しない。

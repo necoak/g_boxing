@@ -1,10 +1,14 @@
 # 03 技術設計書『リングライン』
 
-- バージョン: v1.1 / 最終更新: 2026-11-07
-- 作成: テックリード（v1.1 は企画ワークフローの改訂担当が、設計レビューの指摘のうち 03 にかかわる分と GDD v1.1 との整合を反映した。テックリード自身のレビュー TR-01〜30〔`docs/tech/reviews/03_tech_design_review_2026-11-07.md`〕の反映は、テックリードが続けて行う）
-- 入力: `docs/00_requirements.md`（最優先）、`docs/02_game_design.md` v1.0（GDD）、`CLAUDE.md` 技術ベースライン、D-001〜D-013
-- 位置づけ: 実装者（開発者・QA・バランス担当）が守る**モジュール境界・インターフェース・データ形式・テスト方針**の正。数値はすべて GDD が正で、本書は「どこに置き、どう計算し、どう検証するか」を決める。GDD と食い違う箇所・GDD の欠落は §15 に列挙し、PM の判断を待つ（本書の該当箇所には暫定の扱いを書く）。
-- 並行文書: `04_ui_visual_design.md`（UI担当）とは §6.7 の「契約」で分担する。見た目（配色・線の太さ・パーツの絵柄・アニメの振付）は 04、モジュールと API と計測可能な制約は 03。
+- バージョン: **v1.2** / 最終更新: 2026-11-08
+- 作成: テックリード（`tech-lead`）。v1.1 は企画ワークフローの改訂が利用上限で途中終了し、版の表記だけが変わった（D-053）。**v1.2 はテックリードが P0-10 で改訂した版**で、G0 はこの版を攻撃する。
+- 入力: `docs/00_requirements.md`（最優先。「前提確認 P0-8a」を含む）、`docs/02_game_design.md`（GDD）と企画オーナーの回答案 `docs/pm/lead_designer_drafts.md`（GDD v1.2 の下書き）、`docs/04_ui_visual_design.md`、`docs/07_phase_plan.md` v1.0、`docs/tech/guidelines.md`（技術指針）、ADR-0001〜0014、`docs/06_test_strategy.md`、decision_log（D-001〜D-054、T-001〜T-006）、批評（`docs/pm/archive/wf_556a2aa7-131/critic_*.md`）
+- 位置づけ: 実装者（開発者・QA・バランス担当）が守る**モジュール境界・インターフェース・データ形式・テストの道具立て**の正。
+  - ゲームの数値・式・体験は GDD が正（v1.2 で入る企画オーナーの回答を含む）。本書は「どこに置き、どう計算し、どう検証するか」を決める。
+  - **非機能の予算・互換の下限・セキュリティの規則・ユニットテストの充足基準・コードレビューの基準・npm scripts の中身は `docs/tech/guidelines.md` が正**で、本書は参照するだけにする（数値を二重に書かない）。判断の理由は ADR。
+  - テストの合否の基準（何をどこまで確かめれば合格か）は 06 が正。本書はテストの道具・ファイル・フックを決める。
+  - GDD の欠落と食い違いは §15 に列挙する（v1.2 では、企画オーナーの回答案で決まったものを「決定」として本文に入れた）。
+- 並行文書: `04_ui_visual_design.md` とは §6.6 の「契約」で分担する。見た目（配色・線の太さ・パーツの絵柄・アニメの振付）は 04、モジュールと API と計測可能な制約は 03。03 と 04 が食い違うときの裁定は、体験・UI の意図は企画オーナー、技術はテックリード（D-026）。
 
 ---
 
@@ -15,13 +19,43 @@
 | 1 | **層は 5 つ**: `core`（ルール・決定的・Node 実行可）／`match`・`portrait` の純粋部分（表示用ロジック・DOM 非依存）／`app`（ストア・シーン・ループ）／`platform`（ブラウザ API の薄い包み）／`ui`・`audio`（DOM・Canvas・WebAudio）。依存は上から下への一方向だけ | テスト容易性とバランス検証（§1） |
 | 2 | **試合は「1tick 逐次の状態機械」＋「選択点までの先行計算バッファ」**。コアは選択肢の提示で必ず止まり、UI は計算済みのイベント列を時刻で再生する | 選択肢＝試合途中の入力、予報・答え合わせ・スキップ・中断再開をすべて同じエンジンで満たせる唯一の形（§4） |
 | 3 | **結果の確定はリデューサがコアで再計算する**（UI が持つ結果を信じない）。入力は「入場時の MatchInput＋選択ログ」だけ | 再開・不正操作・UI バグで結果がずれない（§3.5, §4.6） |
-| 4 | **決定性**: mulberry32＋hash32（FNV-1a×2＋fmix32、§3.1 で厳密定義）。コア内では `Math.exp/log/pow/sin` 等の超越関数を禁止し、`core/math.js` の決定的実装だけを使う | V8（Chrome/Android）と JavaScriptCore（iOS）でビット一致させるため（§3.2） |
-| 5 | **保存**: セーブ・殿堂・設定は localStorage（チェックサム＋1世代前の控え）、画像は IndexedDB に **ArrayBuffer** で保存。起動時にプローブし、使えなければ localStorage→メモリの順に縮退 | D-013。Safari の Blob 保存の不具合を避け、file:// でも動かす（§7.7, §9） |
-| 6 | **ユーザー画像**: `<img>` でデコード（EXIF 回転をブラウザに任せる）→長辺 2048 の作業 Canvas→トリミング→256×256→**JPEG のみ**（品質 0.85→0.75→0.65 で 48KB 以下になるまで）。WebP は使わない | iOS の巨大画像のメモリ・WebP エンコード非対応を回避（§7.6） |
-| 7 | **単一 HTML**: esbuild で IIFE バンドル→Node スクリプトで CSS・JS・アイコン・マニフェストをインライン化。**CSP メタで外部通信を物理的に禁止**（`connect-src 'none'` 等） | 「外部送信なし」をテストだけでなく仕組みで保証（§10） |
-| 8 | **時計を注入可能にする**（`TimeSource`）。E2E と P1-T1 は実時間を待たずに早送りで検証する | 1試合 60〜90 秒を待つ E2E は遅く不安定（§5.3, §11） |
-| 9 | **描画**: 試合画面の Canvas は「領域ごとに1枚」＋オフスクリーンのレイヤ合成。グラフは確定済み部分をビットマップに焼いて差分だけ描く。DPR 上限 2（軽量モード 1） | 低スペック Android で平均 45fps 以上（§6） |
+| 4 | **決定性**: mulberry32＋hash32（FNV-1a×2＋fmix32、§3.1 で厳密定義）。コア内では `Math.exp/log/pow/sin` 等の超越関数を禁止し、`core/math.js` の決定的実装だけを使う。`hash32` は乱数の種の派生専用で、任意の文字列のチェックサムは `checksum32` | V8（Chrome/Android）と JavaScriptCore（iOS）でビット一致させるため（§3.2、ADR-0003） |
+| 5 | **保存**: セーブ・殿堂・設定は localStorage（`checksum32`＋1世代前の控え）、画像は IndexedDB に **ArrayBuffer** で保存。起動時にプローブし、使えなければ localStorage→メモリの順に縮退。**読み込むデータは許可リスト方式で検証し、検証済みの値で組み立て直す** | D-013、ADR-0004・0009。Safari の Blob 保存の不具合を避け、file:// でも動かす（§7.7, §9） |
+| 6 | **ユーザー画像**: 先頭のバイトで形式を判定し、ヘッダーから寸法を読んで上限を確かめてから `<img>` でデコード（EXIF 回転をブラウザに任せる）→長辺 2048 の作業 Canvas→トリミング→256×256→**JPEG のみ**（品質 0.85→0.75→0.65 で 48KB 以下になるまで）。元のバイト列は保存しない | iOS の巨大画像のメモリ・WebP エンコード非対応・位置情報の漏れを避ける（§7.6、ADR-0009） |
+| 7 | **単一 HTML**: esbuild で IIFE バンドル→Node スクリプトで CSS・JS・アイコン・マニフェストをインライン化。**CSP メタで外部通信を物理的に禁止し、スクリプトはビルドで計算した SHA-256 だけを許す** | 「外部送信なし」をテストだけでなく仕組みで保証（§10、ADR-0001・0006） |
+| 8 | **時計を注入可能にする**（`TimeSource`）。E2E と P1-T1 は実時間を待たずに早送りで検証する | 1試合 60〜120 秒を待つ E2E は遅く不安定（§5.3, §11） |
+| 9 | **描画**: 試合画面の Canvas は「領域ごとに1枚」＋オフスクリーンのレイヤ合成。グラフは確定済み部分をビットマップに焼いて差分だけ描く。DPR 上限 2（軽量モード 1） | 中位スマホ相当で平均 45fps 以上（§6、guidelines §1.3） |
 | 10 | **書き出し**: 2 段階タップ（準備→保存）。iOS は Web Share（ファイル）、Android/PC は `<a download>`。画像は保存済みの JPEG バイト列をそのまま base64 にする（再エンコードしない） | iOS のスタンドアロン表示での download 不具合、ユーザー操作の有効期限、P1-D1 の画素一致（§9.6） |
+| 11 | **オート**: 設定 `choiceMode` を入場時に `MatchInput` へ写し、選択点ではセコンド方針の自動選択（`autoChoice`）を手動と同じ `applyChoice` の経路で適用する | 00 P0-8a・D-043。決定性と再開の仕組みを変えない（§3.3、ADR-0014） |
+| 12 | **対応の下限**: iOS Safari 16.4・Android Chrome 120・PC Chrome/Edge 120・Firefox 128・macOS Safari 16.4。esbuild の target・tsc の `lib: ES2022`・禁止 API の検査で守る | ADR-0007・0013、guidelines §2 |
+
+### 0.1 v1.2 の改訂の要点
+| 区分 | 改訂 | 出典 |
+|---|---|---|
+| 技術指針・ADR の反映 | CSP（§5.6）、ビルドの target・サイズ予算（§10.2）、型検査 3 設定（§10.1）、`checksum32` と控えの条件（§9.2）、読み込むデータと画像の検証（§7.6・§9.3・§9.6）、保存の上限（§7.8）、`window.__game` 契約（§11.5）、npm scripts（§10.1）、依存方向（§1.1）、エラー処理・起動のセーフモード（§5.1） | TR-01〜TR-25、ADR-0001〜0013 |
+| ユーザー回答（P0-8a） | オート（§2.3・§3.3・§4.3）、Android は実機なしでエミュレーション判定（§11.4・§11.6）、性別の項目を作らない、プレイ時間の記録（§2.4）、時間モデルの引数（§11.3） | D-043・D-046、ADR-0014、TR-26〜28 |
+| 演出の時間（D-044） | `countSec(k, n)`・`DECISION_SEC`・`choiceSlowSec(m)`、区間ごとの速度の決まり、ヒットフレーム（§4.5） | TR-29、企画オーナーの回答（T-005・T-006） |
+| 企画オーナーの回答案 | ラウンド間の回復（§3.3）、ボディの判定、答え合わせの共通乱数と誤差の範囲（§3.4）、予報の待ち（§4.3）、試合画面の段 tier（§5.6）、実況 20 字（§6.5）、書き出しの促しの受け口（§7.8） | TL-1〜TL-8 |
+| iOS の保存 | 7 日削除の対策とホーム画面のアプリへの移し方（§7.8） | I-014・I-035、TR-11・TR-31 |
+| 批評（企画ワークフロー） | ID の一意性（§2）、Effect・Modifier の形（§2.3）、肖像の表示区分（§7.3）、Settings の項目とデータ削除の API（§2.6・§9.7）、リングの色の不変条件（§2.2）、書き出しファイルの format（§2.6）、レイアウトの判定順（§5.6）、段階解放は表示だけ（§3.5） | `critic_consistency` [0][1][4][8][9][18][19][23] ほか |
+| フェーズ計画 | タスク T1〜T8 を P1-A・P1-B・P1-C に割り当て、凍結点の時期を合わせる（§12） | 07 v1.0（D-052） |
+| QA の追加テスト | E2E-15〜E2E-33、ユニット、静的検査 LINT、sim の QS（§11） | ADR-0012・0014、06 §13 |
+
+### 0.2 正の文書の対応表（本書に数値を書かず、こちらを参照するもの）
+| 事項 | 正 |
+|---|---|
+| サイズ・起動・fps・メモリ・計算時間・保存容量の予算 | guidelines §1 |
+| 対応ブラウザの下限・機能検出・file:// の範囲 | guidelines §2、ADR-0007・0013 |
+| CSP・外部通信ゼロの多層確認・表示の無害化・読み込むデータと画像の検証 | guidelines §4、ADR-0006・0009 |
+| iOS の 7 日削除とホーム画面のアプリへの移し方 | guidelines §4.7、ADR-0004 追補 |
+| 依存方向・命名・型検査・設定値・エラー処理・ログ | guidelines §5 |
+| `window.__game` の契約 | guidelines §6.2（v1）、ADR-0010 |
+| ユニットテストの充足基準（カバレッジ・観点・性質ベース・判定手順） | guidelines §7 |
+| 依存関係（devDependencies の許可リスト） | guidelines §8、ADR-0008 |
+| コードレビューのチェックリスト | guidelines §9 |
+| npm scripts（lint／check／verify／soak）の中身 | guidelines §10、ADR-0011 |
+| テストの合否の基準・端末マトリクス・性能予算の判定 | 06（§5・§7・§8・§15.2） |
+| ゲームの数値・式・演出の時間の値・選択肢の規則 | GDD（v1.2 で入る企画オーナーの回答を含む） |
 
 ---
 
@@ -45,16 +79,20 @@
             └────────────────────────────────────────────────────────────────────┘
 ```
 
-**依存ルール（`npm run check` で機械検査する）**
+**依存ルール（`npm run lint` で機械検査する。esbuild の `metafile` の import グラフで判定。正は guidelines §5.2）**
 | モジュール | import してよいもの | 禁止 |
 |---|---|---|
 | `src/config/` | なし（定数だけ） | すべて |
 | `src/data/` | `config/` | 他すべて |
-| `src/core/` | `core/`, `config/`, `data/` | DOM・`window`・`document`・`localStorage`・`indexedDB`・`performance`・`Date.now`・`Math.random`・超越関数（§3.2） |
-| `src/match/`, `src/portrait/`（`render.js` 以外） | `core/`, `config/`, `data/`, 同じ層 | DOM・ブラウザ API・`Math.random` |
-| `src/platform/` | `config/`, `core/`（型・ハッシュのみ） | `ui/`, `app/`, `audio/` |
-| `src/app/` | 上記すべて＋`ui/`・`audio/` の公開 API | — |
-| `src/ui/`, `src/audio/` | `config/`, `data/`, `core/`（純粋関数・型）, `match/`, `portrait/`, `platform/`, `ui/` 内 | `core` の状態を直接書き換えること（必ず `store.dispatch`） |
+| `src/core/` | `core/`, `config/`, `data/` | DOM・`window`・`document`・`navigator`・`localStorage`・`indexedDB`・`performance`・`Date.now`・`new Date(`・`Math.random`・超越関数と `**`（§3.2）・`localeCompare`・`Intl.`・`toLocaleString` |
+| `src/match/`, `src/portrait/`（`render.js` 以外）, `src/**/*.calc.js` | `core/`, `config/`, `data/`, 同じ層 | 上と同じ |
+| `src/platform/` | `config/`, `platform/`, core のうち `core/types.js`・`core/hash.js`・`core/save/**`（純粋。ルールを含まない） | `ui/`, `app/`, `audio/`、上記以外の core |
+| `src/audio/` | `config/`, `data/`, `audio/`, `platform/`, `core/types.js` | `ui/`, `app/`, `match/runner.js` |
+| `src/ui/` | `config/`, `data/`, `core/`（読み取り関数・型）, `match/`（`runner.js` 以外）, `portrait/`, `platform/`, `ui/` 内 | `core` の状態を直接書き換えること（必ず `store.dispatch`）、`match/runner.js`（先行計算のバッファを読まない。T-13） |
+| `src/app/` | すべて | — |
+| `src/main.js` | `app/boot.js` だけ | — |
+| `test/unit/` | 純粋な層（`core/`・`match/`・`portrait/` の `render.js` 以外・`config/`・`data/`・`*.calc.js`）と `test/helpers/` | DOM を使うモジュール（jsdom などは入れない） |
+- 循環 import は禁止。DOM に依存しない計算は DOM を触るモジュールから切り出して `*.calc.js` にし、ユニットテストの対象にする（例 `ui/match/layout.calc.js`、`platform/imageSniff.calc.js`）。
 
 ### 1.2 データの流れ（1サイクル）
 ```
@@ -78,7 +116,7 @@ Phase1 で作るものを実線、Phase2/3 で作る予定地を `(P2)` `(P3)` �
 ```
 g_boxing/
 ├─ package.json / package-lock.json   依存は devDependencies のみ（§10.1）
-├─ jsconfig.json                      checkJs・strict の型検査（tsc --noEmit）
+├─ tsconfig.core.json / tsconfig.web.json / tsconfig.node.json   型検査の 3 設定（tsc --noEmit。§10.1、ADR-0002）
 ├─ playwright.config.mjs              E2E のプロジェクト定義（§11.4）
 ├─ .editorconfig
 ├─ dist/index.html                    成果物（単一HTML）。ゲート通過時にビルドしてコミット
@@ -89,10 +127,12 @@ g_boxing/
 │  │  ├─ version.js                   APP_VERSION, ENGINE_VERSION, SAVE_SCHEMA
 │  │  ├─ fight.js                     §3 の係数（命中・ダメージ・ST・M/G・ダウン・採点・選択肢の発火）
 │  │  ├─ career.js                    §2・§5〜§7 の係数（成長・加齢・疲労・ケガ・オファー・報酬・クラス・CD・引退）
-│  │  ├─ timing.js                    表示テンポ（T(R)・ヒットフレーム・間引き・カウント・スキップ・インターバル）
+│  │  ├─ timing.js                    表示テンポ（T(R)・ヒットフレーム・間引き・countSec・DECISION_SEC・choiceSlowSec・区間の速度の決まり。§4.5）
 │  │  ├─ ui.js                        ブレークポイント・タップ最小・DPR 上限・性能モードの閾値
 │  │  ├─ audio.js                     音量既定・BPM・声部上限・先読み時間
-│  │  ├─ storage.js                   キー名・容量上限・タイムアウト
+│  │  ├─ storage.js                   キー名・容量上限・タイムアウト（値は guidelines §1.6）
+│  │  ├─ budget.js                    アプリが使う技術の予算（画像の上限・セーブの警告など。guidelines §1）
+│  │  ├─ backup.js                    書き出しの促し・ホーム画面の案内のしきい値（値は 04／企画オーナー。§7.8）
 │  │  └─ portrait.js                  viewBox・出力サイズ・キャッシュ件数・JPEG 品質段
 │  ├─ data/                           テキストと表（DOM 非依存。GDD の表をそのままデータ化）
 │  │  ├─ styles.js                    スタイル重み・固有補正・初期テンプレート・NPC 偏差（§2.2, §2.3, §7.4）
@@ -114,6 +154,9 @@ g_boxing/
 │  │  ├─ hash.js                      fnv1a32・hash32・fmix32・hashBytes（§3.1）
 │  │  ├─ seeds.js                     STREAMS 定義・deriveSeed・seedCode（英数8文字）
 │  │  ├─ math.js                      clamp・lerp・detExp・logistic・gaussApprox（§3.2）
+│  │  ├─ text.js                      名前の正規化（NFC・制御文字の除去・書記素の上限。guidelines §4.3 D3）
+│  │  ├─ format.js                    表示用の丸め・ランク・％（1 か所に集める。T-15、GDD v1.2 §6.1）
+│  │  ├─ backup.js                    backupAdvice（書き出しの促し・ホーム画面の案内・移し方の判定。§7.8）
 │  │  ├─ stats.js                     OVR・ランク・実効能力（疲労・減量・ケガの補正）
 │  │  ├─ fight/
 │  │  │  ├─ api.js                    公開 API（createMatch/advance/applyChoice/simulateFight/replay/hashMatch）
@@ -149,7 +192,8 @@ g_boxing/
 │  │  ├─ save/
 │  │  │  ├─ schema.js                 SaveData/HallData/Settings の生成と検証（validate）
 │  │  │  ├─ migrate.js                マイグレーション連鎖（§9.4）
-│  │  │  └─ exportFormat.js           書き出しファイルの組み立て・検査（純粋部分）（§9.6）
+│  │  │  ├─ exportFormat.js           書き出しファイルの組み立て・検査（純粋部分）（§9.6）
+│  │  │  └─ safeJson.js               大きさ・深さ・ノード数の上限つきの JSON.parse（禁止キーの拒否。§9.3）
 │  │  ├─ events/ (P2)                 人生イベントの抽選・効果適用・アーク
 │  │  ├─ ranking/ (P2)                団体・順位・AIリーグ・王座
 │  │  └─ legacy/ (P3)                 継承・殿堂点・記録・実績
@@ -186,6 +230,7 @@ g_boxing/
 │  │  ├─ files.js                     ファイル選択・ダウンロード・Web Share
 │  │  ├─ exportImport.js              書き出し/読み込みの手順（§9.6）
 │  │  ├─ imagePipeline.js             デコード→作業Canvas→切り出し→縮小→JPEG（§7.6）
+│  │  ├─ imageSniff.calc.js           先頭のバイトでの形式の判定・ヘッダーからの寸法の読み取り（純粋。§7.6）
 │  │  ├─ perf.js                      FPS 計測・演出モードの自動切替（§5.7）
 │  │  ├─ wakeLock.js                  試合中の画面スリープ防止（使える環境のみ）
 │  │  └─ haptics.js                   振動（Android のみ）
@@ -218,7 +263,8 @@ g_boxing/
 │  │  │  ├─ poses.js                  姿勢キーフレームと補間
 │  │  │  └─ effects.js                ヒットの閃光・揺れ（軽量モードで削る）
 │  │  ├─ match/
-│  │  │  ├─ layout.js                 試合画面の領域配分（縦・横・低い画面）
+│  │  │  ├─ layout.calc.js            試合画面の段（tier）と高さの計算（純粋。04 §5.1。ユニットテストの対象）
+│  │  │  ├─ layout.js                 試合画面の領域配分（layout.calc.js の結果を CSS 変数に入れる）
 │  │  │  ├─ header.js  panels.js  speedBar.js  choiceSheet.js  overlay.js（実況・ティッカー・カウント）
 │  │  ├─ crop/cropper.js              トリミング UI（Pointer Events・ピンチ・スライダー・回転）
 │  │  └─ scenes/                      1画面1ファイル（§5.2 の表）
@@ -235,17 +281,22 @@ g_boxing/
 ├─ test/
 │  ├─ unit/                           node:test（*.test.js）。core・match・portrait・save を対象
 │  ├─ fixtures/                       固定入力・ゴールデン値（rng・hash の既知ベクトル、試合イベントの見本）
-│  ├─ helpers/                        フェイクの ImageStore・kv・時計
+│  ├─ helpers/                        フェイクの ImageStore・kv・時計（障害を起こす版を含む）、builders.js（makeBoxer など）
 │  └─ e2e/                            Playwright（*.spec.mjs）
 ├─ tools/
 │  ├─ build.mjs                       esbuild→インライン化→dist/index.html（§10.2）
 │  ├─ dev.mjs                         watch ビルド＋serve＋ライブリロード
 │  ├─ serve.mjs                       LAN 用静的サーバー（§10.4）
-│  ├─ check.mjs                       静的検査（依存方向・禁止 API・外部 URL・サイズ予算）
+│  ├─ check.mjs                       静的検査と dist の検査（`npm run lint`。guidelines §10）
+│  ├─ coverage.mjs                    lcov をモジュール別に集計し、下限で判定（guidelines §7.1）
+│  ├─ replay.mjs                      ジャーナル（受理したコマンドの列）を Node で再現（guidelines §6.3）
+│  ├─ portraitSheet.mjs               肖像の見本帳の HTML を作る（QS-06・T-11）
+│  ├─ devcert.ps1                     開発用のローカル https の証明書（I-025 が案A のときだけ。§10.4）
 │  ├─ icon.mjs                        アイコン PNG を Node で生成（自前ラスタライザ＋zlib）
 │  ├─ sim.mjs                         バランスシミュ CLI（§11.3）
 │  ├─ sim/                            sets.js・metrics.js・targets.js・report.js・worker.js
 │  ├─ golden.mjs                      ゴールデン値（乱数・肖像 SVG・試合 fixture のハッシュ）の再生成（意図した変更のときだけ）
+│  ├─ gate.mjs                        npm run check／verify／soak の段階を回し、所要時間と合否の表を出す（§10.1）
 │  └─ pmo/                            （既存。PMO 用）
 └─ docs/                              （既存）
 ```
@@ -269,7 +320,13 @@ g_boxing/
 
 - すべて **JSON にそのまま直列化できる素のオブジェクト**（クラス・Map・Set・関数・undefined を保存データに入れない）。数値は有限の number（NaN・Infinity 禁止。`validateSave` で検査）。
 - GDD §2.7 の `@property {string} name, nickname` のような複数名の書き方は JSDoc として無効なので、1プロパティ1行に直した。
-- ID の規約: 自分 `pc_<世代>`（例 `pc_1`）、NPC `npc_<連番>`、人物 `per_<連番>`（P2）、画像 `img_<charId>`、試合は通算試合番号（1 始まりの整数）。
+- **ID の規約（v1.2 で変更。キャリアと殿堂をまたいでも一意にする。批評 consistency [1]）**:
+  - キャリア番号 `careerNo`: 新しい人生を始めるたびに `HallData.seq.careerNo` を 1 増やして振る（殿堂はセーブを消しても残るので、番号は再利用されない）。キャリアの ID は `c<careerNo>`（例 `c3`）。
+  - 人物: 自分 `c<careerNo>_pc<世代>`（例 `c3_pc1`）、NPC `c<careerNo>_npc<連番>`、人物 `c<careerNo>_per<連番>`（P2）。画像 `img_<人物 ID>`（例 `img_c3_pc1`）。試合は通算試合番号（1 始まりの整数）。
+  - 前のキャリアの自分の画像は、次のキャリアで上書きされない。殿堂の銘板の `portrait.imageId` も同じ画像を指し続ける。**画像の削除（標準絵に戻す・孤児の掃除）は、セーブと殿堂の両方からの参照を数えて、どこからも参照されなくなったときだけ行う**（QU-02 の拡張）。
+  - 検証の正規表現（guidelines §4.4 V3）: キャリア `^c\d{1,6}$`、人物 `^c\d{1,6}_(pc|npc|per)\d{1,6}$`、画像 `^img_c\d{1,6}_(pc|npc|per)\d{1,6}$`。
+  - テスト: キャリア 1 で画像を設定 → 引退 → 新しい人生で画像を設定 → 殿堂（Phase1 は記録 S18）の画像の hash が変わらない。
+- **性別の項目は作らない**（男性ボクサーのみ。D-043、ADR-0014 §3）。
 
 ### 2.1 基本型
 ```js
@@ -303,8 +360,13 @@ g_boxing/
  * @property {'gen'|'user'} mode
  * @property {PortraitParts} parts         // mode が 'user' でも常に保持（標準絵へ戻す・子へ継ぐため）
  * @property {string|null} imageId         // mode==='user' のとき 'img_<charId>'
- * @property {{skin:number, hair:number|null, trunks:number}} ring  // 2Dボクサーの色（palette の添字）
+ * @property {{skin:number, hair:number|null, hairShape:number|null, trunks:number}} ring  // 2Dボクサーの色と髪の形（palette の添字・04 §11.2 の 9 形）
  */
+// 不変条件（validateSave で検査。批評 consistency [18]、GDD v1.2 の 04 Q-09 の回答）:
+//  - mode==='gen': ring.skin・ring.hair・ring.hairShape は parts から導く（parts.skin・parts.hairColor・04 §11.2 の対応表）。
+//    保存するときに導いた値で上書きし、手で別の値を持たない。意味を持つのは ring.trunks だけ。
+//  - mode==='user': ring の全項目を手で選んだ値として使う（既定はそれまでの標準絵から導いた値）。
+//  - hair が null（髪なし）なら hairShape も null（リングの形 R0）。
 /**
  * @typedef PortraitParts     // 各値は portrait/parts/index.js の variants 数未満の整数
  * @property {number} face
@@ -376,6 +438,7 @@ g_boxing/
  * @property {[FighterInput, FighterInput]} f
  * @property {('neutral'|'volume'|'power'|'home')[]} judges  // Phase1 は 3 人とも 'neutral'
  * @property {SecondPolicy} policy
+ * @property {'manual'|'auto'} choiceMode   // 入場（confirmPrep）の時点の設定の写し。試合中に設定を変えても効かない（ADR-0014 A2）
  * @property {Side|null} home         // Phase2（地元びいき）
  */
 /**
@@ -383,7 +446,7 @@ g_boxing/
  * @property {number} t
  * @property {'pinch'|'chance'|'clutch'} kind
  * @property {string} id
- * @property {'user'|'timeout'|'auto'|'skip'} by   // auto = ×2 で止めない設定による自動選択
+ * @property {'user'|'timeout'|'auto'|'skip'|'autoMode'} by   // auto = ×2 で止めない設定による自動選択、autoMode = オート（ADR-0014 A4）
  */
 /**
  * @typedef ChoiceOption
@@ -398,7 +461,9 @@ g_boxing/
  * @property {'pinch'|'chance'|'clutch'} kind
  * @property {ChoiceOption[]} options // 3つ
  * @property {boolean} carried        // 前ラウンドからの持ち越しか
- * @property {string} autoId          // セコンド方針で自動選択した場合の ID（決定的。画面には出さない）
+ * @property {string} autoId          // セコンド方針で自動選択した場合の ID（決定的）。時間切れのときに選ばれるものとして画面に出してよい（先の展開ではない。批評 consistency [21]）
+ * @property {{hp:[number,number], st:[number,number], r:number, R:number, roundsLeft:number,
+ *   cardsMajority:[number,number]}} view   // 提示の時点で画面に見えている量の写し。autoChoice と sim の chooser はこれだけを読む（§3.3）
  */
 /**
  * @typedef Hit
@@ -452,8 +517,32 @@ g_boxing/
  * @property {string} key             // data/choices.js の EFFECT_KEYS のいずれか
  * @property {'mul'|'add'} op
  * @property {number} value
+ * @property {number} from            // 効き始めの通算 tick（Effect.start を展開した値）
  * @property {number} until           // 期限の通算tick（その tick まで有効）。'round' はそのRの最終tick、'fight' は 30R−1
- * @property {string} src             // 由来（選択肢 ID・作戦・ペース・特性）
+ * @property {{stBelow?:number, hpBelow?:number}|null} when   // 条件付きの効果（条件を満たす tick だけ効く）
+ * @property {string} src             // 由来（選択肢 ID・作戦・ペース・特性）。作戦・ペース・特性も同じ Modifier で表す
+ */
+/**
+ * @typedef Effect            // data/choices.js などのデータ（GDD §4.4 の Effect を v1.2 で広げた形。批評 consistency [4]）
+ * @property {string} key             // EFFECT_KEYS（GDD §4.4 の許可リスト。hitAdd を含む）。G・M・hp は存在しない（I2）
+ * @property {'mul'|'add'} op
+ * @property {number} value
+ * @property {'round'|'fight'|{ticks:number}} dur
+ * @property {'now'|'nextRound'|'finalRound'|{afterTicks:number}} [start]   // 既定 'now'
+ * @property {{stBelow?:number, hpBelow?:number}} [when]
+ *  // 「効果は半分」（失敗時など）は mul v → 1+(v−1)/2、add v → v/2、即時の ST 回復も半分
+ */
+/**
+ * @typedef ChoiceDef         // 選択肢 1 つ（GDD §4.3・§4.4）
+ * @property {string} id
+ * @property {'pinch'|'chance'|'clutch'} kind
+ * @property {'攻め'|'守り'|'堅実'|'安全'} tag
+ * @property {'小'|'中'|'大'} swing
+ * @property {number|null} p0          // 基礎成功率（null = 成否なし）
+ * @property {Effect[]} ok
+ * @property {Effect[]} [ng]
+ * @property {{among:string[], pAdd:number}} [delegate]   // 「セコンドに任せる」は Effect ではなくここで表す
+ * @property {{stBelow?:number}} [offerIf]                // 提示する条件（例「呼吸を整えろ」は s<0.3 のときだけ）
  */
 /**
  * @typedef FighterRuntime    // MatchState 内部（エンジン所有。UI は読まない）
@@ -585,7 +674,7 @@ g_boxing/
  */
 /**
  * @typedef Career
- * @property {string} id
+ * @property {string} id                     // c<careerNo>（§2 の ID の規約）
  * @property {number} gen                    // 世代（Phase1 は 1）
  * @property {Boxer} boxer
  * @property {'offer'|'camp'|'prefight'|'fight'|'result'|'retireOffer'|'retired'} phase
@@ -603,11 +692,13 @@ g_boxing/
  * @property {number} retireOffers           // 潮時イベントで「まだやれる」を選んだ回数
  * @property {{cycle:number, age:number, ovr:number, health:number, w:boolean|null}[]} lifeGraph
  * @property {{reason:'voluntary'|'offer'|'doctor'|'age'|'debug', title:string|null, at:string}|null} retired
+ * @property {Playtime} playtime            // 端末内のプレイ時間の記録（guidelines §6.6。外部に送らない）
  * @property {Record<string, number|boolean|string>} flags
  */
 /**
  * @typedef {(
- *  {type:'newCareer', seed:number, draft:{name:string, nickname:string, style:Style, growth:GrowthType,
+ *  {type:'newCareer', seed:number, careerNo:number,   // careerNo は app が hall.seq.careerNo + 1 を計算して渡す（reduce は hall を受け取らないため。§3.5）
+ *     draft:{name:string, nickname:string, style:Style, growth:GrowthType,
  *    alloc:Partial<Stats>, capRoll:number, portrait:Portrait}} |
  *  {type:'chooseOffer', offerId:string} |
  *  {type:'buyScout', offerId:string, lv:1|2, pay:'money'|'tp'} |
@@ -622,7 +713,9 @@ g_boxing/
  *  {type:'answerRetire', retire:boolean} |
  *  {type:'retire'} |
  *  {type:'setPortrait', charId:string, portrait:Portrait} |
- *  {type:'debug', op:'forceRetire'|'setStat'|'addMoney'|'skipToCycle', args?:any}
+ *  {type:'recordPlaytime', delta:{offFightMs:number, totalMs:number, fight?:Playtime['fights'][number]}} |
+ *     // 計測値は app/ が測り、コマンドのデータとして渡す（reduce は純粋のまま。試合の確定とサイクルの区切りでまとめて）
+ *  {type:'debug', op:'forceRetire'|'setStat'|'addMoney'|'skipToCycle', args?:unknown}
  * )} Command
  */
 /**
@@ -688,7 +781,7 @@ g_boxing/
 /**
  * @typedef SaveData          // localStorage 'ringline.save.v1'（§9）
  * @property {'ringline-save'} format
- * @property {number} schema          // SAVE_SCHEMA（整数。Phase1 = 1）
+ * @property {number} schema          // SAVE_SCHEMA（整数。Phase1 = 1。P1-B から付けて保存する＝07 §2）
  * @property {string} engine          // 保存時の ENGINE_VERSION
  * @property {string} app             // 保存時の APP_VERSION
  * @property {string} createdAt       // ISO 8601
@@ -697,7 +790,7 @@ g_boxing/
  * @property {'normal'|'daily'|'shared'} seedMode
  * @property {{fightNo:number, npcSeq:number, perSeq:number}} seq   // 通し番号（派生シードの ID に使う）
  * @property {Career|null} career
- * @property {Record<string, Boxer>} npcs     // 一度生成した NPC（能力・肖像パーツを固定保存。GDD §7.4, §10b.5）
+ * @property {Record<string, Boxer>} npcs     // 一度生成した NPC（能力・肖像パーツを固定保存。GDD §7.4, §10b.5）。キーは §2 の ID
  * @property {Record<string, Person>} people  // P2
  * @property {{events:string[][]}} seen       // 既読履歴（直近2キャリア。P2）
  * @property {{tipsShown:string[], unlocks:string[]}} meta
@@ -706,28 +799,54 @@ g_boxing/
  * @typedef HallData          // 'ringline.hall.v1'。セーブを消しても残る
  * @property {'ringline-hall'} format
  * @property {number} schema
+ * @property {{careerNo:number}} seq          // 最後に振ったキャリア番号（§2 の ID の規約）
  * @property {{id:string, name:string, gen:number, w:number, l:number, d:number, ko:number,
  *   title:string|null, portrait:Portrait, endedAt:string, thumbs:number[][]}[]} careers  // Phase1 の「記録」
  * @property {Record<string, {value:number, careerId:string, at:string}>} records
- * @property {any[]} archive          // P3 名勝負（G 200 点＋マーカー＋実況3行＋engine）
+ * @property {unknown[]} archive      // P3 名勝負（G 200 点＋マーカー＋実況3行＋engine）。形は P3 で決める
  * @property {string[]} achievements  // P3
  */
 /**
- * @typedef Settings          // 'ringline.settings.v1'
+ * @typedef Settings          // 'ringline.settings.v1'（批評 consistency [9]、ADR-0014、GDD v1.2 の 04 Q-06・Q-07 の回答）
  * @property {1} v
  * @property {{master:number, bgm:number, sfx:number}} vol    // 0〜1。既定 0.8/0.5/0.8
  * @property {boolean} mute
  * @property {1|2} speed                  // 既定の速度（既定 1）
- * @property {boolean} stopOnChoice2x     // 既定 true（GDD 付録C-7）
+ * @property {boolean} stopOnChoice2x     // 既定 true（GDD 付録C-7）。choiceMode が 'auto' のときは使わない
+ * @property {'manual'|'auto'} choiceMode // 既定 'manual'。S19 と S08 で切り替え、入場時に MatchInput へ写す（ADR-0014）
+ * @property {10|20|null} choiceTimeLimit // 選択の制限時間（秒）。null = 止めない。既定 10（04 Q-06）
  * @property {boolean} vibrate
  * @property {number} latencyMs           // −150〜+150
- * @property {'auto'|'full'|'lite'} fx    // 演出モード（§5.7）
+ * @property {'std'|'large'} textSize     // 文字サイズ（04 §2.2）
+ * @property {'auto'|'on'|'off'} motion   // 演出を控えめに（auto = prefers-reduced-motion に従う。04 §9.3）
+ * @property {boolean} colorAssist        // 色の補助（線種を強調）
  * @property {boolean} skipTips
- * @property {boolean} iosPlayback        // iPhone の消音スイッチ中も鳴らす（§8.4。既定 false）
+ * @property {boolean} iosPlayback        // iPhone の消音スイッチ中も鳴らす（§8.4。既定 false。audioSession が無ければ設定を出さない）
+ */
+// 性能の演出モード fx（'auto'|'full'|'lite'。§5.7）は Settings に入れない。内部の値で、設定画面には出さず、端末診断にだけ表示する
+/**
+ * @typedef BackupMeta        // 'ringline.meta.v1'。端末ごとの案内の記録（guidelines §4.7。書き出しファイルには入れない）
+ * @property {string|null} lastExportAt
+ * @property {number|null} lastExportFightNo        // 書き出したときの通算試合数
+ * @property {boolean} persistAsked
+ * @property {'granted'|'denied'|'unsupported'|null} persistResult
+ * @property {string|null} installHintDismissedAt
+ * @property {Record<string, string>} dismissedAt   // 促しの場面ごとに閉じた日時
+ * @property {string[]} promptedReasons
+ * @property {string|null} transferExportAt         // ホーム画面のアプリへ移すために書き出した日時（I-035）
+ * @property {string|null} standaloneIntroAt        // ホーム画面のアプリの初回の案内を出し終えた日時（I-035）
+ * @property {number} bootFail                      // 続けて起動に失敗した回数（§5.1 のセーフモード）
+ */
+/**
+ * @typedef Playtime          // Career.playtime（guidelines §6.6）
+ * @property {number} totalMs
+ * @property {number} offFightMs
+ * @property {{no:number, R:number, endR:number, x1Ms:number, x2Ms:number, pausedMs:number, choiceMs:number,
+ *   choices:number, timeouts:number, skipped:boolean, skipAtT:number|null, autoMode:boolean}[]} fights
  */
 /**
  * @typedef ImageRecord       // IndexedDB 'ringline' / store 'images'（§7.7）
- * @property {string} id              // 'img_<charId>'
+ * @property {string} id              // 'img_<人物 ID>'（§2）
  * @property {'image/jpeg'} mime
  * @property {ArrayBuffer} bytes
  * @property {number} w               // 256
@@ -737,7 +856,7 @@ g_boxing/
  */
 /**
  * @typedef ExportFile        // ringline_YYYYMMDD.json（§9.6）
- * @property {'ringline-save'} format
+ * @property {'ringline-export'} format   // セーブ本体（'ringline-save'）と区別する（批評 consistency [19]）
  * @property {number} version         // 書き出し形式の版（1）
  * @property {string} exportedAt
  * @property {string} app
@@ -746,9 +865,10 @@ g_boxing/
  * @property {Settings|null} settings
  * @property {Record<string, {mime:'image/jpeg', w:number, h:number, hash:string, data:string}>} images
  *   // data = base64（dataURL の接頭辞なし）。保存済みのバイト列をそのまま符号化する（再エンコードしない）
- * @property {string} checksum        // save・hall・settings・images の hash を連結した文字列の hash32（16進）
+ * @property {string} checksum        // save・hall・settings の JSON 文字列それぞれの checksum32 と images の hash を順に連結した文字列の checksum32（16進）
  */
 ```
+- 画像 1 枚の大きさの上限は役割で書き分ける（批評 consistency [19]）: **保存の目標 48KB**（エンコードの品質の段を選ぶ基準）、**受け入れ基準 50KB**（P1-D2）、**読み込み時の許容 64KB**（書き出しファイルの検査。guidelines §4.5 I8）。
 
 ---
 
@@ -784,6 +904,11 @@ export function hash32(...parts) {
 }
 /** バイト列（画像の一致確認・イベント列ハッシュ用） */
 export function hashBytes(u8) { /* FNV-1a を1バイトずつ → fmix32。16進8桁で返す版 hex32() も用意 */ }
+/**
+ * 任意の文字列のチェックサム（セーブ・殿堂・書き出しファイル。§9）。UTF-16 コード単位ごとに「下位8bit → 上位8bit」で FNV-1a → fmix32。
+ * ASCII の制限は無い。16進8桁で返す。※hash32 は乱数の種の派生専用で、ASCII 以外を throw するので、チェックサムには使わない（ADR-0004）
+ */
+export function checksum32(str) {}
 ```
 ```js
 // core/seeds.js
@@ -797,6 +922,9 @@ export const STREAMS = Object.freeze({
   name: 'name',       // (charId)           おまかせ名・NPC の名前と異名
   weigh: 'weigh',     // (fightNo)          計量失敗の判定
 });
+// sim 専用（ゲームの STREAMS には入れない。tools/sim だけが使う）:
+//   'simBot'  (fightNo)      QS-09 の無作為の bot の選択
+//   'simFork' (fightNo, k)   B-25 の「最初の提示から選択肢ごとに続きを回す」ときの続きの種
 /** @returns {number} uint32 */
 export const deriveSeed = (worldSeed, stream, ...ids) => hash32(worldSeed >>> 0, stream, ...ids);
 /** 世界シード ⇔ 英数8文字（Crockford base32 7文字＝35bit に uint32 を入れ、8文字目は検査文字 = 7文字の値の和 mod 32） */
@@ -824,7 +952,7 @@ export function createRng(seed) {
 }
 export function rngFromState(state) {}  // 再開用（MatchState.rngState から復元）
 ```
-- **ゴールデン値**: T1 で `hash32(1,'fight',1)`・`createRng(1)` の最初の5値などを `test/fixtures/golden_rng.json` に固定する。以後この定義を変えることは禁止（変えると全セーブの NPC・試合が変わる）。
+- **ゴールデン値**: T1 で `hash32(1,'fight',1)`・`createRng(1)` の最初の5値・`checksum32` の既知ベクトル（日本語を含む文字列を含める）などを `test/fixtures/golden_rng.json` に固定する。以後この定義を変えることは禁止（変えると全セーブの NPC・試合が変わる）。
 - **乱数を引く順序はエンジン仕様の一部**。`core/fight/tick.js` の冒頭コメントに列挙し、ユニットテストで「1tick で引いた回数」を検査する。G1 通過後に順序を変える場合は `ENGINE_VERSION` を上げる。暫定の順序（T2 が確定させる）:
   1. ラウンド開始tick（2R以降）: 闘志再燃の判定 A → B（条件を満たした側だけ1回）
   2. 選択肢の成否（`applyChoice` の時点。p0 が null の選択肢は引かない）
@@ -873,14 +1001,25 @@ export function advance(st, opt) {}
  */
 export function applyChoice(st, id, by) {}
 
-/** セコンド方針による自動選択（純粋・決定的。GDD §4.2） @param {ChoicePrompt} prompt @param {SecondPolicy} policy @returns {string} */
-export function autoChoice(prompt, policy) {}
+/**
+ * セコンド方針による自動選択（純粋・決定的・乱数なし。GDD §4.2、GDD v1.2 §6.2 の状況の規則）。
+ * 読んでよいのは prompt.view・prompt.options の画面に出す値（成功率・タグ・振れ幅）・自分の作戦とセコンド方針だけ（ADR-0014 §1）。
+ * 相手の作戦・真の能力・先の展開は読まない。作戦ごとの好みの表は data/ に置く。
+ * 時間切れ・×2 で止めない場合・スキップ・オートのすべてがこれを使う（ChoicePrompt.autoId はこの結果）。
+ * @param {ChoicePrompt} prompt @param {{tactic:Tactic, policy:SecondPolicy}} own @returns {string}
+ */
+export function autoChoice(prompt, own) {}
 
 /**
- * 一括実行。ログにある選択はその通りに、ログに無い提示は input.policy で自動選択する（by:'auto' として結果のログに残す）。
+ * 一括実行。ログにある選択はその通りに、ログに無い提示は autoChoice（自分の作戦と input.policy）で自動選択する
+ * （input.choiceMode が 'auto' なら by:'autoMode'、それ以外は by:'auto' として結果のログに残す）。
  * 予報・答え合わせ・バランスシミュ・結果の確定（commitFight）のすべてがこれを使う。
  * @param {MatchInput} input
- * @param {{log?:ChoiceRecord[], record?:'full'|'summary'|'none', gOut?:Float32Array}} [opt]
+ * @param {{log?:ChoiceRecord[], record?:'full'|'summary'|'none', gOut?:Float32Array,
+ *   chooser?:(prompt:ChoicePrompt, own:{tactic:Tactic, policy:SecondPolicy}, rng:Rng|null)=>string,
+ *   choices?:'on'|'off'}} [opt]
+ *   chooser: sim の bot 用（QS-09）。提示の時点の情報だけを受け取る純粋関数。rng は sim 専用の派生シード 'simBot' から作る（本番の乱数列に触れない）
+ *   choices:'off': 検証専用（B-08・B-09 を「選択肢なし」で測る。GDD v1.2 L-4）。src/app・src/ui からの使用は lint で禁止。MatchInput には入れない
  * @returns {{result:FightResult, log:ChoiceRecord[], events?:MatchEvent[]}}
  */
 export function simulateFight(input, opt) {}
@@ -895,7 +1034,12 @@ export function replay(input, log) {}
 export function hashMatch(events) {}
 ```
 - **選択肢の提示位置**: GDD §3.2 の手順1（ラウンド開始の処理）と手順2（発火判定）の後、そのtickの行動（手順3）の前で `advance` は止まる。エンジンは `st.sub = 'pre'|'act'` を持ち、`applyChoice` の後の `advance` は手順3から再開する（手順1を二度実行しない）。
-- **I2 のデータ層保証**: `data/choices.js` が `EFFECT_KEYS`（GDD §4.4 の許可リスト）を export し、`core/fight/modifiers.js` は許可リスト外の key を throw する。P1-U5 は「全 ChoiceDef の ok/ng の key ⊂ EFFECT_KEYS、かつ `G`・`M`・`hp` を含まない」をスキーマ検査する。
+- **I2 のデータ層保証**: `data/choices.js` が `EFFECT_KEYS`（GDD §4.4 の許可リスト。v1.2 で `hitAdd` を追加）を export し、`core/fight/modifiers.js` は許可リスト外の key を throw する。P1-U5 は「GDD §4.3 の全選択肢が §2.3 の Effect・ChoiceDef の形で表現でき、全 ChoiceDef の ok/ng の key ⊂ EFFECT_KEYS、かつ `G`・`M`・`hp` を含まない」をスキーマ検査する。
+- **提示の時点の写し**: 提示を作るとき、`ChoicePrompt.view`（自分と相手の HP・ST の比、ラウンド、残りのラウンド、採点帯の多数派）と `autoId`（`autoChoice` の結果）を一緒に作る。`view` は画面に見えている量だけで、先の展開を含まない。
+- **オート（ADR-0014）**: `input.choiceMode === 'auto'` の試合では、ランナーは提示で時計を止めず、`prompt.autoId` を `recordChoice`（`by:'autoMode'`）で先に保存してから、手動と同じ `applyChoice` で適用する（成否の判定で本番の乱数を同じ順に引く）。そのため「オートで X を選んだ試合」「手で X を選んだ試合」「スキップ・時間切れで X になった試合」のハッシュは一致する（E2E-33・QU-09）。発火の条件・回数・効果は手動と同じ。
+- **ラウンド間の回復（GDD v1.2 Q-01。TL-1）**: ラウンドの終わりの処理を次の順にする（最終 R の後は ① だけ）: ①採点（回復の前の G で ΔG_R）②回復 `HP ← min(HPmax, HP + HPmax×(BREAK_HP_BASE + BREAK_HP_HRT·HRT))`、`ST ← min(STmax, ST + STmax×(BREAK_ST_BASE + BREAK_ST_STA·STA))`（HRT・STA は当日の実効値。係数は `config/fight.js` に `BREAK_HP_BASE=0.01`・`BREAK_HP_HRT=0.0002`・`BREAK_ST_BASE=0.20`・`BREAK_ST_STA=0.002`）③期間が「そのラウンド」の効果を終える（tick で数える効果とダウン直後はインターバルで減らさない）④`M ← 0.5·M` ⑤G を計算し直して次のラウンドの開始の G（`roundStartG`）にする。毎 tick の ST 回復に掛かる倍率（序盤勝負・`stRegen`・温存）はラウンド間の回復には掛けない。「後半勝負」の ST +10% は、回復の後、次のラウンドの開始 tick で加える。回復後の値は `break` イベントに載せ、director がインターバルの間に線と HP 線を 0.3 秒で動かし、理由ティッカーに「インターバル: 回復」を出す。
+- **ボディの打撃（GDD v1.2 Q-03）**: `hits[].body = true` は、打った側のボディ係数が 1 より大きい間の打撃（打った側の作戦が B のとき、または受けた側に「ボディで削れ」などの効果が掛かっている間。カウンターの反撃も同じ）。判定は `core/fight/combat.js` が Modifier の集計から行う。
+- **持ち越しと勝負どころ（GDD v1.2 Q-06）**: 持ち越しの選択肢を優先して提示し、勝負どころは出さない。提示する 3 つの中身は、提示の時点（回復の後）の状態で決める。
 
 ### 3.4 予報・答え合わせ（`core/fight/forecast.js`・`review.js`）
 ```js
@@ -908,10 +1052,14 @@ export function hashMatch(events) {}
  */
 export function* forecastIter(base, opt) {}
 /** 答え合わせの反復子。variants は career/prefight.buildReviewInputs() が作る（作戦・ペース・計量・疲労を変えた MatchInput） */
-export function* reviewIter(variants /* {id, input}[] */, opt /* {n, seedOf:(vi,k)=>number} */) {}
+export function* reviewIter(variants /* {id, input}[] */, opt /* {n, seedOf:(k)=>number} */) {}
+/** 答え合わせの差の判定（GDD v1.2 Q-09）。d = 変形の勝ち − base の勝ち（勝ち 1・負け 0・引き分け 0.5）の k ごとの列 */
+export function diffWithinNoise(d /* number[] */) {} // → {mean, se, within:boolean}。se = 標本標準偏差（N−1）/√N、within = |mean| < max(2·se, 0.02)
 ```
-- 予報は `seedOf(k) = deriveSeed(world,'forecast',fightNo,k)`、答え合わせは `deriveSeed(world,'cf',fightNo,variantIndex,k)`（GDD §3.10 どおり。共通乱数にする改善案は §15 Q-09）。どちらも MatchInput を複製してから seed を差し替える（I5: 本番の乱数列に触れない）。
-- **本数の自動調整（P1-P1）**: 最初の10本の経過時間から 200 本の所要を見積もり、1.5 秒を超えるなら n=100 に減らす。判定は `app/scheduler.js` が行い、`__game.debug.bench()` で測定値を読める。
+- 予報は `seedOf(k) = deriveSeed(world,'forecast',fightNo,k)`。答え合わせは**共通乱数**: k 本目はどの変形でも同じ種 `deriveSeed(world,'cf',fightNo,k)`（変形の番号を入れない。GDD v1.2 Q-09）。どちらも MatchInput を複製してから seed を差し替える（I5: 本番の乱数列に触れない）。
+- **誤差の範囲（GDD v1.2 Q-09）**: 変形ごとに、対の差 d_k の平均 d̄ と SE（標本標準偏差〔N−1 で割る〕／√N）を出し、|d̄| < max(2·SE, 2pt) なら「誤差の範囲」と表示する（`diffWithinNoise`。全部の d_k が同じで SE=0 のときは 2pt の下限が効く）。ユニットテスト: base と同じ条件の変形を計算すると 95% 以上で「誤差の範囲」になる。
+- **本数の自動調整（P1-P1）**: 最初の10本の経過時間から 200 本の所要を見積もり、1.5 秒を超えるなら n=100 に減らす。判定は `app/scheduler.js` が行い、`__game.debug.bench()` で測定値を読める。時間分割の 1 区切りは、入場（S09）の間は 8ms、試合が始まった後も計算が残っていれば **4ms** にする（試合画面の fps を守る。guidelines §1.3）。
+- **予報の待ち（GDD v1.2 Q-13。TL-4）**: 入場の演出の間に計算し、演出をタップで飛ばしても予報が終わるまでは「予報を計算中…」の進捗線で待つ。**入場の開始から 3.0 秒**で待つのをやめて試合を始め、予報帯は計算が終わった時点で 0.3 秒のフェードで現れる（値は `config/timing.js`）。
 - 予報帯（25〜75%）は tick ごとに n 本の G を `Float32Array(n×30R)` に溜めて分位点を取る（200×360 で 288KB。計算後に捨てる）。
 
 ### 3.5 キャリア API（`core/career/commands.js`。凍結点 F3）
@@ -944,7 +1092,9 @@ create ─newCareer→ offer ─chooseOffer→ camp ─setCamp→ prefight ─co
 ```
 - `confirmPrep` で: 計量の判定（派生シード `weigh`）、相手AIの作戦（派生シード `tactic`）、実効能力の確定、`MatchInput` の生成、`pending` の作成。ここでオートセーブ（GDD §5.6「確定前に戻れない」）。
 - `commitFight` は UI が持っている結果を受け取らない。**`simulateFight(pending.input, {log: pending.log})` をコアで再計算して確定する**。UI 側の再生結果と hash が違えば dev ビルドでエラーを記録する（非決定性のバグ検出）。
-- `attachForecast`・`attachReview` は表示用データの添付だけで、ルールに影響しない。
+- `attachForecast`・`attachReview` は表示用データの添付だけで、ルールに影響しない。`recordPlaytime` も記録だけで、ルールに影響しない（§2.4）。
+- `newCareer` のキャリア番号は**コマンドのデータ**（`careerNo`）で渡す。`reduce(save, cmd, ctx)` は殿堂を受け取らないので、`app/` が `hall.seq.careerNo + 1` を計算して入れる（ジャーナルからの再現でも同じ番号になる）。`reduce` は正の整数であることを検証し、その番号で `career.id`・人物の ID を作る（§2 の ID の規約）。殿堂は `careerStarted` イベントを受けて `reduceHall`（純粋）で `seq.careerNo` を更新し、セーブと同じ操作の中で保存する。
+- **段階解放（GDD §10.4）は UI の表示だけ**で、core のコマンドは段階によらず受け付ける（bot は初戦からスカウティング・作戦・計量を使う。批評 consistency [23]。GDD 側の明記は企画オーナー）。
 
 ### 3.6 イベント駆動の約束
 | 方向 | 手段 | 内容 |
@@ -973,6 +1123,7 @@ export function createStore(init, deps) {
 ```
 - **保存は「受理されたコマンドごとに毎回」**。GDD §10.1 のオートセーブ時点（サイクル開始・オファー決定・入場・試合終了・イベント選択・試合中の選択）をすべて含み、取りこぼしがない。1回の書き込みは 100〜400KB の JSON で、スマホでも数 ms〜20ms（タップ時だけなので許容）。
 - 保存に失敗したら（容量超過など）コマンドは受理済みのままにし、画面上部に「保存できませんでした。データを書き出してください」を出す（`PersistResult.ok=false`）。
+- **`reduce` が例外を投げたコマンドは保存しない**（状態は前のまま）。例外は `app/errors.js` に記録してトーストを出し、`console.error` にも出す（プログラムの誤り。guidelines §5.6）。dev ビルドでは state を deep freeze して、UI からの直接の書き換えを検出する。
 - 殿堂（HallData）の更新は `retired` イベントを受けて `core/save` の `reduceHall(hall, save)`（純粋）で作り、別キーに保存する。
 
 ---
@@ -1009,9 +1160,12 @@ export class MatchRunner {
 ```
 [入場] runner = new MatchRunner(pending.input) → fill()            … 決着か最初の提示まで計算
 [再生] director が再生位置まで Cue を発行（線・演技・音・実況）
-[提示に到達] 再生位置が 'prompt' に達したら clock を止める
-   ├ ×1、または ×2 で「止める」設定 ON → 下からのシート（10秒。実時間・一時停止とページ非表示で凍結）
-   │     タップ → by='user' ／ 時間切れ → by='timeout'（prompt.autoId）
+[提示に到達]
+   ├ input.choiceMode==='auto'（オート）→ 時計は止めない。by='autoMode'（prompt.autoId）。◆旗とラベル・ティッカーは 04
+   ├ ×1、または ×2 で「止める」設定 ON → clock を止め、スロー choiceSlowSec(m) → 下からのシート
+   │     制限時間は settings.choiceTimeLimit 秒（null なら時間切れなし）。実時間で数え、一時停止とページ非表示で凍結する。
+   │     シートの中に一時停止のボタンを置く（シートが速度ボタンを覆うため。配置は 04。批評 consistency [10]）
+   │     タップ → by='user' ／ 時間切れ → by='timeout'（prompt.autoId。時間切れで選ばれるものはシートに出してよい）
    └ ×2 で設定 OFF → by='auto'（prompt.autoId）。◆マーカーは立てる
    → store.dispatch({type:'recordChoice', rec}) … ★先に保存（閉じて選び直せない）
    → runner.choose(id, by) → fill() → 再生を再開
@@ -1023,27 +1177,33 @@ export class MatchRunner {
 | 操作 | 実装 |
 |---|---|
 | 一時停止 | `clock.pause('user')`。選択肢タイマーも同じ時計の「実時間」を止める |
-| ×1 / ×2 | `clock.speed = 1|2`。計算には影響しない。既定は設定の `speed`（既定 1。自動では変えない＝GDD 付録A-8） |
+| ×1 / ×2 | `clock.speed = 1\|2`。計算には影響しない。既定は設定の `speed`（既定 1。自動では変えない＝GDD 付録A-8）。区間ごとに縮むか・下限があるかは §4.5 の決まりに従う |
 | スキップ | 1回目で「もう一度タップでスキップ」を 2 秒表示（実時間）、2回目で `runner.skipToEnd()`。残りの tick の G 点を 1.5 秒（実時間）で描き切り、演技・実況・カウントは出さない。最後に決着の演出（KO なら端に触れる演出 0.6 秒）だけ出す |
 | ページ非表示・画面ロック・着信 | `lifecycle` の `hidden`/`pagehide`/`freeze` で `clock.pause('hidden')`、選択肢タイマーも凍結。復帰しても `user` の一時停止として残す（GDD §3.11「一時停止のまま戻る」） |
-| 間引き | `τ(R)/speed < 0.16 秒` のとき、director は JAB・COMBO の演技 Cue を「小さな閃光＋短い音」に置き換える（GDD §3.9） |
+| 間引き | `τ(R)/speed < THIN_TAU_SEC`（既定 0.16 秒）のとき、director は JAB・COMBO の演技 Cue を「小さな閃光＋短い音」に置き換える（GDD §3.9） |
 
-### 4.5 タイムライン（`match/timeline.js`。表示時刻の割り付け。純粋関数）
-等速（×1）の「試合時刻」（秒）でイベントに開始時刻と長さを割り付ける。再生は `試合時刻 += 実経過 × speed`。値は `config/timing.js`。
+### 4.5 タイムライン（`match/timeline.js`。表示時刻の割り付け。純粋関数。持ち主は T2）
+等速（×1）の「試合時刻」（秒）でイベントに開始時刻と長さを割り付ける。値はすべて `config/timing.js` に置き、GDD（v1.2 で入る企画オーナーの回答。演出の時間の表）が正。**タイムラインには ×1 の長さだけを持たせる**（速度は試合の途中で変わるので、倍率は再生の時計が決める）。
+
+**区間ごとの速度の決まり（GDD v1.2 Q-04・TL-2）**: タイムラインの各区間は `{scale:'full'|'none', minIntervalSec?:number}` を持つ。`PlaybackClock` は今いる区間の決まりで進める: `full` なら speed 倍、`none` なら 1 倍、`minIntervalSec` があれば、その区間の中の刻み（カウントの間隔など）が下限を割らない倍率（`min(speed, 刻み/下限)`）にする。
 
 | イベント | 長さ（×1） | 速度で縮むか | T(R) に含むか |
 |---|---|---|---|
-| tick | τ(R) = (T(R) − (R−1)·1.0) / (30R)、T(R) = 45 + 3.75·R | 縮む | 含む |
-| 先手の打撃の瞬間 | tick 開始から 0.40·τ | — | — |
-| 後手の打撃の瞬間・G 点の追加 | tick 開始から 0.60·τ（GDD「60%」。§15 Q-05） | — | — |
-| ラウンド間インターバル（break） | 1.0 秒 | 縮む | 含む |
-| ダウンのカウント | 0.6 + 0.35·k 秒（k=2〜9。平均 k≈5.5 で約 2.5 秒＝GDD 時間モデル）、KO（10カウント）は 4.1 秒 | **縮む（暫定。§15 Q-04）** | 含まない |
-| 選択肢 | スロー 0.5 秒（実時間）＋入力待ち（実時間） | 縮まない | 含まない |
-| TKO の沈み込み | 0.6 秒（GDD §3.7） | 縮む | 含まない |
-| 決着後の余韻 | 1.5 秒 → 結果画面 | 縮む | 含まない |
-
-- **P1-T1 の検査**: 判定まで進んだ試合のタイムラインで「tick と break の長さの合計 = T(R)」（浮動小数の誤差 1ms 未満）をユニットテストし、さらに手動時計で ×1 再生したときの「最初の tick 開始〜最後の tick 終了」から停止（カウント・選択）を除いた時間が T(R)±2 秒であることを E2E で確かめる。
+| tick | τ(R) = (T(R) − (R−1)·1.0) / (30R)、T(R) = 45 + 3.75·R | 縮む（full） | 含む |
+| 打撃の瞬間（ヒットフレーム） | 1 tick に両者が打つとき: 先手 **0.40·τ**、後手 **0.60·τ**。片方だけ・決着の打撃は 0.60·τ。2 つの間が実時間で `HIT_MIN_GAP_MS=60` ms 未満なら先手を前にずらし、`HIT_FIRST_MIN_FRAC=0.15`（15%）より前にはしない | — | — |
+| G 点の追加・線の先端 | 線の先端は先手のインパクトで動き始め、後手のインパクトでその tick の G に着く（間は直線で補う。表示だけで状態 G は変えない＝I4）。G 点の確定は 0.60·τ | — | — |
+| ラウンド間インターバル（break） | 1.0 秒（回復の線の動き 0.3 秒を含む） | 縮む（full） | 含む |
+| ダウンのカウント | `countSec(k, n)`（k＝何カウントで立つか、n＝その試合で何回目のダウンか）: n=1 は **1.2 + 0.26·k**、n=2 は **0.8 + 0.16·k**、n≥3 は **0.6 + 0.13·k** 秒 | 縮む（下限あり: カウントの間隔が n=1 は 0.13 秒、n≥2 は 0.10 秒を割らない） | 含まない |
+| KO（10 カウント） | **3.2 秒**（n によらない）→ スタンプ | 縮む（スタンプは縮めない＝none） | 含まない |
+| TKO の沈み込み | 0.6 秒 | 縮む | 含まない |
+| 判定の発表 | `DECISION_SEC` = **2.4 秒**（判定の試合だけ） | **縮まない（none）**。タップで飛ばせる | 含まない |
+| 決着後の余韻 → 結果画面 | 1.2 秒 | 縮む | 含まない |
+| 選択肢 | スロー `choiceSlowSec(m)`（m＝その試合で何回目の選択か。既定 0.5 秒）＋入力待ち（実時間） | 縮まない | 含まない |
+- 値の出典: 企画オーナーの回答（`docs/pm/lead_designer_drafts.md` §4.1・§4.2、decision_log T-005・T-006）。GDD v1.2 に入ったら GDD の節番号に付け替える。04 の演出表（§6.2〜§6.4）はこの値に合わせる（UI-M5 は 1 回目のダウンに限る形に直す。L-14）。
+- **REQ-029（判定試合の等速の実時間 120 秒以内。D-044）**: 実時間 ＝ T(R) ＋ 選択の停止（時間モデルでは 1 回 5.3 秒、オートは 0 秒）＋ カウント ＋ 判定の発表。`sim accept` の QS-08 が `buildTimeline` そのもので R ごとの分布（P95・P99・最大・120 秒超の件数）を出す（sim の中に別の式を書かない）。超えた試合はシードと内訳を出す。120 秒を超える試合が出たら `choiceSlowSec(m)` の 2 回目以降を 0.3 秒にするなど、`config/timing.js` の値だけで直す（PM 判断。06 §15.2）。KO などの早い決着は 1 分を下回ってよい（D-045）。
+- **P1-T1 の検査**: 判定まで進んだ試合のタイムラインで「tick と break の長さの合計 = T(R)」（浮動小数の誤差 1ms 未満）をユニットテストし、さらに手動時計で ×1 再生したときの「最初の tick 開始〜最後の tick 終了」から停止（カウント・選択・判定の発表）を除いた時間が T(R)±2 秒であることを E2E で確かめる（E2E-14）。区間ごとの速度の決まりは、×2 で再生したときの各区間の実時間が表のとおりになることをユニットで確かめる。
 - カウント中の線の表示値 `G_disp`（GDD §3.7）はタイムラインの count 区間の中で director が計算する（I4: 状態 G は変えない）。
+- 間引き（§4.4）の閾値 `THIN_TAU_SEC`（既定 0.16 秒）も `config/timing.js` に置く（演技させる条件の見直しは 04・企画オーナー。批評 experience [16]）。
 
 ### 4.6 中断と再開
 | 状況 | 動作 |
@@ -1059,7 +1219,7 @@ export class MatchRunner {
 - バッファ（再生位置より先の計算済みイベント）は `MatchRunner` と `director` の内部だけが持つ。シーンには再生位置までの Cue しか渡さない。
 - `__game.getMatch()` は再生位置までの要約だけを返す（デバッグ用の `__game.debug.peekBuffer()` は `?debug=1` のときだけ）。
 
-### 4.8 性能見積り（T2 のベンチで実測して更新する）
+### 4.8 性能見積り（T2 のベンチで実測して更新する。予算の正は guidelines §1）
 | 処理 | 本数 | 目標（中位 Android） |
 |---|---|---|
 | 画面の試合 1本（record='full'、12R） | 1 | 5ms 以下（区間ごとに分かれるのでさらに小さい） |
@@ -1074,17 +1234,25 @@ export class MatchRunner {
 
 ### 5.1 起動シーケンス（`app/boot.js`）
 ```
-1. env を判定（iOS/Android/standalone/touch/file:/secureContext）。<html> に data-* 属性で付ける
-2. viewport を初期化（--app-h・セーフエリア・レイアウトモード）。回転とリサイズの購読を開始
+0. performance.mark('boot:start')。meta（ringline.meta.v1）の bootFail を +1 して保存（読めなければメモリだけ）
+   → bootFail が 2 以上（2 回続けて起動に失敗）ならセーフモード（下記）へ
+1. env を判定（iOS/Android/standalone/inApp/touch/file:/secureContext）。<html> に data-* 属性で付ける
+   - standalone ＝ matchMedia('(display-mode: standalone)').matches か navigator.standalone === true
+   - ?debug=1 のときだけ window.__GAME_ENV__ を本物の判定の上に重ねる（E2E 用。guidelines §6.2）
+2. viewport を初期化（--app-h・セーフエリア・レイアウトモード・tier）。回転とリサイズの購読を開始
 3. kv（localStorage）をプローブ → 使えなければメモリ縮退し「保存できない環境です」を常時表示
-4. 設定を読む（壊れていれば既定値）
-5. ImageStore をプローブ（IndexedDB → localStorage → メモリ。§7.7）。※待つのは最大 2 秒、超えたら縮退して後で再試行
-6. セーブ・殿堂を読む（§9.3: チェックサム → 移行 → 検証 → 失敗なら控え → それも失敗なら初期化の確認）
+4. 設定を読む（壊れていれば既定値。§9.3 の検証を通す）
+5. ImageStore のプローブを**開始だけ**する（IndexedDB → localStorage → メモリ。§7.7）。**完了を待たない**
+   （タイトルは画像を使わない。画像が要る画面に入るときに完了を待つ。起動の予算 guidelines §1.2）
+6. セーブ・殿堂を読む（§9.3: 大きさ → checksum32 → 安全な JSON.parse → 移行 → 検証 → 失敗なら控え → それも失敗なら初期化の確認）
+   → 画像との参照の整合は、ImageStore のプローブの完了後に裏で確かめる（QU-02）
 7. store・router・loop・audio（未開始）を作る。window.__game を公開
 8. 音声の解除待ちを登録（最初の pointerup/touchend/click/keydown で AudioContext を作って resume。§8.2）
-9. career.phase==='fight' なら試合の再開へ。そうでなければ S01 タイトルへ
-10. navigator.storage.persist() は「はじめる」の初回タップ時に1回だけ要求（I-014。ユーザー操作の中で呼ぶ）
+9. career.phase==='fight' なら試合の再開へ。そうでなければ S01 タイトルへ。backupAdvice を計算して案内を出す（§7.8）
+10. 最初のシーンが入力を受け付けたら performance.mark('app:ready')、__game.ready を解決、meta.bootFail を 0 に戻す
 ```
+- **セーフモード**（起動の失敗が続くとき。TR-13、guidelines §3）: 最小の画面（DOM だけ。Canvas・音・ImageStore を使わない）で「起動に問題があります」と、①生のセーブを書き出す（`ringline.save.v1` などの文字列をそのままファイルにする）②控え（`.prev`）に戻す ③セーブを初期化する（殿堂は残す）④もう一度起動する、を出す。どれかを選んだら bootFail を 0 に戻す。
+- `navigator.storage.persist()` は起動では呼ばない。**最初の書き出しか最初の画像の保存の操作の中で** 1 回だけ要求する（§7.8、guidelines §4.7 T2）。
 
 ### 5.2 シーン（`app/router.js`）
 ```js
@@ -1153,8 +1321,8 @@ router.back()                              // popstate で呼ばれる。試合�
 **(1) HTML の head（`tools/build.mjs` が生成）**
 ```html
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-<ビルドで計算>'; style-src 'unsafe-inline'; img-src data: blob:; font-src 'none'; connect-src 'none'; media-src 'none'; worker-src 'none'; frame-src 'none'; object-src 'none'; manifest-src data:; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; worker-src blob:; manifest-src data:; connect-src 'none'; font-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="theme-color" content="（04 の地色）">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -1167,8 +1335,8 @@ router.back()                              // popstate で呼ばれる。試合�
 <link rel="manifest" href="data:application/manifest+json,…">  <!-- §下記 -->
 <title>リングライン</title>
 ```
-- **CSP**: 外部への通信（fetch・画像・フォント・フォーム送信）をブラウザ自体に禁止させる。「外部送信なし」（00・P1-E2・P1-D2）を構造で保証する。インラインの `<script>` と `<style>` だけを許す（`eval` は使わない）。
-- **マニフェスト**: `{"name":"リングライン —拳で描く人生曲線—","short_name":"リングライン","display":"standalone","orientation":"portrait","background_color":…,"theme_color":…,"icons":[{"src":"data:image/png;base64,…","sizes":"192x192"},{"src":"…","sizes":"512x512"}]}` を data URI でインライン化。`start_url`・`scope` は書かない（data URI 基準の相対 URL は解決できないため。仕様上、省略すると文書の URL が使われる）。Android Chrome が data URI のマニフェストを受け付けるかは **P1-1 スパイク S-3** で確認し、受け付けない場合も「ホーム画面に追加」（ブラウザのショートカット）は使える。iOS は `apple-*` メタとアイコンで動く。Service Worker は使わない（GDD §10.1）。
+- **CSP（ADR-0006、guidelines §4.2 が正）**: 外部への通信（fetch・画像・フォント・フォーム送信）をブラウザ自体に禁止させる。「外部送信なし」（00・P1-E2・P1-D2）を構造で保証する。`<meta charset>` を head の最初、CSP メタをその次に置き、どの script・style・link よりも前にする。**スクリプトは `'unsafe-inline'` にせず、インラインの `<script>` 1 本の SHA-256 をビルドで計算して書く**（注入された `<script>`・インラインのイベント属性・`eval`・`new Function` は動かない）。`style-src` は `'unsafe-inline'` のまま。音は WebAudio の合成だけなので `media-src 'none'`、Worker は使わないので `worker-src 'none'`。dev ビルド（`--dev`）だけ、ライブリロードのために `connect-src 'self'` とライブリロード用スクリプトのハッシュを足す（本番の dist には入らないことを `lint` で検査）。
+- **マニフェスト**: `{"name":"リングライン —拳で描く人生曲線—","short_name":"リングライン","display":"standalone","orientation":"portrait","background_color":…,"theme_color":…,"icons":[{"src":"data:image/png;base64,…","sizes":"192x192"},{"src":"…","sizes":"512x512"}]}` を data URI でインライン化。`start_url`・`scope` は書かない（data URI 基準の相対 URL は解決できないため。仕様上、省略すると文書の URL が使われる）。Android Chrome が data URI のマニフェストを受け付けるかは、Android の実機が無いので確かめない（D-043。Chromium のエミュレーションで読み込みのエラーが無いことだけを見る）。受け付けない場合も「ホーム画面に追加」（ブラウザのショートカット）は使える。iOS は `apple-*` メタとアイコンで動く。Service Worker は使わない（GDD §10.1）。
 - **アイコン**: SVG は data URI にできるが、iOS の `apple-touch-icon` は PNG が必要なので、ビルド時に Node（`tools/icon.mjs`: 自前の簡易ラスタライザで図形を塗り、`node:zlib` で PNG を組み立てる）で 180/192/512px を作る。iOS が data URI のアイコンを使わず画面のスクリーンショットになる場合がある → スパイク S-3 で確認。
 
 **(2) 高さ・セーフエリア・はみ出し**
@@ -1188,15 +1356,18 @@ input, select, textarea { font-size: 16px; }                              /* iOS
 - 画面全体は固定（`position:fixed`）にし、スクロールは `.scroll` の中だけ → iOS のバウンスと Android の引っ張って更新（試合中の誤リロード）を防ぐ。
 - 横スクロールの禁止: `#app { overflow-x: hidden }` に頼らず、各画面の幅を `min(100%, 480px)` で組む。E2E の P1-M1 で `scrollWidth ≤ clientWidth` を全シーンで検査。
 
-**(3) レイアウトモードと回転（`platform/viewport.js`）**
-| モード | 条件（CSS px） | 内容 |
-|---|---|---|
-| `portrait` | 既定 | 縦積み（GDD §10.5） |
-| `portrait-compact` | 試合画面の残り高さ < 600px | 能力値を4能力＋…、2Dボクサー26%・グラフ48%・能力値26%（GDD §10.5） |
-| `wide` | 幅 ≥ 900 かつ 幅/高さ ≥ 1.3 | PC 横長（GDD §10.6）。他の画面は中央 480px カラム |
-| `rotate-hint` | 横向き かつ 高さ < 500 かつ タッチ端末 | 「縦向きでどうぞ」オーバーレイ（閉じたら `wide` を高さに合わせて縮小表示） |
+**(3) レイアウトモードと回転（`platform/viewport.js`。計算は `ui/match/layout.calc.js`）**
+判定は**上から順に**行い、最初に当てはまったものにする（批評 consistency [0]）。
+| 順 | モード | 条件（CSS px） | 内容 |
+|---|---|---|---|
+| 1 | `rotate-hint` | タッチ端末（`pointer: coarse`）かつ 横向き かつ 高さ < 500 | 「縦向きでどうぞ」オーバーレイ。幅が 900 以上の横向きスマホ（915×412 など）もこちらになる |
+| 2 | `wide` | 幅 ≥ 900 かつ 幅/高さ ≥ 1.3 かつ **高さ ≥ 600** | PC 横長（GDD §10.6、04 §4.7.4）。他の画面は中央 480px カラム |
+| 3 | `portrait` | 上のどれでもない | 縦積み（GDD §10.5）。幅が広い場合は中央寄せ（コンテンツ 480px、試合 560px） |
+- **試合画面の段（tier）**は 04 §5.1 が正（GDD v1.2 04 Q-01、TL-3）: `H_avail = visualViewport.height − safe-top − safe-bottom` で、N（≥760）／C（600〜759）／X（500〜599）。各領域の高さの式は 04 §5.1 の表、±8px のヒステリシス、tier の切り替えは 200ms のフェード。tier C を主な形として扱う（Safari のタブ表示。GDD v1.2 Q-12）。03 v1.0 の `portrait-compact`（残り < 600px）は廃止。
+- `rotate-hint` を閉じた後の表示（縦レイアウトを縮小するか、横長レイアウトを縮小するか）は**企画オーナーの決定待ち**（02・03 v1.0 は横長、04 §2.4 は縦。D-026）。決まるまでは 04 §2.4（縦レイアウトを高さに合わせて縮小）で実装する。
 - `ResizeObserver(#app)` と `visualViewport.resize`・`orientationchange` を 1 本にまとめ、100ms の間引きで `layout` を更新 → `router` が現在のシーンの `resize(layout)` を呼ぶ。Canvas はその時点で作り直す（§6.2）。
 - 画面の向きの固定（Screen Orientation API）は iOS で使えないので使わない。
+- E2E の検査サイズ（E2E-12・UI-L5 の拡張）: 844×390、915×412、932×430、926×428（→ rotate-hint）、1024×640・1280×720（→ wide）、1180×820 のタッチ（iPad 横 → wide）。
 
 **(4) その他**
 - **画面スリープ防止**: 試合中だけ `navigator.wakeLock.request('screen')`（使える環境のみ。安全なコンテキストが必要なので LAN の http では無効。失敗しても無視）。
@@ -1213,7 +1384,8 @@ input, select, textarea { font-size: 16px; }                              /* iOS
 | 画面遷移のアニメ | 120ms のフェード | なし |
 - **自動切替（`fx:'auto'`）**: 試合中に 2 秒ごとの平均フレーム時間を測り、22ms 超（約 45fps 未満）が 3 回続けば lite へ。lite でも 33ms 超が続けば 2Dボクサーを 30fps 描画（1 フレームおき）にする。戻すのは次の試合の開始時だけ（ちらつき防止）。
 - `prefers-reduced-motion: reduce` なら揺れ・粒子・フェードを常に止める。
-- 目標: 平均 60fps、最低 30fps。P1-P1（中位 Android で平均 45fps 以上）を実機で測り、`__game.debug.fps()` で E2E からも読む。
+- 目標と測り方は guidelines §1.3（中位相当＝Chromium の CPU 4 倍で平均 45fps 以上・p95 33ms 以内、目標 50fps、低位相当＝CPU 6 倍の軽量モードで 30fps 以上）。Android の実機は無いので、P1-P1 は CPU 低速化の値で判定する（D-046、ADR-0014 §6）。`__game.debug.fps()` で E2E からも読む。
+- 試合が始まった後も予報・答え合わせの計算が残っているときは、時間分割の 1 区切りを 4ms にする（§3.4）。
 
 ---
 
@@ -1273,7 +1445,7 @@ export class Surface {
 - **間引き**（§4.4）: 演技しない JAB・COMBO は「グローブの位置に小さな閃光」だけ。
 
 ### 6.5 DOM のオーバーレイ（`ui/match/overlay.js`）
-- 実況テロップ（1行・全角24字・1.6 秒に1行まで）、理由ティッカー（1行）、カウントの大きな数字、ラウンド開始の帯。`textContent` だけで更新（innerHTML 禁止）。
+- 実況テロップ（**1行・全角20字**・1.6 秒に1行まで。帯は常に 1 行で折り返さない。GDD v1.2 04 Q-02、TL-3）、理由ティッカー（1行）、カウントの大きな数字、ラウンド開始の帯。`textContent` だけで更新（innerHTML 禁止）。
 - 実況の選択は `match/commentary.js`（純粋）: `(イベント種別, ΔG 帯, 序盤/中盤/終盤, HP 状態)` でテンプレートを引き、優先度（KO・ダウン ＞ 逆転・ラッシュ・選択 ＞ 強打 ＞ 雑談）で1行に絞る。乱数は `hash32(fxSeed, t, 1)` の派生（本番の乱数は使わない）。
 
 ### 6.6 04（UI・ビジュアル設計）との契約
@@ -1328,25 +1500,28 @@ NPC/子: rng(face) ──▶ generate.js randomParts(rng, role) ─┐
 ```js
 /**
  * @param {PortraitParts} parts
- * @param {{uid?:string, phase?:1|2|3}} [opts]   // uid の既定は hash32 の16進（パーツ値から決定的に作る）
- * @returns {string}  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 240">…</svg>'
+ * @param {{sizeClass:'L'|'M'|'S'|'XS', uid?:string, phase?:1|2|3}} opts
+ *   // sizeClass は 04 §10.9 の表示サイズ区分（viewBox の切り出し・線の倍率・XS で省くパーツ）。uid の既定はパーツ値と区分の hash32 の16進
+ * @returns {string}  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="…">…</svg>'（正方形。04 §10.9）
  */
 export function buildPortraitSvg(parts, opts) {}
 ```
 - 重ね順は GDD §10b.1（背景 → 後ろ髪 → 首・肩・服 → 耳 → 輪郭 → 影 → 年齢線 → 傷 → 鼻 → 口 → 目 → 眉 → ヒゲ → 前髪 → アクセサリ → 主線の強調）。髪は「後ろ髪」と「前髪」の2関数を持つ。
 - ハッチングの `<pattern>` などの id には `uid` を付ける（同じ文書に複数の SVG を置いても衝突しない。`<img>` 表示なら文書が分かれるので元々衝突しないが、Canvas 合成やインライン利用に備える）。
-- **決定性**: 同じ parts → 同じ文字列（数値は小数第2位で丸めて文字列化）。ユニットテストで「全プリセットの SVG 文字列の hash32」をゴールデン値として固定し、意図しない絵柄の変化を検出する（04 の絵柄更新時はゴールデン値を更新）。
+- **表示区分（批評 consistency [8]。テックリードの決定）**: 04 §10.9 のとおり、表示サイズの区分（L／M／S／XS）ごとに別の SVG を作る（区分ごとに viewBox の切り出し・線の倍率・省くパーツが違う）。DOM の表示は §7.5 の data URI の `<img>` を使い、04 §10.10 の Canvas の手順は Canvas に描く用途だけにする。
+- **決定性**: 同じ parts・同じ区分 → 同じ文字列（数値は小数第2位で丸めて文字列化）。ユニットテストで「全プリセット × 全区分の SVG 文字列の hash32」をゴールデン値として固定し、意図しない絵柄の変化を検出する（04 の絵柄更新時はゴールデン値を更新）。1 枚の SVG 文字列は 12KB 以下（UI-P3）。
 - 組み合わせ数の検査: `PART_KINDS` の variants 数から「輪郭×髪型×目×眉×口 ≥ 数千」をテストで確認（GDD C-8 の下限）。
 
 ### 7.4 NPC・子の顔の決まり方
 - `randomParts(createRng(deriveSeed(world,'face',charId)), role)`: 各パーツを役割の重みで `rng.weighted` で選ぶ（パーツの種類順 = `PART_KINDS` の順に引く）。
-- **生成したパーツ値は NPC と一緒にセーブに保存し、以後は再生成しない**（GDD §10b.5。生成器を更新しても既存の顔は変わらない）。P1-D3 は「オファー・試合・年表・再戦で `npcs[id].portrait.parts` が同一で、描画に使われた SVG の hash も同一」を E2E とユニットで検査。
+- **生成したパーツ値は NPC と一緒にセーブに保存し、以後は再生成しない**（GDD §10b.5。生成器を更新しても既存の顔は変わらない）。P1-D3 は「オファー・試合・年表・再戦で `npcs[id].portrait.parts` が同一で、**同じ表示区分なら** SVG の hash も同一」を E2E（E2E-09）とユニットで検査。
+- NPC のパーツは編集できない（ユーザー画像の設定と「標準絵に戻す」だけ）。対戦相手へのユーザー画像の設定の導線（年表・結果画面）は 02・04 が決める（批評 consistency [15]）。技術は `setPortrait`（§2.4）で受ける。
 - 子（P3）: 親A 45%・親B 45%・ランダム 10%（派生シード `child`）。親がユーザー画像でも保持している `parts` から継ぐ。
 
 ### 7.5 表示とキャッシュ（`portrait/render.js`、`ui/components/portraitImg.js`）
 | 用途 | 方式 | キャッシュ |
 |---|---|---|
-| DOM の肖像（全画面の 20〜160px） | `<img src="data:image/svg+xml;charset=utf-8,…">`（SVG 文字列を `encodeURIComponent`）。ベクターなので1枚の URI を全サイズで使い回す | キー = パーツ値の hash32。LRU 128 件（文字列なので軽い） |
+| DOM の肖像（全画面の 20〜160px） | `<img src="data:image/svg+xml;charset=utf-8,…">`（SVG 文字列を `encodeURIComponent`）。区分（§7.3）ごとに 1 枚の URI を作り、同じ区分のサイズで使い回す | キー = パーツ値の hash32＋区分。LRU 128 件（文字列なので軽い） |
 | Canvas に描く肖像（人生グラフのピン 20px など。P2） | 上の `<img>` を `drawImage` → `createImageBitmap` でサイズ別に保持 | キー = hash＋サイズ×DPR。LRU 64 件（GDD §10b.6）。破棄時に `bitmap.close()` |
 | ユーザー画像 | ImageStore の `bytes` → `Blob` → `URL.createObjectURL` | id ごとに1つ。差し替え・削除で `revokeObjectURL` |
 - GDD §10b.6 の「表示サイズごとに SVG→Canvas→ImageBitmap」は、DOM 表示ではベクターのまま `<img>` に渡す方が軽く鮮明なので、**Canvas に描く用途だけ**に適用する（§15 Q-07）。ランキング13人の一覧も `<img>` 13個で1フレーム以内に出る（SVG のラスタライズはブラウザがスレッド外で行う）。
@@ -1356,15 +1531,16 @@ export function buildPortraitSvg(parts, opts) {}
 | 段階 | 実装 | 注意・ブラウザ差 |
 |---|---|---|
 | 1. 選ぶ | 非表示の `<input type="file" accept="image/*">` を、ボタンの `click` 内で `input.click()`（ユーザー操作の中で開く）。`capture` 属性は付けない（iOS・Android でカメラロール／カメラ／ファイルを選べるように） | iOS は HEIC を JPEG に変換して渡すと GDD にあるが、**スパイク S-5 で実機確認**。Android で HEIC を選ばれて読めない場合は段階2の失敗として扱う |
-| 2. 検査 | `file.size > 20MB` → 断る。`file.type` が空でもデコードを試す（一部 Android は type が空） | — |
-| 3. デコード | `URL.createObjectURL(file)` → `new Image()` → `await img.decode()`。失敗したら `createImageBitmap(file)` を試す。両方失敗 →「この画像は読み込めませんでした」 | **EXIF の向きは `<img>` に任せる**（現行ブラウザは `image-orientation: from-image` が既定で、`drawImage(img)` も向きを適用する）。`createImageBitmap` の `imageOrientation` オプションはブラウザ差があるので主経路にしない。実機で S-5 確認 |
+| 2. 検査（guidelines §4.5 I1〜I3、ADR-0009） | `file.size > 20MB` → 断る。**先頭のバイトで形式を判定**（JPEG・PNG・GIF・WebP・BMP・AVIF・HEIC。`file.type` と拡張子は信じない。SVG・テキスト・不明は断る）。**ヘッダーから寸法を読み**、幅か高さが 16,384px 超、または 6,400 万画素超なら断る（読めない形式はデコードを試す）。判定とヘッダーの読み取りは `platform/imageSniff.calc.js`（純粋。ユニットテスト） | 受け入れ基準は GDD v1.2・06 §15.2 の REQ-056（ADR-0013）: PNG・JPEG・WebP・GIF（1 枚目）は全端末、HEIC は iOS で保証 |
+| 3. デコード | `URL.createObjectURL(file)` → `new Image()` → `await img.decode()`（**10 秒で打ち切る**）。失敗したら `createImageBitmap(file)` を試す。両方失敗 →「この画像は読み込めませんでした」（理由つき。例外を外に漏らさない） | **EXIF の向きは `<img>` に任せる**（現行ブラウザは `image-orientation: from-image` が既定で、`drawImage(img)` も向きを適用する）。`createImageBitmap` の `imageOrientation` オプションはブラウザ差があるので主経路にしない。実機で S-5 確認 |
 | 4. 作業用に縮小 | 長辺 2048px 以下の作業 Canvas に1回だけ描き、`img.src=''`・`revokeObjectURL` で元画像を手放す | 4800 万画素の写真をそのまま Canvas に描くと iOS の画素上限（16.7M）とメモリで落ちる。2048 なら 16MB 程度 |
 | 5. トリミング | 280×280 の枠に作業 Canvas を CSS transform（`translate`・`scale`・`rotate(90°単位)`）で表示。状態 `{scale, tx, ty, rot}`。1本指で移動、2本指でピンチ（Pointer Events）、スライダー・±ボタン（44px）・90°回転ボタン。拡大率の下限 = 枠を埋める倍率、上限 = 切り出し元が 256px 以上残る倍率。枠の外は暗く | `touch-action:none` を枠に付ける。iOS の Safari で、ピンチがページの拡大に化けないこと（E2E では検査しにくいので実機チェックリストに入れる） |
 | 6. 切り出し・縮小 | 256×256 の Canvas に、変換の逆算で作業 Canvas の該当範囲を描く。縮小率が 2 倍を超えるときは半分ずつ段階的に縮める（ギザギザ防止）。`imageSmoothingQuality='high'`。先に背景色で塗る（透過 PNG が黒くならないように） | — |
 | 7. エンコード | `canvas.toBlob(cb,'image/jpeg',q)`。q = 0.85 → 48KB を超えたら 0.75 → 0.65。`toBlob` が無い／null なら `toDataURL` から変換。結果の `blob.type` が `image/jpeg` であることを確認 | **WebP は使わない**（Safari は WebP のエンコードに対応していない版があり、PNG が返ってくる）。JPEG は全ブラウザで同じ API で動く。256×256 は通常 15〜35KB で P1-D2（50KB 以下）を満たす |
-| 8. 保存 | `ImageRecord{id:'img_<charId>', mime, bytes:ArrayBuffer, w:256, h:256, createdAt, hash}` を ImageStore に put（同じ id は上書き）→ `store.dispatch({type:'setPortrait', charId, portrait:{…mode:'user', imageId}})` | 画像を先に保存し、成功してからセーブを書き換える（逆順だと「画像の無い user モード」が残る） |
-| 9. 差し戻し | 確認ダイアログ → `setPortrait`（mode:'gen'、imageId:null）→ ImageStore から delete | パーツは保持しているので元の顔に戻る（P1-D2） |
-- リングの色（GDD §10b.4-7）: `mode==='user'` の人物がボクサーなら、エディタで肌・髪（なし含む）・トランクスの色見本（44px）を選ばせる。既定はそれまでの標準絵の設定。
+| 8. 保存 | `ImageRecord{id:'img_<人物 ID>', mime, bytes:ArrayBuffer, w:256, h:256, createdAt, hash}` を ImageStore に put（上限の検査を先に。同じ id は上書き）→ `store.dispatch({type:'setPortrait', charId, portrait:{…mode:'user', imageId}})` | 画像を先に保存し、成功してからセーブを書き換える（逆順だと「画像の無い user モード」が残る）。**元のファイルのバイト列は保存しない**（必ず Canvas で描き直した JPEG だけ。EXIF の位置情報などを残さない＝I5） |
+| 9. 差し戻し | 確認ダイアログ → `setPortrait`（mode:'gen'、imageId:null）→ セーブと殿堂のどこからも参照されなくなった画像だけ ImageStore から delete（§2 の ID の規約） | パーツは保持しているので元の顔に戻る（P1-D2） |
+- リングの色（GDD §10b.4-7）: `mode==='user'` の人物がボクサーなら、エディタで肌・髪（なし含む）・トランクスの色見本（44px）と、**髪の形（9 種。GDD v1.2 04 Q-09）**を選ばせる。既定はそれまでの標準絵から導いた値（§2.2 の不変条件）。
+- トリミングの拡大率の上限は「切り出し元が 256px 以上残る倍率」（03 の式。小さい画像を引き伸ばしてぼやけさせない。批評 consistency [11]。04 §4.15 の「×4」はこれに合わせる）。
 - 外部送信は無い（CSP で `connect-src 'none'`。P1-D2 の E2E は `page.on('request')` で http(s) の要求 0 件を検査）。
 
 ### 7.7 ImageStore（`platform/images/*`）
@@ -1390,20 +1566,27 @@ export async function openImageStore() {}   // プローブして最初に使え
 - **Blob ではなく ArrayBuffer で保存する理由**: Safari の一部の版・プライベートモードで Blob の保存が失敗する既知の問題を避ける。ArrayBuffer は構造化複製で確実に保存できる。
 - `onversionchange` で DB を閉じる（別タブの更新を妨げない）。トランザクションは1操作1つ（`readwrite` を長く持たない）。
 
-### 7.8 容量の見積りと上限（`config/storage.js`）
-| 項目 | 見積り | 上限・扱い |
-|---|---|---|
-| ユーザー画像 1 枚 | 256×256 JPEG 15〜35KB（最大 48KB に収める） | 50KB（P1-D2） |
-| 画像の枚数（idb） | 100 枚 × 最大 48KB ≒ 4.8MB | **100 枚**（GDD）。80 枚で警告。IndexedDB の割り当て（数百 MB 以上）に対して十分小さい |
-| localStorage の予算 | ブラウザの上限は約 5MB だが、UTF-16 で数える実装があるため **250 万文字**を安全な予算とする | 下表 |
-| セーブ本体 | Phase1: 約 100K 文字（NPC 60人×0.6K、試合 25件×1.5K、他）。Phase3 の3世代で約 300K | 目標 400K 文字未満（GDD「1MB 未満」より厳しく。下の控えと合わせるため） |
-| セーブの控え（1世代前） | 本体と同じ | 本体と同じ |
-| 殿堂・記録 | Phase1 は数十 KB。P3 のアーカイブ30試合×約3K = 90K | 200K 文字 |
-| 設定 | 1K 未満 | — |
-| 画像（`ls` 縮退時） | 1 枚 base64 で約 30〜65K 文字 | **合計 100 万文字（約 18〜30 枚）**。GDD §10b.4 の「2MB」は、セーブ＋控え＋殿堂と同じ 250 万文字の予算に収まらないため縮める（§15 Q-10） |
-| 合計（最悪） | 400K＋400K＋200K＋1,000K ＝ 2.0M 文字 | 250 万文字に収まる |
-- 書き出しファイル: 画像 100 枚 × 48KB × 4/3（base64）＋セーブ等 ≒ 最大 7MB。読み込みの上限は 20MB。
-- **iOS の 7 日間の削除（I-014）**: ①「はじめる」の初回に `navigator.storage.persist()` を要求（安全なコンテキストのみ）②ホーム画面に追加していない iOS Safari では、タイトルとホームに「ホーム画面に追加すると、データが消えにくくなります」を1回出す ③最後の書き出しから 7 日以上たっていて、iOS かつ非 standalone なら、ホームに「データを書き出しておきましょう」を出す（最終書き出し日時は端末ごとの記録として `ringline.meta.v1` の `lastExportAt` に持つ。§9.1）。
+### 7.8 容量の上限と、iOS の保存の削除・ホーム画面のアプリへの移し方
+**容量の上限**（正は guidelines §1.6。値は `config/storage.js`・`config/budget.js`）
+| 項目 | 上限・扱い |
+|---|---|
+| ユーザー画像 1 枚 | 256×256 の JPEG。保存の目標 48KB、受け入れ基準 50KB（P1-D2）、書き出しファイルの読み込みでの許容 64KB |
+| 画像（IndexedDB） | **100 枚以下かつ合計 5,000,000 バイト以下**（80 枚で警告）。`put` の前に `usage()` で検査し、超えるなら保存せず `{ok:false, reason:'limit'}` を返す。画面は「あと 0 枚」を出し、標準絵のまま続けられる（GDD v1.2 Q-10） |
+| 画像（localStorage 縮退時） | 合計 1,000,000 文字以下（GDD §10b.4 の「2MB」は使わない。GDD v1.2 Q-10） |
+| localStorage の全体 | 2,500,000 文字を安全な予算とする（実効の上限はスパイク S-2） |
+| セーブ本体 | 400,000 文字未満（警告 300,000）。控え（`.prev`）を含めて 800,000 文字。読み込み時に 1,000,000 文字を超えるものは壊れたデータとして扱う |
+| 殿堂 | 200,000 文字未満（読み込み時の拒否は 500,000 文字超） |
+| 設定・meta | 各 4,000 文字未満（拒否は 16,000 文字超） |
+| 書き出しファイル | 画像 10 枚で 1MB 以下、100 枚で 8MB 以下。読み込める上限 20MB |
+- 見積り（03 v1.0）: Phase1 のセーブは約 100K 文字（NPC 60人×0.6K、試合 25件×1.5K、他）、Phase3 の 3 世代で約 300K。10 世代の大きさは QS-05 で測る。
+
+**iOS の 7 日削除（I-014・QR-009）とホーム画面のアプリへの移し方（I-035・QR-049）**: 方針と受け口の正は guidelines §4.7（T1〜T6 と「技術側の受け口」「ホーム画面のアプリへの移し方」）、ADR-0004 の追補。文言と出す時機は企画オーナーが 04 で決める（GDD v1.2 04 Q-14、申し送り L-15）。実装の要点:
+- 判定は純粋関数 `core/backup.js` の `backupAdvice(meta, save, env, nowIso)`。返す値: `installHint`（ホーム画面への追加の案内）、`installFlow`（`'exportFirst'`＝セーブがあれば先に書き出しを求める／`'direct'`）、`importHint`（ホーム画面のアプリの初回起動で保存領域が空なら、読み込みを案内）、`transferredNotice`（移した後の Safari 側に「ここのデータは更新されません」）、`exportPrompt`（書き出しの促し。理由: 初回の 3 試合の後・キャリアの終わり・殿堂入り・最後の書き出しから 7 日以上かつその後 3 試合以上・一度も書き出していない）、`persistAsk`。しきい値は `config/backup.js`。
+- 記録は `ringline.meta.v1`（§2.6 `BackupMeta`）。meta が無い（削除の後）のは「一度も書き出していない」と同じに扱う。タイトルには「データを読み込む」を常に置く。
+- `navigator.storage.persist()` は、最初の書き出しか最初の画像の保存の**操作の中で** 1 回だけ要求し、結果を meta と端末診断に出す（許可されても削除の対象外になるとは保証されない前提で設計する）。`navigator.storage` が無い（http・古い版）ときは `'unsupported'`。
+- iOS ではホーム画面のアプリと Safari の保存領域が**分かれるものとして扱う**。移す手段は書き出し → 読み込みだけ。ホーム画面のアイコンを消すと、そのアプリのデータも消えると考えて案内する。Android は同じ保存領域と理解しているが未確認（実機なし）なので、移し方の案内は iOS だけに出す。
+- テスト: `backupAdvice` のユニット（環境・保存領域・記録の組み合わせ）、E2E-26（QE-12。起動前の環境の偽装は `window.__GAME_ENV__`）、実機 DEV-06（ホーム画面から起動・persist の結果）と DEV-13（Safari → ホーム画面のアプリの移し替え。Web Share に https が要るので I-025 の環境で）。
+
 
 ---
 
@@ -1444,7 +1627,7 @@ AudioContext（latencyHint:'interactive'）
 
 ### 8.4 iPhone の消音スイッチ
 - 既定では WebAudio は消音スイッチに従って鳴らない（iOS の標準動作。ユーザーの意図を尊重）。設定 S19 に「iPhone のマナーモード中は音が鳴りません」と1行書く（GDD §11.1）。
-- 設定「マナーモードでも鳴らす（iPhone）」（`iosPlayback`、既定 OFF）を ON にしたら、`navigator.audioSession` があれば `type='playback'` にする（Safari 16.4+）。無ければこの設定を出さない。**挙動は実機スパイク S-6 で確認**。
+- 設定「マナーモードでも鳴らす（iPhone）」（`iosPlayback`、既定 OFF。GDD v1.2 04 Q-07）を ON にしたら、`navigator.audioSession` があれば `type='playback'` にする（Safari 16.4+）。**`'audioSession' in navigator` で機能検出し、無ければこの設定を出さない**（http で使えない場合も、これで自然に隠れる）。挙動と https の要否は実機スパイク S-6 で確かめる（I-025 の環境。TL-7）。
 
 ### 8.5 ミット・タップのタイミング（GDD §6.4）
 - 拍は `music.js` のスケジューラで音声時計（`ctx.currentTime`）に予約する（100BPM、12 ノーツ）。
@@ -1462,11 +1645,11 @@ AudioContext（latencyHint:'interactive'）
 ### 9.1 保存キー（`config/storage.js`）
 | キー | 中身 | 備考 |
 |---|---|---|
-| `ringline.save.v1` | `{sum, body}`（body = SaveData の JSON 文字列、sum = hash32(body) の16進） | 受理したコマンドごとに保存 |
+| `ringline.save.v1` | `{sum, body}`（body = SaveData の JSON 文字列、sum = checksum32(body) の16進。§9.2） | 受理したコマンドごとに保存 |
 | `ringline.save.v1.prev` | 1 つ前に正常に保存できた `{sum, body}` | 本体が壊れたときの復旧用 |
 | `ringline.hall.v1` | `{sum, body}`（HallData） | セーブを削除しても残す（GDD §9.3） |
 | `ringline.settings.v1` | Settings の JSON | 壊れていたら既定値 |
-| `ringline.meta.v1` | `{lastExportAt, persistAsked, installHintShown}` | 端末ごとの案内の記録 |
+| `ringline.meta.v1` | `BackupMeta`（§2.6） | 端末ごとの案内の記録と起動の失敗の回数。書き出しファイルには入れない |
 | `ringline.img.<id>` | 画像（`ls` 縮退時のみ） | §7.7 |
 | IndexedDB `ringline` / `images` | ImageRecord | §7.7 |
 - キー名の `v1` は「キーの世代」で、通常の形式変更は中の `schema` 番号とマイグレーションで扱う。キーの世代を変えるのは、移行できない全面改訂のときだけ。
@@ -1476,24 +1659,34 @@ AudioContext（latencyHint:'interactive'）
 ```
 save(saveData):
   body = JSON.stringify(saveData)          // 値の検査（NaN・Infinity・undefined があれば dev では throw、本番はログして続行）
-  if body.length > SAVE_MAX_CHARS(400K) → 警告ログ（P3-D1 の監視）
-  try: prev = localStorage['ringline.save.v1'] があれば → localStorage['ringline.save.v1.prev'] = prev
-       localStorage['ringline.save.v1'] = JSON.stringify({sum: hex(hash32(body)), body})
-  catch (QuotaExceededError): .prev を消して再試行 → それでも失敗なら PersistResult{ok:false, reason:'quota'}
+  if body.length > SAVE_WARN_CHARS(300K) → 警告ログ。> SAVE_MAX_CHARS(400K) → 警告を画面にも（guidelines §1.6）
+  try: cur = localStorage['ringline.save.v1']
+       cur があり、かつ checksum32(cur.body) === cur.sum（本体が正しい）ときだけ → localStorage['ringline.save.v1.prev'] = cur
+       localStorage['ringline.save.v1'] = JSON.stringify({sum: checksum32(body), body})
+  catch (quota): .prev を消して再試行し、「控えを消しました」を警告 → それでも失敗なら PersistResult{ok:false, reason:'quota'}
 ```
-- `setItem` は同期でキー単位に原子的（途中まで書かれることはない）。チェックサムは「別ツールでの手編集・読み込み途中の破損・ブラウザ不具合」を検出するため。
+- `setItem` は同期でキー単位に原子的（途中まで書かれることはない）。チェックサムは「別ツールでの手編集・読み込み途中の破損・ブラウザ不具合」を検出するため（改ざんの防止ではない。guidelines §4.4 V6）。
+- **`checksum32` を使う**（`hash32` は ASCII 以外を throw するので、日本語の名前を含むセーブでは使えない。ADR-0004、TR-03）。殿堂（`ringline.hall.v1`）も同じ。
+- 壊れた本体で正常な控えを上書きしないため、ローテーションは本体のチェックサムが正しいときだけ行う（TR-14）。
+- 容量不足の判定は `name === 'QuotaExceededError'`・`code === 22`・Firefox の `NS_ERROR_DOM_QUOTA_REACHED`（1014）をまとめて `quota` にする（guidelines §4.6 S2）。
+- 書き込みの時間の予算は guidelines §1.4（Phase1 10ms、Phase3 30ms）。
 
-### 9.3 読み込みと破損の扱い
+### 9.3 読み込みと破損の扱い（検証の規則の正は guidelines §4.4 V1〜V8、ADR-0009）
 ```
 load():
   raw = localStorage['ringline.save.v1']
-  1. JSON.parse → {sum, body} → hash32(body) === sum を確認
-  2. JSON.parse(body) → migrate(data)（§9.4）→ validateSave(data)（型・値域・参照の整合）
-  3. 1〜2 のどこかで失敗 → '.prev' で 1〜2 を試す → 成功なら「直前の状態に戻しました」を表示
-  4. 両方失敗 → 壊れた raw を 'ringline.save.v1.broken' に退避（1件だけ）→「セーブが壊れていたため初期化します（殿堂は残ります）」
+  0. raw の長さが上限（1,000,000 文字）を超える → 壊れたデータとして 3 へ
+  1. safeJsonParse(raw) → {sum, body} → checksum32(body) === sum を確認
+  2. safeJsonParse(body) → migrate(data)（§9.4。各段の出力を検証）→ validateSave(data)（許可リスト方式。型・有限の数・整数・列挙・値域・
+     文字列の長さ・ID の正規表現〔§2〕・配列の長さ・参照の整合・リングの色の不変条件〔§2.2〕）→ 検証済みの値だけで新しいオブジェクトを組み立てる
+  3. 1〜2 のどこかで失敗 → '.prev' で 0〜2 を試す → 成功なら「直前の状態に戻しました」を表示
+  4. 両方失敗 → 壊れた raw を 'ringline.save.v1.broken' に退避（1件だけ。容量が足りなければ退避しない）→「セーブが壊れていたため初期化します（殿堂は残ります）」
   5. schema が現行より新しい（新しい版で保存されたデータを古い版で開いた）→ 読み込まずに「新しい版のデータです」を表示し、何も上書きしない
 ```
-- `validateSave` は依存ライブラリを使わない手書きの検査（`core/save/schema.js`）。検査の失敗は文字列の配列で返し、テストで網羅する（P3-D1「破損したセーブは安全に初期化され、殿堂は残る」）。
+- `safeJsonParse`（`core/save/safeJson.js`）: reviver で `__proto__`・`constructor`・`prototype` のキーを見つけたら `InvalidDataError` を投げて全体を拒否し、解析後に入れ子の深さ（32 まで）とノード数（200 万まで）を数える（V2）。
+- `validateSave` は依存ライブラリを使わない手書きの検査（`core/save/schema.js`）。検査の失敗は文字列の配列で返し、テストで網羅する（P3-D1「破損したセーブは安全に初期化され、殿堂は残る」、性質ベースの変異テスト guidelines §7.3）。localStorage の未知のキーは捨てて警告、書き出しファイルの未知のキーは拒否する（V3）。
+- 読み込んだオブジェクトをそのまま状態に入れない。`Object.assign(既存, 読み込んだもの)` と再帰のマージは禁止（V4）。
+- 殿堂・設定・meta も同じ手順（それぞれの上限は §7.8）。設定が壊れていれば既定値に戻す。
 
 ### 9.4 バージョンとマイグレーション（`core/save/migrate.js`）
 | 番号 | 意味 | 上げる条件 |
@@ -1518,6 +1711,7 @@ export function migrate(raw) {}
 **書き出し**
 ```
 [S19「データを書き出す」タップ①]
+  0. （最初の書き出しなら）この操作の中で navigator.storage.persist() を 1 回だけ要求する（§7.8）
   1. save・hall・settings を読む。ImageStore の全レコードを読み、bytes を base64 にする（保存済みの JPEG をそのまま。再エンコードしない）
   2. buildExport() → ExportFile（checksum 付き）→ JSON 文字列 → new Blob([..], {type:'application/json'})
   3. File 'ringline_YYYYMMDD.json' を作って保持し、ボタンを「保存する」に変える（準備に数百 ms かかるため）
@@ -1525,7 +1719,8 @@ export function migrate(raw) {}
   iOS（または standalone 表示）かつ navigator.canShare?.({files:[file]}) → navigator.share({files:[file]})
       … 共有シートの「"ファイル"に保存」で保存できる。AbortError（取り消し）は何もしない
   それ以外（Android・PC、または共有が失敗）→ <a href=objectURL download="ringline_YYYYMMDD.json"> を click
-  成功後: meta.lastExportAt を記録
+  成功後: meta.lastExportAt と meta.lastExportFightNo を記録。ホーム画面への追加の案内（installFlow:'exportFirst'）から来た書き出しなら meta.transferExportAt も記録（§7.8）
+  ボタンの名前: 共有が使えるなら「共有して保存」、それ以外は「ファイルに保存」（文言は data。GDD v1.2 Q-11）
 ```
 - GDD §10.7 は「`<a download>` を先、共有を代替」としているが、**iOS では順序を逆にする**: ホーム画面に追加したスタンドアロン表示の iOS では、`<a download>` の Blob が「戻れない全画面プレビュー」になる・何も起きない等の不具合が報告されているため（§15 Q-11）。Android Chrome は Web Share で共有できるファイルの種類に JSON が含まれないため（`canShare` が false）、自動的に `<a download>` になる。
 - Web Share は安全なコンテキスト（https）でのみ動く。開発用の LAN（http）では iOS で共有が使えないので `<a download>` を試す（開発時の制限。§10.4）。
@@ -1534,14 +1729,14 @@ export function migrate(raw) {}
 ```
 [S19「データを読み込む」] <input type="file" accept=".json,application/json,text/plain">（ボタンの click 内で開く）
   1. file.size ≤ 20MB を確認 → file.text()
-  2. JSON.parse → parseExport(): format==='ringline-save'・version ≤ 対応版・checksum 一致を確認
+  2. safeJsonParse（§9.3）→ parseExport(): format==='ringline-export'・version ≤ 対応版・checksum 一致を確認（未知のキーは拒否）
   3. save と hall を migrate → validate。images は {mime:'image/jpeg', base64 として復号可能, 256×256 以下, 1枚 64KB 以下, 100枚以下} を確認し、
      実際に <img>.decode() でデコードできるかを全数確認（壊れた画像を混ぜない）
   4. 「現在のデータを上書きします」の確認ダイアログ（現在と読み込むデータの名前・戦績・画像枚数を並べて表示）
   5. 適用（取り消し可能な順序）:
      a. 現在の save・hall・settings・画像の id 一覧を退避（メモリ）
      b. 画像を ImageStore に put（hash を検証）→ 失敗したら書いた分を消して中止
-     c. save・hall・settings を書く → 失敗したら a の退避から戻して中止
+     c. save・hall・settings を書く → 失敗したら a の退避から戻して中止。殿堂は丸ごと置き換える（現在の殿堂と統合するかは PM の判断待ち。それまでは確認ダイアログに「殿堂 現在 N件 → 読み込み後 M件」を出す。批評 consistency [20]）
      d. 読み込んだデータに無い画像 id を削除
      e. 再起動（boot からやり直す）
   2〜3 で失敗 → 理由（「形式が違います」「新しい版のデータです」「ファイルが壊れています」）を出し、既存のデータは一切変えない
@@ -1549,12 +1744,21 @@ export function migrate(raw) {}
 - P1-D1 の検査: 書き出し → 全削除 → 読み込みで、save・hall の JSON が一致、各画像の `hash`（バイト列の hash）が一致 → デコードした画素の hash も一致（同じバイト列なので必ず一致する）。
 - iOS の file input に `accept=".json"` を付けると「ファイル」アプリで JSON が灰色になる端末がある、Android の一部ピッカーで JSON が出ない、という報告があるため `text/plain` を併記する。**実機スパイク S-4** で確認し、だめなら accept を外して中身で判定する。
 - 読み込んだ文字列（名前など）は画面に `textContent` でしか出さない（不正なファイルによる HTML 注入を防ぐ。§13）。
+- 書き出しファイルの画像の検査は guidelines §4.5 I8（base64 として正しい、復号後 64KB 以下、先頭が FF D8 FF、`hash` が一致、デコードできる、100 枚以下）。
+
+### 9.7 データの削除（S19。批評 consistency [9]）
+| 操作 | API | 扱い |
+|---|---|---|
+| すべてのデータを削除 | `saveStore.clear({keepHall:boolean})`＋`imageStore.clear()`（殿堂を残すなら、殿堂が参照する画像は残す） | 確認ダイアログの後。殿堂を残すかを選ぶ（04 §4.14） |
+| 画像をすべて削除（標準絵に戻す） | すべての人物を `mode:'gen'` にする `setPortrait` を順に dispatch → `imageStore.clear()` | セーブを先に直してから画像を消す（画像の無い user モードを作らない） |
+| 端末ごとの記録 | `ringline.meta.v1` は「すべてのデータを削除」でも消さない（書き出しの記録・案内を閉じた記録を残す） | — |
+- どれも `platform/` の関数で、失敗は `{ok:false, reason}` で返す（guidelines §4.6 S1）。
 
 ---
 
 ## 10. ビルド・開発環境
 
-### 10.1 package.json
+### 10.1 package.json（npm scripts の中身の正は guidelines §10、ADR-0011。依存の正は guidelines §8、ADR-0008）
 ```json
 {
   "name": "ringline",
@@ -1566,47 +1770,58 @@ export function migrate(raw) {}
     "build:dev": "node tools/build.mjs --dev",
     "dev": "node tools/dev.mjs",
     "serve": "node tools/serve.mjs",
+    "lint": "node tools/check.mjs && tsc -p tsconfig.core.json && tsc -p tsconfig.web.json && tsc -p tsconfig.node.json && node tools/build.mjs --check-dist",
     "test": "node --test --test-reporter=spec \"test/unit/**/*.test.js\"",
+    "check": "node tools/gate.mjs check",
+    "verify": "node tools/gate.mjs verify",
+    "soak": "node tools/gate.mjs soak",
     "sim": "node tools/sim.mjs",
-    "e2e": "node tools/build.mjs && playwright test",
-    "e2e:mobile": "node tools/build.mjs && playwright test --project=iphone13-webkit --project=iphone13-webkit-tab --project=pixel7-chromium --project=pixel7-chromium-tab --project=small-chromium",
-    "e2e:install": "playwright install webkit",
-    "check": "node tools/check.mjs && tsc -p jsconfig.json",
-    "verify": "npm run check && npm test && npm run e2e"
+    "e2e": "node tools/build.mjs && playwright test"
   },
   "devDependencies": {
     "esbuild": "（最新安定版を exact で固定）",
     "typescript": "（最新安定版を exact で固定。型検査だけに使い、出力はしない）",
-    "@playwright/test": "1.58.2"
+    "@playwright/test": "1.58.2",
+    "@types/node": "（22 系の最新を exact で固定）"
   }
 }
 ```
-- 実行時の依存（dependencies）は **0**。`package-lock.json` をコミットする。
-- `@playwright/test` はグローバルの Playwright 1.58.2 と同じ版に固定する（ブラウザのキャッシュ `%LOCALAPPDATA%\ms-playwright` を共有するため）。WebKit は未導入なので、初回に `npm run e2e:install`（= `npx playwright install webkit`）。
+| コマンド | 中身（guidelines §10） |
+|---|---|
+| `npm run lint` | 静的検査（依存方向・循環・禁止 API・下限の API・`innerHTML` 等・`eval`・外部通信・default export・`console.*`・行数・`:hover` だけの規則）、tsc 3 設定、ビルドして dist を検査（1 ファイル・サイズ予算〔生・gzip〕・外部 URL・CSP の位置と文字列とハッシュ・ホーム画面の meta・音声と画像のファイルが無い・ライブリロードが無い）。60 秒以内 |
+| `npm run check` | コミット前ゲート（05 §4.6）: `lint`＋ユニット quick＋モジュール別カバレッジ（`tools/coverage.mjs`）＋`sim smoke`（T2 完了後）＋E2E スモーク（iphone13-webkit 390×664・pixel7-chromium・desktop-chromium）。目標 5 分・上限 7 分。各段の所要時間を表示。試合エンジンを変えたときは試合のテストを full |
+| `npm run verify` | `check`（ユニット full）＋`sim accept --phase N`＋E2E 全部＋性能の計測＋オフライン完走。ゲート前 |
+| `npm run soak` | 30 分相当の連続プレイ、QS-05。フェーズの完了前 |
+- `tools/gate.mjs` は段階（lint → ユニット → sim → E2E）を順と並列で回し、各段の所要時間と合否の表を出す（コマンドの中身を 1 か所にまとめるため。scripts に長い `&&` を書かない）。
+- 実行時の依存（dependencies）は **0**。版は完全に固定（`^`・`~` なし）。`package-lock.json` をコミットし、`npm ci` で入れる。
+- `@playwright/test` はグローバルの Playwright 1.58.2 と同じ版に固定する（ブラウザのキャッシュ `%LOCALAPPDATA%\ms-playwright` を共有するため。Chromium と WebKit は導入済み）。
 - Windows の npm scripts は cmd.exe で動くため、glob はダブルクォートをエスケープして渡す（Node 22 の `--test` は glob を自分で展開する）。
-- `jsconfig.json`: `{"compilerOptions":{"checkJs":true,"allowJs":true,"noEmit":true,"strict":true,"target":"ES2020","module":"ESNext","moduleResolution":"Bundler","lib":["ES2020","DOM","DOM.Iterable"],"types":[]},"include":["src","tools","test"]}`。core は `"lib":["ES2020"]` だけで通ることを `check.mjs` の別設定で確認する（DOM 型が core に混ざるのを防ぐ）。
+- **型検査は 3 つの設定**（ADR-0002、guidelines §5.4）: `tsconfig.core.json`（純粋な層。`lib: ["ES2022"]`、`types: []`）、`tsconfig.web.json`（`src/**`。`lib: ["ES2022","DOM","DOM.Iterable"]`）、`tsconfig.node.json`（`tools/**`・`test/**`。`types: ["node"]`）。共通: `checkJs`・`allowJs`・`noEmit`・`strict`・`noImplicitReturns`・`noFallthroughCasesInSwitch`・`module: ESNext`・`moduleResolution: Bundler`・`skipLibCheck`。
 
 ### 10.2 ビルド（`tools/build.mjs`）
 ```js
 import * as esbuild from 'esbuild';
 const dev = process.argv.includes('--dev');
+const TARGET = ['es2022', 'safari16.4', 'chrome120', 'edge120', 'firefox128'];   // ADR-0007
 const js = await esbuild.build({
-  entryPoints: ['src/main.js'], bundle: true, format: 'iife', platform: 'browser',
-  target: ['es2020', 'safari15', 'chrome100'],   // iOS 15 以降・Android Chrome 100 以降
-  minify: !dev, sourcemap: dev ? 'inline' : false, legalComments: 'none', charset: 'utf8', write: false,
-  define: { __DEV__: String(dev), __APP_VERSION__: JSON.stringify(pkg.version), __BUILD_TIME__: JSON.stringify(now) },
+  entryPoints: ['src/main.js'], bundle: true, format: 'iife', platform: 'browser', target: TARGET,
+  minify: !dev, sourcemap: dev ? 'inline' : false, legalComments: 'none', charset: 'utf8', write: false, metafile: true,
+  define: { __DEV__: String(dev), __APP_VERSION__: JSON.stringify(pkg.version), __BUILD_TIME__: JSON.stringify(buildTime) },
 });
-const css = await esbuild.build({ entryPoints: ['src/styles/main.css'], bundle: true, minify: !dev, write: false,
-  target: ['safari15', 'chrome100'] });
+const css = await esbuild.build({ entryPoints: ['src/styles/main.css'], bundle: true, minify: !dev, write: false, target: TARGET });
 // 1. アイコン（tools/icon.mjs）: 180/192/512 の PNG と SVG を data URI に
 // 2. マニフェスト JSON を data URI に（encodeURIComponent）
-// 3. src/index.html の <!--HEAD--> <!--CSS--> <!--JS--> を置換
-//    - JS 内の "</script" を "<\/script" に、"<!--" を "<\!--" に置換（HTML パーサの誤認識防止）
-// 4. dist/index.html を書く。サイズを表示し、予算（警告 1.5MB／失敗 3MB）を超えたら失敗
-// 5. 検査: http:// https:// を含む文字列が SVG の名前空間（http://www.w3.org/2000/svg 等）以外に無いこと
+// 3. JS 内の "</script" を "<\/script" に、"<!--" を "<\!--" に置換（HTML パーサの誤認識防止）
+// 4. 置換後のスクリプト本文の SHA-256（node:crypto）を計算し、CSP の script-src に 'sha256-…' として書く（§5.6、ADR-0006）
+//    dev ビルドだけ connect-src 'self' とライブリロード用スクリプトのハッシュを足す
+// 5. src/index.html の <!--HEAD--> <!--CSS--> <!--JS--> を置換（<meta charset> → CSP の順で head の先頭）→ dist/index.html を書く
+// 6. metafile からモジュール別の大きさの上位 20 件と import グラフを dist/build-report.json に書く（コミットしない）
+// --check-dist: dist の検査（guidelines §10 の lint ③）。サイズ予算は guidelines §1.1（Phase1: 生 警告 0.8MB／失敗 1.0MB、gzip 失敗 300KB）
 ```
+- `buildTime` は `SOURCE_DATE_EPOCH`（無ければ最後のコミットの時刻）から作り、同じソースから同じ dist ができるようにする（TR-22）。
 - `--dev` ビルドは、ライブリロード用の小さなスクリプト（`/__reload` の Server-Sent Events を購読して `location.reload()`）を差し込む。本番ビルドには入れない。
 - `__DEV__` が false のとき、esbuild の定数畳み込みで dev 専用コード（deep freeze・追加検査）は消える。
+- esbuild の target は構文しか変換しないので、下限で使えない API は tsc の `lib: ES2022` と `tools/check.mjs` の禁止リスト（guidelines §2.2）で止める。
 
 ### 10.3 file:// で動かすための注意
 | 項目 | 対応 |
@@ -1618,6 +1833,10 @@ const css = await esbuild.build({ entryPoints: ['src/styles/main.css'], bundle: 
 | localStorage | Chrome の file:// では全ローカルファイルで共有 → キーの接頭辞で分離 |
 | IndexedDB | file:// で使えないブラウザがある → §7.7 の縮退。**スパイク S-1** で Chrome・Edge・Firefox・Safari(Mac) を確認 |
 | 安全なコンテキスト | Chrome は file:// を安全なコンテキストとして扱う（Web Share・persist は端末次第で動く） |
+| ファイルの場所 | HTML を別のフォルダに移すと保存領域が変わり、データが見えなくなるブラウザがある → 設定画面と手順書に「移す前に書き出す」を書く |
+| オフライン | 一度読み込んだ後は通信なしで最後まで動く（E2E-30・DEV-12）。**読み込み自体のオフライン起動は保証しない**: 単一 HTML の制約で Service Worker を置けないため、ホーム画面から開いたときにオフラインだと開けないことがある（ブラウザのキャッシュ次第。guidelines §3、ADR-0001、TR-21）。既知の制限として周知する（P0-8b） |
+
+**受け入れ基準（REQ-045。ADR-0013、guidelines §2.4）**: Windows の Chrome・Edge の file:// で「作成 → 1 試合 → 再読み込みで続きから」、外部への要求 0、画像は縮退でよいが画面に出す、書き出し・読み込みが動く（E2E: file-chromium・file-edge）。Firefox と Mac の Safari は起動と 1 試合まで（手動）。ユーザーの PC の既定のブラウザが Firefox なら、Firefox を Chrome・Edge と同じ基準に上げる（P0-8b で確認）。
 
 ### 10.4 開発用 LAN サーバー（要件 D。`tools/serve.mjs`）
 ```
@@ -1637,39 +1856,54 @@ npm run dev              → esbuild の watch ＋ serve ＋ ライブリロー�
   IP は `os.networkInterfaces()` の IPv4・非内部アドレスを全部出す（仮想アダプタも出るので、Wi-Fi のものを選ぶよう注記）。
 - Windows の注意（手順書に書く）: ①Wi-Fi のネットワークプロファイルを「プライベート」にする ②初回の Node の通信許可ダイアログで許可（出なかった場合は管理者 PowerShell で `New-NetFirewallRule -DisplayName "ringline-dev" -Direction Inbound -Protocol TCP -LocalPort 5173 -Profile Private -Action Allow`）。
 - **LAN の http は安全なコンテキストではない**: スマホから `http://192.168…` で開くと、Web Share・`storage.persist()`・Wake Lock・（ブラウザによっては）`navigator.audioSession` が使えない。これらは本番（https の静的ホスティング）で最終確認する。Android は `chrome://flags/#unsafely-treat-insecure-origin-as-secure` に開発用 URL を入れれば確認できる（手順書に記載）。iOS には同等の手段が無いので、公開前の確認項目に入れる。
-- `0.0.0.0` で待ち受けるのは開発中だけ。信頼できる LAN でのみ使う（手順書に明記）。
+- `0.0.0.0` で待ち受けるのは開発中だけ。信頼できる LAN でのみ使う（手順書に明記）。配信するのは `dist/` だけで、パスを正規化して root の外を読ませない。GET・HEAD だけ、ディレクトリの一覧は出さない（guidelines §4.8）。
+- **ローカル https（I-025 の案A が選ばれた場合。PI-010 のユーザー判断待ち）**: `tools/devcert.ps1`（Windows 標準の `New-SelfSignedCertificate` だけ。npm の依存は増えない）で開発用のルート証明書とサーバー証明書（SAN に PC の LAN の IP と `<PC名>.local`、用途 serverAuth、有効期間 90 日）を作り、`npm run serve -- --https` で `node:https` から配信する。CA の証明書（公開部分）は LAN の http から iPhone の Safari で開いてプロファイルとして入れ、「設定 > 一般 > 情報 > 証明書信頼設定」で信頼する。証明書と鍵は `.gitignore` に入れてコミットしない。鍵は PC から出さず、プロジェクトが終わったら端末から CA を消す（手順書）。これで Web Share・`storage.persist()`・Wake Lock・ホーム画面のアプリ（DEV-06・DEV-13）を実機で確かめられる。案C になった場合は、https が要る確認を公開直前の回（06 §7.3 S5）にまとめる。
 
 ---
 
-## 11. テスト戦略
+## 11. テストの道具立て
+- 本章は「どのモジュールを、どの道具・ファイル・フックで検査するか」を決める。**何をどこまで確かめれば合格かは 06**（テスト戦略・§15.2 の確定した受け入れ基準）、**ユニットテストの充足基準（モジュール別のカバレッジ・観点 U1〜U8・性質ベースの quick／full・判定の手順）は guidelines §7** が正。
+- QA の追加テスト（06 §13）は ADR-0012・0014 で全部採用し、本書の番号に付け替えた: QE-nn → **E2E-(14+nn)**（QE-01 → E2E-15 … QE-19 → E2E-33）、SC-nn → **LINT-nn**、QU-nn → 下の表のユニットのファイル。旧番号は traceability に併記される。
 
 ### 11.1 層ごとの方針
 | 層 | 手段 | 主な対象 |
 |---|---|---|
-| ユニット（`npm test`） | `node:test`＋`node:assert/strict`。DOM 不要のものすべて | core・match・portrait の純粋部分・core/save・minigame 判定 |
-| 統計（`npm run sim`） | Node で大量シミュ。目標値の表（GDD §13）と自動比較 | B-01〜B-21、P1-S1〜S3 |
+| 静的（`npm run lint`） | `tools/check.mjs`＋tsc 3 設定＋dist の検査（LINT-01〜06 ほか。guidelines §10） | 依存方向・禁止 API・下限の API・外部通信・CSP・サイズ予算・規約 |
+| ユニット（`npm test`） | `node:test`＋`node:assert/strict`。DOM 不要のものすべて。カバレッジは Node 組み込み＋`tools/coverage.mjs` | core・match・portrait の純粋部分・core/save・`*.calc.js` |
+| 統計（`npm run sim`） | Node で大量シミュ。目標値の表（GDD §13）と自動比較 | B-01〜B-26、P1-S1〜S3、QS-01〜09 |
 | E2E（`npm run e2e`） | Playwright。**モバイルのエミュレーションが主、PC は副** | 画面遷移・レイアウト・タップ領域・保存・入出力・ライフサイクル・file:// |
-| 実機（手動） | LAN サーバー（開発中）と本番 URL（公開前） | iOS/Android 固有の挙動（音・保存・ホーム画面・ピンチ・性能）。P1-M5、スパイク §14 |
+| 実機（手動） | LAN サーバー（開発中）と https の環境（I-025）と本番 URL（公開前） | iOS 固有の挙動（音・保存・ホーム画面・ピンチ・性能）。実機は iPhone だけ（D-043）。DEV-01〜13（06 §13.4） |
 
 ### 11.2 ユニットテスト（`test/unit/`）
-| ファイル | 内容 | 受け入れ |
+| ファイル | 内容 | 受け入れ・出典 |
 |---|---|---|
-| `rng.test.js` `hash.test.js` `math.test.js` | ゴールデン値の一致、`int` の範囲、`weighted` の分布、ASCII 以外の ID の拒否、`detExp` の精度（全域で相対 1e−13）と固定出力 | 決定性の土台 |
-| `fight.determinism.test.js` | 1,000 シード × {選択なし, ランダムな選択ログ} で、2回実行・`replay` 経由・区間ごとの `advance` 経由のハッシュがすべて一致 | **P1-U1** |
-| `fight.invariants.test.js` | 標準対戦(10,000, 50, R)×5R で、\|G\|=100 は決着 tick だけ・判定試合は全 tick で \|G\|<100・相打ち KO なし（I1・I3） | **P1-U2** |
+| `rng.test.js` `hash.test.js` `math.test.js` | ゴールデン値の一致、`int` の範囲、`weighted` の分布、ASCII 以外の ID の拒否（`hash32`）、`checksum32` が日本語を含む文字列で動き既知ベクトルと一致、`detExp` の精度（全域で相対 1e−13）と固定出力 | 決定性の土台 |
+| `fight.determinism.test.js` | 2回実行・`replay` 経由・区間ごとの `advance` 経由のハッシュが一致（選択なし・ランダムな選択ログ）。quick 200 シード／full 1,000 シード | **P1-U1**（合否は full） |
+| `fight.invariants.test.js` | 標準対戦(N, 50, R)×5R で、\|G\|=100 は決着 tick だけ・判定試合は全 tick で \|G\|<100・相打ち KO なし（I1・I3）。quick 1,000／full 10,000 | **P1-U2**（合否は full） |
 | `fight.isolation.test.js` | 予報・答え合わせを 0/1/10 回計算した後の本番の結果ハッシュが一致。MatchInput が変更されていない（I5） | **P1-U3** |
+| `fight.auto.test.js` | オートの試合のハッシュ ＝ 同じ選択 ID を手で与えた試合 ＝ スキップ・時間切れで同じ選択になった試合。`autoChoice` が純粋で乱数を引かず、`view`・選択肢の表示値・自分の作戦と方針だけを読む。1 tick に引く乱数の回数が手動と同じ。入場時の設定が `MatchInput.choiceMode` に入る | **QU-09**、ADR-0014 |
+| `fight.recovery.test.js` | ラウンド間の回復の式と順序（採点 → 回復 → 効果の終了 → M 半減 → G の再計算）を手計算の例で。最終 R の後は回復しない | GDD v1.2 Q-01 |
 | `data.tactics.test.js` | 5すくみの 10 組がちょうど一方の勝ち、各作戦 2勝2敗 | **P1-U4** |
-| `data.choices.test.js` | 全 ChoiceDef の効果の key ⊂ `EFFECT_KEYS`、`G`・`M`・`hp` を含まない。イベントの EventEffect の op も同様（P2-U1 の土台） | **P1-U5** |
-| `career.caps.test.js` | 10,000 人で合計 560±7、各値 55〜97 | **P1-U6** |
+| `data.choices.test.js` | GDD §4.3 の全選択肢が §2.3 の Effect・ChoiceDef の形で表現でき、key ⊂ `EFFECT_KEYS`、`G`・`M`・`hp` を含まない。イベントの EventEffect の op も同様（P2-U1 の土台） | **P1-U5** |
+| `data.text.test.js` | テキストの静的検査: 実況 20 字（v1.2 で確定）・本文 120 字・選択肢 16 字、差し込み変数がすべて解決できる、禁止語、重複、`{id,text,tags,vars}` の形（T-12）、ユーモアのタグの割合 | **QU-05** |
+| `career.caps.test.js` | 才能上限の合計 560±7、各値 55〜97。quick 2,000／full 10,000 人 | **P1-U6**（合否は full） |
 | `career.*.test.js` | GDD の式の手計算例（例: 普通型 31 歳は年 d=2.6 → SPD・STA −2.6、POW −1.04）、疲労の流れ、ケガ率（F80 で 6.3%）、計量失敗率、報酬、昇格、CD、潮時、あと約N戦 | 式の写し間違い防止 |
-| `career.commands.test.js` | 全コマンド × 全 phase の受理／拒否表、quickPrep、commitFight がコアで再計算すること | 状態遷移 |
-| `minigame.test.js` | 判定窓の境界、η の範囲 1.00〜1.30、スキップで 1.00、ηが成長を下げないこと | **P1-T2** |
-| `timeline.test.js` | 判定試合で tick＋break の合計 = T(R)（R=4〜12）、カウント・選択が合計に入らないこと | **P1-T1**（計算部分） |
-| `runner.test.js` | 選択の記録→適用→続きの計算、×2 自動選択・時間切れ・スキップのログ、`replay` で途中から再開した続きが通しと一致 | 再開・スキップ |
-| `portrait.test.js` | 同じパーツ → 同じ SVG（プリセット16のゴールデン hash）、パーツ値の値域、同じシード → 同じ NPC の顔、組み合わせ数 ≥ 数千 | **P1-D3**（生成部分） |
-| `save.test.js` | migrate（各版のフィクスチャ）・validate（壊したデータ50種）・チェックサム・控えからの復旧・未来の版の拒否 | P3-D1 の土台 |
-| `export.test.js` | フェイクの kv・ImageStore で 書き出し → 全削除 → 読み込み の一致、壊れたファイルで既存データ不変 | **P1-D1**（論理部分） |
-- 乱数のゴールデン値・プリセットの SVG hash・試合の fixture のハッシュは、意図して変えるとき（`ENGINE_VERSION` を上げるとき）だけ `npm test -- --update-golden` 相当のスクリプト（`tools/golden.mjs`）で更新し、差分を dev_log に書く。
+| `career.commands.test.js` | 全コマンド × 全 phase の受理／拒否表、quickPrep、commitFight がコアで再計算すること、`reduce` が入力を変えないこと、段階解放によらず受け付けること、`recordPlaytime` | 状態遷移 |
+| `career.ids.test.js` | キャリア番号・人物 ID・画像 ID の規約（§2）。キャリア 1 の画像 → 引退 → 新しい人生の画像で、殿堂の画像の参照が変わらない。参照を数えた画像の削除 | 批評 consistency [1]、**QU-02** |
+| `minigame.test.js` | 判定窓の境界、η の範囲 1.00〜1.30、スキップで 1.00、η が成長を下げないこと | **P1-T2** |
+| `timeline.test.js` | 判定試合で tick＋break の合計 = T(R)（R=4〜12）、カウント・選択・判定の発表が合計に入らないこと、`countSec(k, n)`・`DECISION_SEC`・ヒットフレーム（40%／60%、60ms・15%）、区間ごとの速度の決まり（×2 で縮む・縮まない・下限） | **P1-T1**（計算部分）、§4.5 |
+| `runner.test.js` | 選択の記録→適用→続きの計算、×2 自動選択・時間切れ・スキップ・オートのログ、`replay` で途中から再開した続きが通しと一致、`ENGINE_VERSION` が違う試合途中のセーブの再開（§4.6） | 再開・スキップ、**QU-03** |
+| `review.test.js` | 共通乱数の種、`diffWithinNoise`（SE の計算、2pt の下限、base と同じ条件の変形が 95% 以上で「誤差の範囲」） | GDD v1.2 Q-09 |
+| `portrait.test.js` | 同じパーツ・同じ区分 → 同じ SVG（プリセット × 区分のゴールデン hash）、1 枚 12KB 以下、パーツ値の値域、同じシード → 同じ NPC の顔、組み合わせ数 ≥ 数千、パーツの外接矩形の干渉（QU-04）、識別性（ランダム 1,000 体の顔のパーツの組の重複 1% 以下。QU-07）、リングの色の不変条件（§2.2。QU-08） | **P1-D3**（生成部分）、UI-P1・P3 |
+| `save.test.js` | migrate（各版のフィクスチャ）・validate（壊したデータ。性質ベースの変異 quick 200／full 2,000）・`safeJsonParse`（`__proto__`・深さ・ノード数）・checksum32・控えのローテーションの条件・控えからの復旧・未来の版の拒否・未知のキーの扱い | P3-D1 の土台、guidelines §4.4 |
+| `export.test.js` | フェイクの kv・ImageStore で 書き出し → 全削除 → 読み込み の一致（画像 0・1・100 枚）、`format:'ringline-export'`、壊れたファイルで既存データ不変、殿堂の件数の確認用の値 | **P1-D1**（論理部分） |
+| `text.test.js` | 名前の正規化（制御文字・双方向の制御文字の除去、書記素 16・UTF-16 64 の上限、冪等）。性質ベース quick 2,000／full 20,000 | **QU-06**、guidelines §4.3 D3 |
+| `format.test.js` | 表示の丸め（ランクは表示の整数、幅は外向き、疲労・CD は切り捨て、HP% は切り上げ、28.5 が 28.4999… にならない） | **QU-01**、GDD v1.2 §6.1 |
+| `backup.test.js` | `backupAdvice` の全組み合わせ（iOS／他、standalone／タブ、セーブの有無、meta の有無、`transferExportAt`、日数と試合数、閉じた日時） | guidelines §4.7、I-035 |
+| `layout.calc.test.js` | 04 §5.1 の「実例（計算値）」の表の全行で tier と各領域の高さが ±1px、±8px のヒステリシスの境界値、レイアウトモードの判定順（§5.6(3)） | UI-L2、QR-001・002 |
+| `imageSniff.calc.test.js` | 先頭のバイトでの形式の判定（偽装・SVG・0 バイト）、ヘッダーからの寸法の読み取り（JPEG の SOF・PNG の IHDR・GIF・WebP・BMP）、上限 | guidelines §4.5、REQ-056 |
+- 乱数のゴールデン値・プリセットの SVG hash・試合の fixture のハッシュは、意図して変えるとき（`ENGINE_VERSION` を上げるとき）だけ `tools/golden.mjs` で更新し、差分を dev_log に書く（guidelines §6.4）。
+- 性質ベースのテストは `TEST_TIER=quick|full` で件数を切り替える。試合エンジンを変えたコミットは `check` でも試合のテストを full で回す（guidelines §7.3）。
 
 ### 11.3 バランスシミュ CLI（`tools/sim.mjs`）
 ```
@@ -1677,146 +1911,174 @@ node tools/sim.mjs <command> [options]
 
 commands
   fights    標準対戦セット(N, v, R)                    --n 2000 --v 50 --R 4,6,8,10,12
-  diff      能力差セット(N, Δ)                          --n 2000 --delta 0,5,10
-  styles    スタイル総当たり（B-09）                    --n 1200 --v 55
+  diff      能力差セット(N, Δ)（選択肢なし）             --n 10000 --delta 0,5,10
+  styles    スタイル総当たり（B-09。選択肢なし）          --n 1200 --v 40,55,70
   tactics   作戦（B-10a/b/c）                            --mode vsN|context|rfix --n 3000
   info      情報の価値（B-11）                          --n 5000
   calib     予想勝率の較正（B-12）                      --n 10000
   stamina   スタミナ（B-13/B-14）                       --n 2000
+  choices   選択の重み・おまかせの偏り（B-25・B-26）     --n 2000
+  auto      オートと選択肢ありの勝率の比較（QS-09）      --n 10000
+  duration  判定試合の等速の実時間の分布（QS-08）        --n 2000
+  names     生成した名前・異名とブロックリストの照合（QS-07）  --n 100000
   careers   キャリア（B-15〜B-21、P1-S2/S3）             --bot good|random --n 1000 --phase 1
-  accept    フェーズの受け入れ判定を一括で              --phase 1        （P1-S1〜S3 に必要なものを全部回す）
-  bench     速度（1試合・予報200本・答え合わせ500本）
-  one       1試合の詳細（攻撃者の再現用）              --seed 1234 --R 10 --a <json> --b <json> --log <json>
+  time      時間モデル（P1-S3・GDD v1.2 P1-T3 ①）       --x2Share 0,0.5,1 --skipRate 0,0.3 --auto
+  smoke     コミット前の粗い網（guidelines §10）
+  accept    フェーズの受け入れ判定を一括で              --phase 1
+  bench     速度（1試合・予報200本・答え合わせ500本）＋PC の速さの基準値（guidelines §1.3）
+  one       1試合の詳細（攻撃者の再現用）              --seed 1234 --R 10 --a <json> --b <json> --log <json> [--svg <path>]
 options
   --seed-base 1000 --seed-step 7919   GDD §12.1 の i 番目のシード = base + step·i
   --workers <n>                       worker_threads で並列（結果は n に依存しない。集計は i の順）
   --json <path>  --md <path>          結果の書き出し（md は docs/test_reports/ に置く想定）
   --quiet
 ```
+- **`sim one --svg <path>`**: 1 試合の G 線・HP・ST・マーカー・採点を 1 枚の SVG に描く（P1-A の「試合の手触り」の確認用。07 §2 の試合ビューアの代わり）。依存なし（文字列で SVG を組み立てる）。
+- **`smoke`**（`npm run check`。30 秒以内）: 標準対戦セットを各 R で 400 試合。①I1・I3 ②固定シード 50 試合のハッシュがゴールデン値と一致 ③B-01〜B-07・B-13 が「目標範囲 ± 2×標準誤差」に入る ④QS-08 の値を出す（合否には使わない）。
+- **`accept`**（`npm run verify`）: P(N)-S と B-xx と QS（QS-01〜09 のうち該当するもの）を一括で回す。判定は 06 §6.2（pass／warn／fail、95% 区間、前回比のドリフト。T-10）。
+- **検証専用の引数**: `diff`・`styles` は `simulateFight(input, {choices:'off'})`（選択肢なし。GDD v1.2 L-4）。`auto` の bot は `chooser`（提示の時点の情報だけを受け取る純粋関数）、無作為の bot の乱数は sim 専用の派生シード `simBot`（§3.1）。`choices`（B-25）は最初の提示まで進めた状態を複製し、選択肢ごとに `applyChoice` して、続きを派生シード `simFork` で N 本回す。
+- **時間モデル**（`core/career/timeModel.js`。純粋）: GDD §12.1 の式に、×2 の割合（`x2Share`）・スキップ率（`skipRate`）・選択の秒数・試合外の秒数・オート（選択 0 秒）を引数で足す（ADR-0014 §4）。ダウンと判定の秒数は `config/timing.js` を読む（2 か所に書かない）。合否の組み合わせは GDD v1.2 の P1-T3 ①（全試合 ×1 慣れ 中央値 37 分以下・全試合 ×1 初見 42 分以下・全試合 ×2 慣れ 中央値 20 分以上）と 06。
 - 出力（JSON）:
 ```json
 {
-  "meta": {"command": "accept", "phase": 1, "engine": "1.0.0", "app": "0.1.0", "node": "22.x", "date": "2026-11-07T12:00:00Z", "args": {}},
+  "meta": {"command": "accept", "phase": 1, "engine": "1.0.0", "app": "0.1.0", "node": "22.x", "date": "2026-11-07T12:00:00Z", "args": {}, "hostBenchMs": 812},
   "metrics": [
-    {"id": "B-01", "label": "KO/TKO率", "set": "standard(2000,50,4)", "value": 0.212, "target": [0.15, 0.30], "pass": true},
+    {"id": "B-01", "label": "KO/TKO率", "set": "standard(2000,50,4)", "value": 0.212, "ci95": [0.194, 0.230], "target": [0.15, 0.30], "verdict": "pass", "prev": 0.208},
     {"id": "P1-S2", "label": "試合数", "set": "careers(good,1000,P1)", "value": {"p10": 15, "median": 17, "p90": 20, "max": 24},
-     "target": {"p10": [15, null], "median": [16, 19], "p90": [null, 22], "max": [null, 25]}, "pass": true}
+     "target": {"p10": [15, null], "median": [16, 19], "p90": [null, 22], "max": [null, 25]}, "verdict": "pass"}
   ],
-  "summary": {"pass": 41, "fail": 1}
+  "summary": {"pass": 41, "warn": 2, "fail": 0}
 }
 ```
-- 標準出力には同じ内容を表で出す（ID・指標・値・目標・合否）。終了コード: 0 = 全合格、1 = 不合格あり（`accept` のとき）、2 = 引数の誤り。
+- 標準出力には同じ内容を表で出す（ID・指標・値・95% 区間・目標・判定・前回比）。終了コード: 0 = fail なし、1 = fail あり（`accept`・`smoke` のとき）、2 = 引数の誤り。
 - 目標値は `tools/sim/targets.js` に GDD §13 を写した1か所だけに置く（変更は decision_log 経由。GDD の注記どおり「目標は変えず係数を直す」）。
 - 指標の定義（B-03 のリード交代、B-04 の逆転、B-07 のずれ等）は FightResult のフィールドとして core が計算する（シミュと画面で定義が食い違わないように）。
-- `careers` の bot は GDD §12.1 の決定的なルールを `core/career/bots.js` で実装し、`reduce` に Command を流して進める（画面と同じ経路）。試合は `simulateFight`（選択はセコンド方針）。時間モデルは `timeModel.js`。
+- `careers` の bot は GDD §12.1 の決定的なルールを `core/career/bots.js` で実装し、`reduce` に Command を流して進める（画面と同じ経路）。試合は `simulateFight`（選択はセコンド方針）。
 
 ### 11.4 E2E（Playwright。`playwright.config.mjs`）
-**プロジェクト（端末の組み合わせ）**
-| プロジェクト | 端末エミュレーション | ブラウザ | 位置づけ |
+**プロジェクト（端末の組み合わせ。頻度と全体の表は 06 §7.1）**
+| プロジェクト | ビューポート（CSS px） | ブラウザ | 位置づけ |
 |---|---|---|---|
-| `iphone13-webkit` | `devices['iPhone 13']`（タッチ・isMobile・DPR3）、viewport **390×844**（ホーム画面から起動した高さ） | webkit | 主 |
-| `iphone13-webkit-tab` | 同上、viewport **390×664**（Safari のツールバー表示。Playwright の既定値） | webkit | 主 |
-| `pixel7-chromium` | `devices['Pixel 7']`、viewport 412×915 | chromium | 主 |
-| `pixel7-chromium-tab` | 同上、viewport 412×839（Chrome のツールバー表示） | chromium | 主 |
-| `small-chromium` | 360×640、`isMobile:true`、`hasTouch:true`、DPR 2 | chromium | 主（低い画面・compact） |
-| `desktop-chromium` | 1366×768、マウス | chromium | 副（PC 横長） |
+| `iphone13-webkit` | **390×664**（Safari のタブ表示＝tier C。コミットごとのスモーク）／390×844（ホーム画面から起動＝tier N） | webkit | 主 |
+| `pixel7-chromium` | 412×915（DPR 2.625）／412×839 | chromium | 主（Android は実機が無いので、これと CPU 低速化で判定。D-046） |
+| `small-chromium` | 360×640、`isMobile`・`hasTouch`、DPR 2 | chromium | 主（tier C） |
+| `se-webkit` | 375×553（tier X）／375×667 | webkit | 主 |
+| `promax-webkit` | 430×932 | webkit | 主 |
+| `tablet-webkit` | 768×1024／1024×768（タッチ） | webkit | 副 |
+| `desktop-chromium` | 1366×768、マウス | chromium | 副（PC 横長。コミットごとのスモーク） |
+| `laptop-chromium` | 1280×600／900×700 | chromium | 副 |
 | `desktop-webkit` | 1366×768 | webkit | 副（任意） |
-| `file-chromium` | 1366×768、`file:///…/dist/index.html` を直接開く | chromium | P1-E2 |
+| `file-chromium`・`file-edge` | 1366×768、`file:///…/dist/index.html` を直接開く（edge は `channel:'msedge'`） | chromium | REQ-045 |
 - http のプロジェクトは `webServer: { command: 'node tools/serve.mjs --port 4173 --root dist --no-reload', port: 4173 }` で配信。URL に `?debug=1` を付けて `__game.debug` を有効にする。
-- 全テスト共通のフック: `page.on('console')` で error を集め 0 件を確認、`page.on('request')` で `http:`/`https:` の要求（配信元の dist/index.html 自体を除く）が 0 件を確認、`page.on('pageerror')` で例外 0 件。
-- 操作は原則 `page.tap()`（hasTouch のプロジェクト）。待ち時間は `__game.debug.time.fastForward()` で短縮（実時間を待たない）。
+- **全テスト共通のフィクスチャ**（guidelines §4.1 N3）: ①`context.route('**/*')` で配信元の文書・`data:`・`blob:` 以外の要求を中止して記録（1 件でもあれば失敗）②`page.on('request')`・`page.on('websocket')` ③`page.on('console')` の error 0 件、`page.on('pageerror')` 0 件 ④`__game.errors()` に CSP 違反（`securitypolicyviolation`）0 件 ⑤終了時に `performance.getEntriesByType('resource')` に外部 URL が無い。
+- 操作は原則 `page.tap()`（hasTouch のプロジェクト）。待ち時間は `__game.debug.time.fastForward()` で短縮（実時間を待たない。実時間の確認は E2E-29）。
+- 性能の計測は Chromium で行う（CDP の `Emulation.setCPUThrottlingRate`・`Performance.getMetrics`）。CPU 4 倍を中位スマホの代わりにするときの条件（端末の DPR で回す・PC の速さを `sim bench` の基準値で記録して倍率を補正・目標 50fps／合格 45fps）は guidelines §1.3、ADR-0014 §6。
+- **Windows の WebKit は iOS Safari ではない**（I-019）。E2E の WebKit 合格は「WebKit エンジンでエラーなく動く」ことを意味し、iOS 固有の挙動は実機（DEV）と自己診断 `?selftest=1` で判定する。
 
 **シナリオ**
-| ID | 内容 | 受け入れ |
+| ID | 内容 | 受け入れ・旧番号 |
 |---|---|---|
 | E2E-01 | 作成（プリセット選択・名前は「おまかせ名」）→ 3 試合（1 試合目は ×1 で選択肢に答える、2 試合目は ×2、3 試合目はスキップ）→ デバッグの強制引退 → 引退まとめ → タイトル | **P1-E1** |
-| E2E-02 | file:// で作成 → 1 試合 → 結果。外部要求 0 | **P1-E2** |
-| E2E-03 | 全シーンを `__game.debug.goto(scene, fixture)` で巡回し、`document.scrollingElement.scrollWidth ≤ clientWidth`（各スクロール領域も） | **P1-M1** |
-| E2E-04 | 全シーンで `__game.hitRegions()` の全要素が 44×44 以上（DOM は `getBoundingClientRect`、Canvas は登録済みヒット領域）。隣接 8px も確認 | **P1-M2** |
-| E2E-05 | 試合画面の領域の bounding box が header→ring→graph→panels→speed の順に上から重ならない。1366 では左右パネル＋中央グラフ | **P1-M3** |
-| E2E-06 | 試合中・選択肢表示中に `visibilityState='hidden'`＋`visibilitychange` を発火 → 一時停止・タイマー停止 → visible に戻しても一時停止のまま | **P1-M4** |
-| E2E-07 | 書き出し（`page.waitForEvent('download')`）→ `__game.debug.storage.clearAll()` → 読み込み（`setInputFiles`）→ save・hall の一致、画像の `imageHash` 一致。壊れた JSON（切り詰め・checksum 不一致・未来の版）で既存データが不変 | **P1-D1** |
-| E2E-08 | 4000×3000 の JPEG（テスト中にブラウザの Canvas で生成して `setInputFiles` に渡す）を取り込み → 保存が 256×256・50KB 以下 →「標準絵に戻す」で元のパーツの SVG hash に戻る。外部要求 0 | **P1-D2** |
-| E2E-09 | 同じ NPC がオファー・試合・年表・再戦で同じパーツ値・同じ SVG hash | **P1-D3** |
-| E2E-10 | 試合の途中（選択の後）で再読み込み → 最後の選択の直後から一時停止で再開、選択ログ不変、結果のハッシュが通しで見た場合と一致 | 中断再開 |
-| E2E-11 | Chromium で CDP の `Emulation.setCPUThrottlingRate(4)` をかけ、×1 の試合を 20 秒（実時間）再生 → `__game.debug.fps().avg ≥ 45`。30 分相当の早送りで AudioNode・DOM ノード数が増え続けない | **P1-P1** の代替指標・長時間 |
-| E2E-12 | 横向き 844×390（タッチ）で「縦向きでどうぞ」が出て、閉じると縮小表示 | §10.1 向き |
+| E2E-02 | file:// で作成 → 1 試合 → 再読み込みで続き → 書き出し・読み込み。外部要求 0 | **P1-E2**、REQ-045 |
+| E2E-03 | 全シーンを `__game.debug.goto(scene, fixture)` で巡回し、`scrollWidth ≤ clientWidth`（各スクロール領域も） | **P1-M1** |
+| E2E-04 | 全シーンで `__game.hitRegions()` の全要素が 44×44 以上。隣接 8px も確認 | **P1-M2** |
+| E2E-05 | 試合画面の領域が header→ring→graph→panels→speed の順に重ならない。1366 では左右パネル＋中央グラフ | **P1-M3** |
+| E2E-06 | 試合中・選択肢表示中に `visibilitychange`（hidden）→ 一時停止・タイマー停止 → visible でも一時停止のまま。**選択肢シートの中の一時停止ボタンでタイマーが止まる** | **P1-M4** |
+| E2E-07 | 書き出し → `__game.debug.storage.clearAll()` → 読み込みで save・hall の一致、画像の `imageHash` 一致。壊れた JSON（切り詰め・checksum 不一致・未来の版）で既存データが不変 | **P1-D1** |
+| E2E-08 | 4000×3000 の JPEG を取り込み → 256×256・50KB 以下 →「標準絵に戻す」で元のパーツの SVG hash に戻る。外部要求 0 | **P1-D2** |
+| E2E-09 | 同じ NPC がオファー・試合・年表・再戦で同じパーツ値、同じ表示区分なら同じ SVG hash | **P1-D3** |
+| E2E-10 | 試合の途中（選択の後）で再読み込み → 最後の選択の直後から一時停止で再開、選択ログ不変、結果のハッシュが通しと一致 | 中断再開 |
+| E2E-11 | CPU 4 倍（中位相当）で ×1 の試合を 20 秒（実時間）再生 → 平均 45fps 以上・p95 33ms 以内（目標 50fps）。CPU 6 倍で軽量モード 30fps 以上。30 分相当の早送りで AudioNode・DOM ノード数・リスナーが増え続けない | **P1-P1**（D-046）・長時間 |
+| E2E-12 | 横向き 844×390・915×412・932×430・926×428（タッチ）で「縦向きでどうぞ」、閉じると縮小表示。1024×640・1280×720・1180×820（タッチ）は横長 | §5.6(3) |
 | E2E-13 | Android の戻る（`page.goBack()`）でシーンが1つ戻る。試合中は一時停止になる | 戻る操作 |
 | E2E-14 | ×1 の判定試合を手動時計で再生し、停止を除く表示時間が T(R)±2 秒 | **P1-T1** |
-- Windows の WebKit は iOS Safari そのものではない（I-019）。E2E の WebKit 合格は「WebKit エンジンでエラーなく動く」ことを意味し、iOS 固有の挙動（音の解除・消音スイッチ・ホーム画面・ITP・ピンチ）は §14 のスパイクと P1-M5 の実機チェックリストで判定する。
+| E2E-15 | 拡張ビューポートと tier（安全領域の値あり。`debug.safeArea`）で全シーンの重なり・横スクロールなし。決定・次へ・速度・選択肢が画面の下 45%。スクリーンショットを保存して前回と比べる | QE-01 |
+| E2E-16 | 文字のはみ出し（全シーン × 全 tier × 文字サイズ「大」× 広いフォント。`debug.display`） | QE-02 |
+| E2E-17 | 試合中に高さを 664⇄844 で 10 回変える。速度ボタンが表示領域の中、線の形が不変、例外 0 | QE-03 |
+| E2E-18 | Chromium と WebKit の中で固定シード 200 試合（`debug.hashFights`）のハッシュが Node のゴールデン値と一致 | QE-04（G1 の条件） |
+| E2E-19 | 画像の入力セット（EXIF 1〜8、透過 PNG、WebP、アニメ GIF、CMYK、0 バイト、途中で切れた JPEG、偽装、1×1、10000×500、8000×6000、SVG、寸法の上限超え）→ 取り込めるか理由つきの案内、例外 0 | QE-05、REQ-056 |
+| E2E-20 | 保存の障害注入（`debug.faults`: IDB 無し・open が返らない・put で quota、localStorage の quota）→ 縮退と表示、起動の予算内、セーブが壊れない | QE-06 |
+| E2E-21 | モンキー再読み込み（1 キャリアの間に 30 回）→ 試合数 ＝ 戦績の合計、資金の収支、選択ログ不変、例外 0 | QE-07 |
+| E2E-22 | 音の状態（最初のタップの前は locked、後は running、非表示で suspended、復帰で running、ミュートで master が 0、設定の保存） | QE-08 |
+| E2E-23 | ライフサイクル（pagehide・freeze・bfcache の pageshow、storage イベント） | QE-09 |
+| E2E-24 | 読み込みのファズ（壊れた書き出しファイル 50 種、名前のファズ）→ 既存データ不変、例外 0、HTML が実行されない | QE-10 |
+| E2E-25 | 表示値と内部値の一致（`core/format.js` の規則どおり）、再生位置より先の情報が DOM と `__game.match()` に無い、試合中に有効な操作の一覧 | QE-11 |
+| E2E-26 | iOS 向けの案内（`installFlow`・`importHint`・`transferredNotice`・書き出しの促し）の表示条件。起動前の環境は `window.__GAME_ENV__`（guidelines §6.2） | QE-12、I-014・I-035 |
+| E2E-27 | 性能（起動〔`app:ready`〕・長いタスク・タップの応答・シーンの切り替え・答え合わせの計算中の応答） | QE-13、guidelines §1 |
+| E2E-28 | アクセシビリティ（文字サイズ「大」、`prefers-reduced-motion`、グレースケール、コントラスト） | QE-14 |
+| E2E-29 | 実時間のスモーク（早送りなし、×2 で 4R を 1 試合、選択 1 回） | QE-15 |
+| E2E-30 | オフラインでの完走（読み込んだ後に `setOffline(true)` → 作成 → 1 試合 → 画像の取り込み → 書き出し） | QE-16 |
+| E2E-31 | ホバー無し・PC のキーボード | QE-17 |
+| E2E-32 | 肖像の網羅（全画面・全人物、変化しない、ユーザー画像の対象、エディタの全操作、リングの色） | QE-18 |
+| E2E-33 | オート: シートが一度も出ず時計が止まらない、設定の保存、試合中に設定を変えても結果が変わらない、ハッシュが手で同じ選択を与えた試合・スキップの試合・Node と一致 | QE-19、ADR-0014 |
 
-### 11.5 `window.__game`（`app/debug.js`）
-```js
-window.__game = {
-  version: { app, engine, schema },
-  ready,                       // Promise<void>: 起動完了
-  scene(),                     // 現在のシーン ID（'title' 'match' …）
-  state(),                     // {save, settings, ui} のディープコピー（読み取り専用）
-  match(),                     // null | {status, t, r, G, speed, paused, pauseReasons, prompt, result}  ※再生位置までの情報だけ
-  layout(),                    // {mode, regions:{header, ring, graph, panels, speed}: DOMRect}（P1-M3）
-  hitRegions(),                // {source:'dom'|'canvas', id, x, y, w, h}[]（P1-M2）
-  errors(),                    // 捕捉したエラー（最新100件）
-  // ↓ URL に ?debug=1 があるとき、または dev ビルドのときだけ
-  debug: {
-    newCareer({seed, preset, style, name}), dispatch(cmd), goto(sceneId, fixtureName?),
-    time: { fastForward(sec), setScale(k) },
-    speed(1|2), pause(), resume(), choose(index), skip(), forceRetire(), advanceCycles(n, bot),
-    setStat(key, value), fps(), bench(), audio: { state() },
-    storage: { mode(), usage(), clearAll() }, imageHash(id),
-    peekBuffer(), hashMatch(),
-  },
-};
-```
-- 本番ビルドにも含める（ファイル1枚の配布で、別ビルドを作らないため）。`debug` は `?debug=1` のときだけ生える。チートの防止は目的にしない（1人用ゲーム）。
+**静的検査（`npm run lint`。旧 SC）**: LINT-01 出力が 1 ファイル・外部 URL と外部へ出る API が無い／LINT-02 CSP の位置と文字列とハッシュ／LINT-03 ホーム画面用の meta・アイコン・マニフェスト／LINT-04 音声・画像ファイルが無い（アイコンの PNG を除く）／LINT-05 `:hover` だけで表示が変わる CSS の規則が無い／LINT-06 下限で使えない API が無い。
 
-### 11.6 受け入れ基準と検証手段の対応（Phase1）
+### 11.5 `window.__game`
+- 契約の正は **guidelines §6.2（v1。ADR-0010）**。`apiVersion: 1`、返す値は JSON にできる複製、`debug` は `?debug=1` か dev ビルドのときだけ、再生位置より先の試合の情報を返さない（`debug.peekBuffer()` を除く）。04 §12 の `window.__game.ui` は `layout()`・`debug.fxLog()`・`debug.audio.voices()`・`debug.perf()` に統合する。
+- 実装は `app/debug.js`。本番ビルドにも含める（配布物 1 枚でテストする）。チートの防止は目的にしない（1 人用ゲーム）。
+- 自己診断 `?selftest=1`（T1 で作る）: 実機で保存・画像・音の解除・決定性のハッシュ・fps・予報の時間・起動時間・`persist()` の結果・ビューポートの高さと安全領域を調べて 1 画面に出す（スクリーンショットで報告）。
+
+### 11.6 受け入れ基準と検証手段の対応（Phase1。基準の正は GDD §12.2 と 06 §15.2）
 | ID | 手段 |
 |---|---|
-| P1-U1〜U6 | ユニット（§11.2） |
+| P1-U1〜U6 | ユニット（§11.2）。合否は full |
 | P1-S1〜S3 | `npm run sim -- accept --phase 1` |
 | P1-E1・E2 | E2E-01・E2E-02 |
-| P1-M1〜M4 | E2E-03〜E2E-06 |
-| P1-M5 | 実機チェックリスト（§14 の項目＋1キャリア完走・音・ホーム画面起動） |
-| P1-D1〜D3 | E2E-07〜E2E-09＋ユニット |
-| P1-P1 | 実機計測（`__game.debug.fps()`・`bench()` を設定画面の「端末診断」に表示）＋E2E-11 |
+| P1-M1〜M4 | E2E-03〜E2E-06（＋E2E-15〜17） |
+| P1-M5 | 実機（iPhone のみ。D-043）: 1 キャリアの完走・音・ホーム画面からの起動（https の方法は I-025 の判断）。Android は E2E の全プロジェクトで判定し、実機での確認ができないことは残存リスク（D-046）。基準の書き換えは GDD v1.2（企画オーナー） |
+| P1-D1〜D3 | E2E-07〜E2E-09＋ユニット。対戦相手へのユーザー画像（P1-D4 を GDD v1.2 で足す場合）は E2E-32 で確かめる |
+| P1-P1 | E2E-11（CPU 4 倍の Chromium。D-046・ADR-0014 §6）。iPhone 実機の fps は自己診断で参考値として記録 |
 | P1-T1 | ユニット（timeline）＋E2E-14 |
 | P1-T2 | ユニット（minigame・成長） |
-| P1-T3 | テストプレイヤー（人）。計測を助けるため、`career.flags` にキャリアの実プレイ時間（試合中・試合外）を記録し、引退まとめに表示する |
+| P1-T3 | GDD v1.2 の書き換え（企画オーナーの回答 L-2）: ①時間モデル（`sim time`。主）②ペルソナ・テストプレイの推定時間（端末内の記録 `career.playtime` から）③ユーザー本人の実機 1 キャリア（任意）④線の理由の説明。判定は 06 §15.2 |
+
 
 ---
 
-## 12. Phase1 の作業分割（複数の開発エージェントで並行実装）
+## 12. Phase1 の作業分割（07 v1.0 のフェーズ P1-A・P1-B・P1-C に割り当てる）
+07 v1.0（D-052）で Phase1 は 3 つのフェーズ（＝セッション）に分かれた。03 v1.0 のタスク T1〜T8 を次のように割り当て直す。各タスクは DoR（qa/README §6.1。受け入れ基準・関連リスク・テスト観点・テスト用フック）を満たしてから着手し、DoD（§6.2。ユニットテストの充足の判定は guidelines §7.5、コードレビューは §9）で閉じる。
 
-### 12.1 依存関係と凍結点
+### 12.1 フェーズとタスク・凍結点
 ```
-T1 基盤 ─F1─┬──────────▶ T2 試合コア ─F2(着手直後にスタブ)─┬─▶ T5 試合画面 ─┐
-            ├──────────▶ T3 キャリアコア＋セーブ形式 ─F3─────┼─▶ T8 キャリア画面＋統合E2E ─┤
-            ├──────────▶ T4 アプリ殻・保存・入出力 ─F4(初日にAPI)┼─▶ T5 / T6(エディタ) / T7 / T8 ─┤
-            ├─▶ T6 肖像（生成器から着手）─F5(初日)──────────┘                              │
-            └─▶ T7 サウンド（engine から着手）                                               ▼
-                                    T2 完了 → G1（試合シム）      全完了 → P1-7（バランス・QA・テストプレイ）→ G2
+P1-A 開発基盤と試合エンジン ─────────────────────▶ 企画受け入れ（軽量）→ G1
+  T1 基盤 ─F1─▶ T2 試合コア（sim・timeline を含む）─F2（着手直後にスタブ）
+  T3a 型の前倒し（SaveData・Command・Settings・ID の規約）─F3
+       ※区切りの点: T1 の完了後（07 §4）
+P1-B 試合画面と肖像（縦切り）──────────────────────▶ 企画受け入れ → G1b
+  T4a アプリの殻（シーン・ストア・設定・保存の最小限）─F4（初日）
+  T5 試合画面 ・ T6 肖像（生成器から。F5 は初日）・ T7a サウンド ・ T8a ボクサー作成の画面
+       ※区切りの点: 肖像の見本帳の承認の後
+P1-C 育成・キャリア・セーブ（Phase1 完成）─────────▶ 実機確認 → 企画受け入れ → G2
+  T3b キャリアのルール・bot・sim accept ・ T4b 書き出し・読み込み・障害注入・iOS の案内
+  T7b ミニゲーム ・ T8b キャリア画面と統合 E2E
+       ※既定の区切り: セーブ・書き出しの完成の後（前半＝T3b・T4b、後半＝T7b・T8b・テストプレイ・バランス・実機・受け入れ）
 ```
 | 凍結点 | 時期 | 凍結するもの | 変更の手続き |
 |---|---|---|---|
-| F1 | T1 完了時 | `core/types.js`（§2）、rng・hash・seeds の定義と API、`config/` のファイル分け、ディレクトリ構成、§13 の規約 | テックリードの承認＋本書の更新＋dev_log |
-| F2 | T2 着手直後（API とスタブ＋fixtures） | §3.3・§3.4 の関数シグネチャ、MatchEvent・TickFrame・FightResult の形、`test/fixtures/match_*.json` | 同上。形の変更は T5 の担当に通知 |
-| F3 | T3 の前半 | Command・CoreEvent・SaveData の形、§3.5 の読み取り関数 | 同上。SaveData の変更は以後マイグレーション必須 |
-| F4 | T4 の初日 | SceneDef/SceneCtx、store の API、`ui/components` の関数名と引数、`tokens.css` の変数名 | 同上 |
-| F5 | T6 の初日 | Portrait・PortraitParts、`portraitImg(character, size)` | 同上 |
-- 共有ファイルの扱い: `core/types.js` は F1 以降テックリードだけが編集。`config/*.js` はファイルごとに持ち主を決める（fight.js = T2、career.js = T3、timing.js = T5、ui.js = T4、audio.js = T7、storage.js = T4、portrait.js = T6）。`data/*` の文言は GD の納品物で、開発者は仮データで進める。
+| F1 | P1-A の T1 完了時 | `core/types.js` の基本型（§2.1〜§2.3）、rng・hash（`checksum32` を含む）・seeds の定義と API、`config/` のファイル分け、ディレクトリ構成、§13 の規約 | テックリードの承認＋本書の更新＋dev_log |
+| F2 | P1-A の T2 着手直後（API とスタブ＋fixtures） | §3.3・§3.4 の関数シグネチャ、MatchEvent・TickFrame・FightResult・ChoicePrompt（`view`）の形、`test/fixtures/match_*.json` | 同上。形の変更は T5 の担当に通知 |
+| **F3** | **P1-A の末（T3a）**。03 v1.0 の「T3 の前半」から前倒し | Command・CoreEvent・SaveData・HallData・Settings・BackupMeta・Playtime の形、§2 の ID の規約、§3.5 の読み取り関数のシグネチャ | 同上。**SaveData の変更は以後マイグレーション必須**（P1-B から `SAVE_SCHEMA` を付けて保存するため。07 §2 P1-B） |
+| F4 | P1-B の初日 | SceneDef/SceneCtx、store の API、`ui/components` の関数名と引数、`tokens.css` の変数名、`window.__game` v1 の骨格 | 同上 |
+| F5 | P1-B の初日 | Portrait・PortraitParts、`buildPortraitSvg` の引数（`sizeClass`）、`portraitImg(character, size)` | 同上 |
+- 共有ファイルの扱い: `core/types.js` は F1 以降テックリードだけが編集。`config/*.js` はファイルごとに持ち主を決める（fight.js = T2、**timing.js = T2**〔QS-08 を G1 の前に回すため。ADR-0012 追補〕、career.js = T3、ui.js = T4、storage.js・budget.js・backup.js = T4、audio.js = T7、portrait.js = T6）。`data/*` の文言は GD の納品物で、開発者は仮データで進める（形は §6.5 T-12 の `{id,text,tags,vars}`）。
 
 ### 12.2 タスク
-| タスク | 範囲 | 完了条件 |
-|---|---|---|
-| **T1 基盤・決定性の土台**（PMO: P1-1） | package.json・jsconfig・playwright.config、`tools/` の build・dev・serve・check・icon、`src/index.html`・`main.js`・`app/boot.js`（骨格）、`config/` の雛形、`core/types.js`・rng・hash・seeds・math、`platform/` の env・viewport・kv・lifecycle・images（プローブ）、`app/debug.js`（version・ready・scene・errors）、`styles/base.css`、スパイク用のデバッグ画面 | `npm run build` で `dist/index.html` 1 枚ができ、file:// と LAN のスマホで起動画面がセーフエリア内に出る／`npm test`・`npm run check` がグリーン／rng・hash のゴールデン値を固定／E2E スモーク（起動・横スクロールなし・外部要求0・コンソールエラー0）が iphone13-webkit・pixel7-chromium・desktop-chromium・file-chromium で通る／スパイク S-1〜S-8 のうち PC で確認できるものの結果と、実機確認の手順書を `docs/test_reports/spike_P1-1.md` に記録 |
-| **T2 試合コア**（P1-2） | `core/fight/*`、`data/styles・tactics・choices・traits`、予報・答え合わせの反復子、`hashMatch`、`tools/sim` の fights・diff・styles・tactics・info・calib・stamina・bench・one | P1-U1〜U5 合格／B-01〜B-14 が sim で計測・出力される（範囲外でも可。係数調整は P1-7）／bench で予報 200 本の所要を報告／乱数の引き順を `tick.js` に明記／G1 の対象として提出 |
-| **T3 キャリアコア＋セーブ形式**（P1-6 前半） | `core/career/*`、`core/save/*`、`data/menus・classes・names・blocklist`（仮データ可）、`tools/sim` の careers・accept | P1-U6・P1-T2 合格／P1-S2・S3・B-15〜B-21 が計測される／`reduce` の受理・拒否表のテスト／migrate・validate のテスト／bot で 1,000 キャリアが例外なく完走 |
-| **T4 アプリ殻・保存・入出力・共通部品**（P1-6 後半） | `app/*`、`platform/` の saveStore・exportImport・files・perf・wakeLock・haptics・images、`ui/dom・hit・components`、`styles/tokens・layout・components`、シーン title・home・settings・records・rotate | P1-D1 合格（E2E-07）／E2E-03・04 の巡回の仕組みが動く／破損セーブの復旧（ユニット＋E2E）／戻る操作（E2E-13）／保存できない環境の表示 |
-| **T5 試合画面**（P1-4） | `match/*`、`ui/canvas/surface・graph・boxers・poses・effects`、`ui/match/*`、シーン entrance（予報）・match・result（答え合わせ） | P1-T1（ユニット＋E2E-14）、P1-M3・M4（E2E-05・06）、中断再開（E2E-10）、×2 の自動選択・時間切れ・スキップの E2E、E2E-11（CPU 4 倍低速化で平均 45fps 以上） |
-| **T6 肖像システム**（P1-5） | `portrait/*`、`ui/components/portraitImg`、シーン portraitEditor、`ui/crop/cropper`、`platform/imagePipeline`、プリセット16（絵柄は UI 担当と協働） | P1-D2（E2E-08）、P1-D3（ユニット）、プリセットのゴールデン値・組み合わせ数の検査、エディタの全操作が 44px 以上、実機で 4000×3000 の取り込みが 2 秒以内、絵柄の見本をユーザー確認に出せる（I-005） |
-| **T7 サウンドとミニゲーム** | `audio/*`、シーン minigame、全シーンと director への効果音・BGM の配線 | 解除前の再生要求が例外にならない／最初のタップ後に `audio.state==='running'`（E2E）／一時停止・×2・スキップ・非表示で BGM と歓声が正しく止まる・変わる／ミット・タップの判定ユニット／30 分相当で AudioNode が増え続けない／実機で iOS・Android とも鳴る |
-| **T8 キャリア画面と統合 E2E** | シーン create（S20 埋め込み）・offer・camp・prefight・history・statDetail・retire、段階解放、§11.4 の全シナリオの実装と全プロジェクトでの実行 | P1-E1・E2・M1・M2 が全プロジェクトでグリーン／クイック進行で必須タップ3〜4回／debug 早送りで1キャリア完走／コンソールエラー0 |
-- 開発以外の並行作業: GD（実況120行・名前・異名・説明カード・ブロックリストを `src/data/*_ja.js` の形式で納品）、UI（`tokens.css`・`poses.js` の角度値・肖像パーツの絵柄・`songs.js`）、バランス担当（P1-7 で `config/fight.js`・`config/career.js` の係数だけを調整）。
+| タスク | フェーズ | 範囲 | 完了条件 |
+|---|---|---|---|
+| **T1 基盤・決定性の土台** | P1-A | package.json（guidelines §8 の devDependencies を exact で固定）・tsconfig 3 設定・playwright.config、`tools/` の build（CSP ハッシュ・metafile・サイズ予算）・dev・serve・check（LINT-01〜06 と guidelines §10 の lint）・coverage・gate・icon・golden・replay、`src/index.html`・`main.js`・`app/boot.js`（骨格。bootFail とセーフモード）、`config/` の雛形、`core/types.js`（F1 分）・rng・hash（checksum32）・seeds・math・text、`platform/` の env（`__GAME_ENV__`）・viewport・kv・lifecycle・images（プローブ）、`app/debug.js`（`__game` v1 の version・ready・scene・errors）、自己診断 `?selftest=1` の骨格、`styles/base.css`、E2E の共通フィクスチャ、スパイク用のデバッグ画面 | `npm run build` で `dist/index.html` 1 枚ができ、file:// と LAN のスマホで起動画面がセーフエリア内に出る／`npm run lint`・`npm test` がグリーン、カバレッジの集計が動く／rng・hash・checksum32 のゴールデン値を固定／E2E スモーク（起動・横スクロールなし・外部要求0・コンソールエラー0・CSP 違反0）が iphone13-webkit（390×664）・pixel7-chromium・desktop-chromium・file-chromium で通る／スパイク S-1〜S-8 のうち PC で確認できるものの結果と、実機確認の手順書を `docs/test_reports/spike_P1-A.md` に記録（I-025 が案A なら `tools/devcert.ps1` と `serve --https` も） |
+| **T2 試合コア・sim・timeline** | P1-A | `core/fight/*`（回復・ボディ・オート・Effect の形を含む）、`data/styles・tactics・choices・traits`、予報・答え合わせの反復子（共通乱数・`diffWithinNoise`）、`hashMatch`、`match/timeline.js`・`config/timing.js`、`core/career/timeModel.js`、`tools/sim` の fights・diff・styles・tactics・info・calib・stamina・choices・auto・duration・time・smoke・bench・one（`--svg`） | P1-U1〜U5 合格（full）／QU-09・timeline・review のユニット／B-01〜B-14・B-25・B-26・QS-08・QS-09 が sim で計測・出力される（係数調整は P1-A の後半）／bench で予報 200 本の所要と PC の速さの基準値を報告／乱数の引き順を `tick.js` に明記／E2E-18（ブラウザの中のハッシュ）の口を用意／G1 の対象として提出 |
+| **T3a 型の前倒し** | P1-A の末 | `core/types.js` の F3 分（Command・CoreEvent・SaveData・HallData・Settings・BackupMeta・Playtime・ID の規約）、`core/save/schema.js`・`migrate.js`（schema 1）・`safeJson.js`・`exportFormat.js` の骨格 | F3 の凍結／save・export のユニットの骨格（validate・safeJson・checksum・ID の規約）がグリーン |
+| **T4a アプリの殻** | P1-B | `app/*`（store・router・loop・scheduler・time・settings・errors・log・debug）、`platform/saveStore`（書き込み・読み込み・控え）、`ui/dom・hit・components`、`styles/tokens・layout・components`、シーン title・settings（最小）・rotate、`ui/match/layout.calc.js` | E2E-03・04 の巡回の仕組みが動く／破損セーブの復旧（ユニット＋E2E）／戻る操作（E2E-13）／保存できない環境の表示／`SAVE_SCHEMA` を付けて保存する |
+| **T5 試合画面** | P1-B | `match/*`（runner・clock〔区間ごとの速度の決まり〕・director・commentary・summary）、`ui/canvas/surface・graph・boxers・poses・effects`、`ui/match/*`（選択肢シートの一時停止、オート、予報の待ち）、シーン entrance（予報）・match・result（答え合わせ） | P1-T1（ユニット＋E2E-14）、P1-M3・M4（E2E-05・06）、中断再開（E2E-10）、×2 の自動選択・時間切れ・スキップ・オート（E2E-33）、E2E-11（CPU 4 倍で平均 45fps 以上）、E2E-15〜17・25・29 の試合画面の分 |
+| **T6 肖像システム** | P1-B | `portrait/*`（`sizeClass`）、`ui/components/portraitImg`、シーン portraitEditor、`ui/crop/cropper`、`platform/imagePipeline`・`imageSniff.calc.js`・`images/*`、プリセット16（絵柄は UI 担当と協働）、`tools/portraitSheet.mjs` | P1-D2（E2E-08）、P1-D3（E2E-09＋ユニット）、E2E-19、プリセット×区分のゴールデン値・組み合わせ数・QU-04・07・08、エディタの全操作が 44px 以上、実機で 4000×3000 の取り込みが 2 秒以内、見本帳をユーザー確認に出せる（I-005） |
+| **T7a サウンド** | P1-B | `audio/*`（engine・voices・sfx・crowd・music・songs）、試合と director への効果音・BGM の配線、`iosPlayback`（audioSession の機能検出） | 解除前の再生要求が例外にならない／最初のタップ後に `audio.state==='running'`（E2E-22）／一時停止・×2・スキップ・非表示で BGM と歓声が正しく止まる・変わる／30 分相当で AudioNode が増え続けない |
+| **T8a ボクサー作成の画面** | P1-B | シーン create（S20 を埋め込む。名前の正規化 `core/text.js`）、作成 → 1 試合 → 結果の通し（P1-B の縦切り） | 縦切りの通しの E2E（作成 → 1 試合 → 結果）が全プロジェクトでグリーン／QU-06 |
+| **T3b キャリアのルールと bot** | P1-C 前半 | `core/career/*`（create・growth・camp・minigame の判定・opponents・offers・prefight・postfight・retire・unlocks・commands・bots）、`core/format.js`、`core/backup.js`、`data/menus・classes・names・blocklist`（仮データ可）、`tools/sim` の careers・names・accept | P1-U6（full）・P1-T2・QU-01・QS-07 合格／P1-S2・S3・B-15〜B-21 が計測される／`reduce` の受理・拒否表のテスト／bot で 1,000 キャリアが例外なく完走 |
+| **T4b 書き出し・読み込み・障害・iOS の案内** | P1-C 前半 | `platform/exportImport`・`files`・`perf`・`wakeLock`・`haptics`、データの削除（§9.7）、`backupAdvice` の画面への配線（タイトル・設定・ホーム画面の案内・移し方。文言は 04）、シーン records・settings（全部） | P1-D1（E2E-07）、E2E-20・23・24・26、`persist()` の時点、データ削除の E2E |
+| **T7b ミニゲーム** | P1-C 後半 | シーン minigame、ミット・タップの判定の配線 | ミット・タップの判定ユニット・実機で補正の既定値（DEV-07） |
+| **T8b キャリア画面と統合 E2E** | P1-C 後半 | シーン home・offer・camp・prefight（オートの切り替えを含む）・history・statDetail・retire、段階解放、§11.4 の全シナリオの実装と全プロジェクトでの実行、プレイ時間の記録の配線 | P1-E1・E2・M1・M2 が全プロジェクトでグリーン／E2E-21・27・28・30〜32／クイック進行で必須タップ3〜4回／debug 早送りで1キャリア完走／コンソールエラー0 |
+- 開発以外の並行作業: GD（実況・名前・異名・説明カード・ブロックリストを `src/data/*_ja.js` の形式で納品）、UI（`tokens.css`・`poses.js` の角度値・肖像パーツの絵柄・`songs.js`）、バランス担当（P1-A の後半で `config/fight.js`、P1-C で `config/career.js` の係数だけを調整）。
 - 各タスクの担当は自分の範囲外のファイルを大きく変えない。範囲外の修正が必要なら、その持ち主のタスクに依頼するか、テックリードに提案する（CLAUDE.md のロール規定）。
 
 ---
@@ -1832,60 +2094,89 @@ T1 基盤 ─F1─┬──────────▶ T2 試合コア ─F2(着
 | 6 | **マジックナンバーは `src/config/` に集約**し、GDD の節番号をコメントに書く（例 `JAB_BASE_HIT: 0.45, // §3.4`）。コード中に書いてよい数値は 0・1・−1・2（半分）・100（百分率）と配列の添字だけ。表は `src/data/` |
 | 7 | 文言は `src/data/*_ja.js` に置き、コードに日本語の表示文字列を書かない（デバッグ表示を除く）。コメント・ドキュメントは日本語、識別子は英語 |
 | 8 | DOM は `ui/dom.js` の `h()`・`textContent` で組む。**`innerHTML`・`insertAdjacentHTML`・`outerHTML` に動的な文字列を入れない**（読み込んだセーブの名前などによる注入防止）。インラインのイベント属性も使わない（CSP） |
-| 9 | 保存・ファイル・画像・音声の API は `platform/`・`audio/` の包みだけから呼ぶ。直接 `localStorage`・`indexedDB` を触らない。すべて try/catch し、失敗は結果オブジェクト（`{ok:false, reason}`）で返す |
+| 9 | 保存・ファイル・画像・音声の API は `platform/`・`audio/` の包みだけから呼ぶ。直接 `localStorage`・`indexedDB` を触らない。すべて try/catch し、失敗は結果オブジェクト（`{ok:false, reason}`）で返す（想定内の失敗は例外にしない。guidelines §5.6） |
 | 10 | イベントリスナーはシーンの `unmount` で必ず外す（`ui/dom.js` の `on()` が解除関数を返す）。タイマーも同様 |
 | 11 | rAF の中で配列・オブジェクトを毎フレーム作らない。Canvas の `shadowBlur`・`filter` は使わない（低スペック端末で重い） |
 | 12 | 名前: 関数・変数は camelCase、型（typedef）は PascalCase、定数は UPPER_SNAKE、ファイルは camelCase.js、シーン ID は小文字 |
 | 13 | 書式: 2 スペース、セミコロンあり、シングルクォート、1 行 120 字以内（`.editorconfig`）。フォーマッタの依存は入れない |
 | 14 | テスト: 新しい純粋関数にはユニットテストを付ける。GDD の式は「手計算した具体例」をテストにする。バグを直すときは再現テストを先に書く |
-| 15 | `npm run check` が検査するもの: 層の依存方向（§1.1）、core 等での禁止 API（`Math.random`・`Date.now`・`document`・`window`・超越関数・`**`）、default export、`innerHTML` への代入、dist 内の外部 URL、dist のサイズ予算、型検査（tsc） |
+| 15 | `npm run lint` が検査するもの: guidelines §10（層の依存方向と循環〔§1.1〕、core 等での禁止 API、下限で使えない API、`innerHTML` 等、`eval`・`new Function`、外部通信の API と URL、default export、`console.*` の直接呼び出し、ファイルの行数、`:hover` だけの規則、型検査 3 設定、dist の検査） |
+| 16 | エラー処理: 想定内の失敗は `Result`、プログラムの誤りは `Error` の派生クラス（`code` つき）を投げて境界で捕まえる。空の `catch` は禁止（意図して無視するときは理由のコメント）。浮いた Promise を作らない（guidelines §5.6） |
+| 17 | ログは `app/log.js` だけ（`console.*` を直接呼ばない。想定内の失敗を `console.error` に出さない）。外部に送らない（guidelines §5.7） |
+| 18 | 画面に出す数値の丸め・ランク・％は `core/format.js` の関数だけで作る（UI で丸めない。T-15） |
+| 19 | 時刻・乱数・保存先・環境・音声の生成は注入する（`TimeSource`・`Rng`・`kv`・`ImageStore`・`env`・`AudioContext` の生成。guidelines §6.1）。`reduce` は `(save, cmd, ctx)` 以外に依存しない |
+| 20 | 名前・型・JSDoc・`any` の扱い・設定値の置き場所の細則は guidelines §5.3〜§5.5、レビューの観点は §9 |
 
 ---
 
-## 14. P1-1 で行うスパイク（推測で断定せず、実機・実ブラウザで確かめる項目）
+## 14. P1-A で行うスパイク（推測で断定せず、実機・実ブラウザで確かめる項目。結果は `docs/test_reports/spike_P1-A.md`）
 | ID | 確かめること | 環境 | 決めること（結果が悪い場合の代替） |
 |---|---|---|---|
-| S-1 | IndexedDB が開けるか・初回 open が返らないことがあるか・100 枚（約 5MB）保存できるか | iOS Safari（タブ／ホーム画面／プライベート）、Android Chrome、PC の Chrome・Edge・Firefox の https と file:// | §7.7 のプローブのタイムアウト値。使えない環境では `ls`→`mem` |
+| S-1 | IndexedDB が開けるか・初回 open が返らないことがあるか・100 枚（約 5MB）保存できるか。**Safari のタブとホーム画面のアプリで保存領域が分かれるか**（DEV-13。I-035） | iOS Safari（タブ／ホーム画面／プライベート）、PC の Chrome・Edge・Firefox の https と file://（Android は実機なし。D-043） | §7.7 のプローブのタイムアウト値。使えない環境では `ls`→`mem`。§7.8 の移し方の前提 |
 | S-2 | localStorage の実効上限（文字数）と超過時の例外 | 同上 | §7.8 の 250 万文字の予算の妥当性 |
-| S-3 | data URI のマニフェストを Android Chrome が受け付けるか、data URI の apple-touch-icon を iOS が使うか、standalone で起動するか、`black-translucent` とセーフエリア | iPhone・Android 実機（https が必要なので、本番相当の静的ホスティングに一時的に置く必要がある → 公開の判断と関わるため PM に相談） | 代替: Android はショートカット追加のみ、iOS は画面のスクリーンショットのアイコンを許容 |
+| S-3 | data URI の apple-touch-icon を iOS が使うか、standalone で起動するか、`black-translucent` とセーフエリア（Android の data URI のマニフェストは実機が無いので確かめない） | iPhone 実機（https の環境は I-025 の判断。案A ならローカル https、案C なら公開直前の回） | 代替: iOS は画面のスクリーンショットのアイコンを許容 |
 | S-4 | `<input accept=".json,application/json,text/plain">` で JSON が選べるか、iOS standalone での `navigator.share({files})` と `<a download>`、Android の download | 実機 | accept を外す、共有と download の順序 |
 | S-5 | HEIC の扱い（iOS の変換、Android）、縦撮り写真の EXIF 回転、4800 万画素の写真で落ちないか、256×256 JPEG のサイズ | 実機 | デコード経路（`<img>` か `createImageBitmap`）、作業 Canvas の長辺 |
-| S-6 | 音の解除、消音スイッチ、`navigator.audioSession.type='playback'`、着信後（interrupted）の復帰、Bluetooth イヤホンの遅れ | iPhone・Android 実機 | §8.2・§8.4 の手順、ミット・タップの補正の既定値 |
-| S-7 | 中位 Android（2022 年発売）での試合画面の fps、予報 200 本の時間、DPR3 端末の Canvas の負荷 | 実機（LAN） | 演出モードの閾値、DPR 上限、予報の本数 |
+| S-6 | 音の解除、消音スイッチ、`navigator.audioSession.type='playback'`（https の要否を含む）、着信後（interrupted）の復帰、Bluetooth イヤホンの遅れ | iPhone 実機（http と、I-025 の https の環境） | §8.2・§8.4 の手順、`iosPlayback` を出すか、ミット・タップの補正の既定値 |
+| S-7 | 試合画面の fps、予報 200 本の時間、DPR3 端末の Canvas の負荷（Android の実機は無いので、CPU 4 倍の Chromium の値で判定し、iPhone の値は参考。D-046） | iPhone 実機（LAN）、Chromium の CPU 低速化 | 演出モードの閾値、DPR 上限、予報の本数、PC の速さの基準値（guidelines §1.3） |
 | S-8 | iOS Safari のツールバーの出入り・ソフトキーボード表示（名前入力）での `--app-h`、bfcache 復帰 | 実機 | §5.6 のレイアウトの調整 |
 - 実機の確認はユーザーに依頼する場合がある（I-019）。手順書（LAN の URL の開き方・確認項目・`__game.debug` の値の読み方）を T1 で用意する。設定画面に「端末診断」（保存方式・容量・fps・予報時間・音声の状態を表示）を置き、実機確認を数値で報告できるようにする。
 
 ---
 
-## 15. GDD への疑問点・提案（PM の判断待ち。本書では暫定の扱いで設計した）
-| ID | 区分 | 内容 | 暫定の扱い |
+## 15. GDD への疑問点・提案の状態（v1.2 の時点）
+03 v1.0 の Q-01〜Q-17 は、企画オーナーの回答案（`docs/pm/lead_designer_drafts.md`、テックリードの技術レビュー `docs/tech/reviews/lead_designer_drafts_review_2026-11-07.md`）と PM の決定で、すべて扱いが決まった。GDD v1.2 に入った時点で、本書の「GDD v1.2 Qxx」の参照を GDD の節番号に付け替える。
+| ID | 内容 | 状態 | 本書の反映先 |
 |---|---|---|---|
-| Q-01 | **欠落（T2 の係数調整を止める）** | ラウンド間の回復量（HP・ST）の式が無い。§2.1（STA の「R間回復」、HRT の「R間HP回復」）・§3.2・§3.8・I2 で参照されているが、値が定義されていない。B-01・B-05・B-13 などに直接効く | `config/fight.js` に `BREAK_HP(hrt)`・`BREAK_ST(sta)` の枠だけ置き、GD が式を決めるまで仮の値で実装する。付録B の試作で使った式があれば、それを正とする |
-| Q-02 | 確認 | 試合開始時の HP・ST は満タン、M=0、G=0 でよいか | そのとおりに実装 |
-| Q-03 | 欠落 | 「ボディ」の打撃（`hits[].body`）が何で決まるか不明（ボディ攻め作戦の打撃だけか、打撃ごとの確率か）。ST の減り（ボディ係数）、効果音、答え合わせの被弾内訳、弱点「腹が弱い」に影響 | 攻撃側の作戦が B のときの打撃をすべて body とし、それ以外は body=false |
-| Q-04 | 欠落 | ダウンのカウント・TKO の沈み込み・決着後の余韻が ×2 で縮むか（時間モデルは ×1 の 2.5 秒だけ） | 縮む（×2 で半分）。選択肢の待ちは実時間 |
-| Q-05 | 欠落 | 1tick に両者が打つときのヒットフレーム（GDD は「60%」の1点） | 先手 40%・後手 60%。G の点は 60% で追加（線の動きと最後の打撃が同じフレーム） |
-| Q-06 | 欠落 | 持ち越しの選択肢と勝負どころが同じラウンド開始に重なったとき | 持ち越しを優先し、提示済みになるので勝負どころは出さない |
-| Q-07 | 変更提案 | 肖像のキャッシュ（§10b.6）: DOM 表示は SVG の `<img>`（ベクター）にし、ImageBitmap の LRU64 は Canvas に描く用途だけにする | §7.5 のとおり |
-| Q-08 | 追加 | 派生シードの用途を追加: `tactic`（相手AIの作戦）・`scout`（表示幅の中心ずれ）・`cap`（才能上限の振り直し）・`name`（名前）・`weigh`（計量失敗）。`fx` の ID に slot（0=カウント、1=実況）を追加 | §3.1 のとおり |
-| Q-09 | 改善提案 | 答え合わせ（§5.7）の乱数を、変形ごとに別の種ではなく**共通乱数**（同じ k なら同じ種）にすると、変形間の差の誤差が大きく減り、「誤差の範囲」の判定がより正確になる | GDD どおり（別の種）で実装し、設定値1つで切り替えられるようにする |
-| Q-10 | 変更提案 | localStorage 縮退時の画像の上限「2MB」は、セーブ＋控え＋殿堂と合わせると localStorage の安全な予算（250 万文字）を超えうる | 100 万文字（約 18〜30 枚）に縮める（§7.8） |
-| Q-11 | 変更提案 | 書き出し（§10.7）は「2 段階タップ（準備→保存）」とし、iOS では Web Share を先、`<a download>` を代替にする（GDD と逆順） | §9.6 のとおり |
-| Q-12 | 確認 | 試合画面の基準 390×844 はホーム画面から起動した場合の高さ。Safari のタブ表示では約 390×660〜750 になり、多くの場面で compact 配置（残り <600px）になる | 04 で compact 配置を主要な配置として扱うよう依頼。E2E は両方の高さで検査 |
-| Q-13 | 欠落 | 入場演出（タップで飛ばせる）が予報の計算より先に終わった場合 | 試合を始め、予報帯は計算が終わった時点でグラフに現れる |
-| Q-14 | 確認 | P1-E1 の WebKit は Windows の Playwright WebKit で、iOS Safari そのものではない（I-019） | E2E の WebKit 合格は「エンジンとしてエラー無し」、iOS 固有の挙動は実機チェックリストで判定する、と読む |
-| Q-15 | 報告 | §2.7 の typedef の `@property {string} name, nickname` 形式は JSDoc として無効 | §2.2 で1プロパティ1行に修正 |
-| Q-16 | 技術ベースラインへの追加（PM の判断・decision_log 記録が必要） | CLAUDE.md の devDependency は esbuild のみだが、JSDoc の型検査のために `typescript`（出力はしない、`tsc --noEmit` だけ）と、E2E のために `@playwright/test@1.58.2` を devDependency に加える。実行時の依存は 0 のまま | 承認を前提に §10.1 に記載 |
-| Q-17 | PM 相談 | スパイク S-3（ホーム画面追加: data URI のマニフェスト・アイコン、standalone 起動）と Web Share・`storage.persist()` の実機確認は https が必要で、LAN の http では確かめられない。一時的な https の置き場所が要り、公開の判断（I-009・push 禁止）と関わる | P1-1 では PC と LAN で確かめられる範囲だけ行い、https が要る項目は PM の判断を待つ |
+| Q-01 | ラウンド間の回復の式 | 決定（企画オーナー。式と順序） | §3.3 |
+| Q-02 | 試合開始時の HP・ST・M・G | 決定（03 のとおり） | §3.3 |
+| Q-03 | ボディの打撃の判定 | 決定（ボディ係数 > 1 の間の打撃） | §3.3 |
+| Q-04 | 演出が ×2 で縮むか | 決定（縮む。判定の発表・KO のスタンプ・選択の入力は縮めない。下限あり） | §4.5 |
+| Q-05 | ヒットフレーム | 決定（先手 40%・後手 60%、60ms・15%） | §4.5 |
+| Q-06 | 持ち越しと勝負どころ | 決定（持ち越しを優先） | §3.3 |
+| Q-07 | 肖像のキャッシュ | 決定（03 の案。DOM は SVG の `<img>`） | §7.5 |
+| Q-08 | 派生シードの追加 | 決定（03 の案） | §3.1 |
+| Q-09 | 答え合わせの共通乱数・誤差の範囲 | 決定（共通乱数、対の差の SE） | §3.4 |
+| Q-10 | localStorage 縮退時の画像の上限 | 決定（100 万文字。ADR-0004） | §7.8 |
+| Q-11 | 書き出しの順序 | 決定（2 段階のタップ、iOS は Web Share が先） | §9.6 |
+| Q-12 | 試合画面の基準の高さ | 決定（tier C を主な形） | §5.6 |
+| Q-13 | 予報の待ち | 決定（入場の開始から 3.0 秒で打ち切り） | §3.4 |
+| Q-14 | WebKit の E2E の意味 | 決定（エンジンとしての確認） | §11.4 |
+| Q-15 | GDD §2.7 の JSDoc | 決定（型の正は 03 §2） | §2 |
+| Q-16 | devDependency の追加 | 決定（D-015、ADR-0008。`@types/node` も追加） | §10.1 |
+| Q-17 | https が要る実機確認 | **ユーザー判断待ち**（I-025、PI-010。テックリードの推奨は案A ローカル https、無理なら案C） | §10.4 |
+
+**v1.2 で残る判断待ち（本書は暫定の扱いで書いた）**
+| # | 事項 | 判断者 | 暫定の扱い |
+|---|---|---|---|
+| R-1 | 横向きの案内（rotate-hint）を閉じた後の表示（縦レイアウトの縮小か、横長の縮小か） | 企画オーナー（D-026） | 04 §2.4（縦レイアウトを縮小）。§5.6(3) |
+| R-2 | 書き出しファイルの読み込みで、殿堂を置き換えるか統合するか | PM | 置き換え＋確認ダイアログに件数（§9.6） |
+| R-3 | 対戦相手へのユーザー画像の設定の導線（年表・結果画面）と P1-D4 | 企画オーナー | 技術は `setPortrait` で受ける（§7.4） |
+| R-4 | 間引きで演技させる条件（`THIN_TAU_SEC`。批評 experience [16]） | 企画オーナー・04 | 0.16 秒（設定値） |
+| R-5 | Phase1 の選手プール・再戦の規則（批評 experience [14]） | 企画オーナー | 03 は NPC を保存して再利用する仕組みだけを持つ（§7.4）。規則が入ったら `career/opponents.js` で受ける |
+| R-6 | 選択の重み（B-25・B-26。D-047）と、おまかせ方針の状況の規則（GDD v1.2 §6.2） | 企画オーナー・リードQA | `autoChoice` の入力の範囲だけ決めた（§3.3、ADR-0014） |
 
 ---
 
 ## 16. 主なリスク
 | リスク | 影響 | 対策 |
 |---|---|---|
-| 劇画風の標準絵の品質（I-005） | ユーザーの満足度 | T6 の初期に見本を作りユーザー確認。パーツは差し替え可能なデータ |
-| iOS 固有の挙動（音・保存・ホーム画面）を Windows で再現できない（I-019） | 実機で初めて見つかる不具合 | スパイク S-1〜S-8 を P1-1 で前倒し。端末診断画面で数値報告 |
-| 決定性の破れ（JS エンジン差・乱数の引き順の変更） | 再開・シード共有の不一致、ゴールデン値の崩れ | §3.2 の演算規則を check で機械検査。ENGINE_VERSION とゴールデン値の運用 |
-| 試合画面の性能（低スペック Android） | P1-P1 不合格 | 差分描画・DPR 上限・演出モードの自動切替。E2E-11 で CPU 低速化して継続監視 |
-| 単一 HTML の肥大（実況・名前・パーツ・イベント文） | 初回読み込みの遅さ | サイズ予算（警告 1.5MB）をビルドで検査。Phase2 のイベント文も文字列のみなので数百 KB の見込み |
+| 劇画風の標準絵の品質（I-005） | ユーザーの満足度 | T6 の初期に見本帳（`tools/portraitSheet.mjs`）を作りユーザー確認。パーツは差し替え可能なデータ |
+| iOS 固有の挙動（音・保存・ホーム画面）を Windows で再現できない（I-019・QR-008） | 実機で初めて見つかる不具合 | スパイク S-1〜S-8 を P1-A で前倒し。自己診断 `?selftest=1`。実機の回を分ける（06 §7.3）。https の環境は I-025 |
+| iOS の 7 日削除（I-014・QR-009）とホーム画面のアプリの保存領域の分離（I-035・QR-049） | データの消失・「データが消えた」という誤解 | §7.8・guidelines §4.7（出来事を起点にした書き出しの促し、タイトルに常に「読み込む」、移し方の案内）。残存リスクの受け入れは PM（PI-008） |
+| Android の実機が無い（D-043・D-046） | Android 固有の挙動（戻る・ツールバー・キーボード・ホーム画面・ダウンロード）が確かめられない | Chromium のエミュレーションと CPU 低速化で判定。残存リスクとして周知。Android Emulator の導入はユーザー判断（PI-012） |
+| 決定性の破れ（JS エンジン差・乱数の引き順の変更） | 再開・シード共有の不一致、ゴールデン値の崩れ | §3.2 の演算規則を lint で機械検査。ENGINE_VERSION とゴールデン値の運用。E2E-18 と自己診断で Node・Chromium・WebKit・iPhone のハッシュを突き合わせる |
+| 試合画面の性能（低スペック端末） | P1-P1 不合格 | 差分描画・DPR 上限・演出モードの自動切替・試合中の計算の 4ms 分割。E2E-11（CPU 4 倍・6 倍）で継続監視 |
+| 判定試合の時間（REQ-029。D-044） | 120 秒を超える試合 | `config/timing.js` の値だけで縮められる作り（§4.5）。QS-08 で分布を監視 |
+| 単一 HTML の肥大（実況・名前・パーツ・イベント文） | 初回読み込みの遅さ | サイズ予算（生・gzip。guidelines §1.1）を lint で検査。内訳を build-report に出す |
+| 読み込むデータ・画像の悪用・破損（QR-018・QR-022） | 起動不能・データの破損・注入 | 許可リスト方式の検証と組み立て直し（§9.3）、形式と寸法の事前検査（§7.6）、CSP のハッシュ（§5.6）、ファズ（E2E-19・24） |
 | 2 タブ同時プレイ・別端末との上書き | セーブの巻き戻り | `storage` イベントで検出して再読み込み。書き出し・読み込みは上書き確認つき |
+
+---
+
+## 変更履歴
+| 日付 | 版 | 内容 |
+|---|---|---|
+| 2026-11-07 | v1.0 | 初版（企画ワークフローのテックリード役） |
+| 2026-11-07 | v1.1 | 版の表記だけ（改訂が利用上限で途中終了。D-053） |
+| 2026-11-08 | v1.2 | テックリードが P0-10 で改訂: 技術指針と ADR-0001〜0014 の反映（TR-01〜31）、企画オーナーの回答案（TL-1〜8）、批評の 03 の分、07 のフェーズへのタスクの割り当て、QA の追加テストの取り込み（§0.1） |
