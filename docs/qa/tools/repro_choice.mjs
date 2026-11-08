@@ -3,7 +3,9 @@
 //
 // 使い方（リポジトリのルートで）:
 //   node docs/qa/tools/repro_choice.mjs --params ld15 --R 10 --part b25 [--target 5000] [--maxN 200000] [--out f.json]
-//   node docs/qa/tools/repro_choice.mjs --params ld15 --R 10 --part b27 --kinds pinch [--scenes 1000] [--K 200] [--out f.json]
+//   node docs/qa/tools/repro_choice.mjs --params ld15 --R 10 --part b27 --kinds pinch [--scenes 1000] [--K 200] [--shard s/n] [--out f.json]
+//   node docs/qa/tools/repro_choice.mjs --part b27merge --in a.json,b.json,... [--out f.json]   （--shard で分けた結果を足し合わせる）
+//  --shard s/n: 最初の --scenes 場面のうち、番号 % n === s の場面だけを回す（前景の時間に収めるため。足し合わせれば分けない場合と同じ値）
 //   環境変数 OVR（JSON）で係数を上書きできる（model_check と同じ）。
 //
 // 定義（D-058(4) の QA 案。06 §15.2 REQ-004 ④）:
@@ -121,7 +123,9 @@ if (part === 'b25') {
   for (const k of kinds) {
     const best = {}; const presented = {};
     for (const m of METRICS) best[m] = {};
-    for (const sc of scenes[k]) {
+    const shard = args.shard ? args.shard.split('/').map(Number) : null;
+    for (const [idx, sc] of scenes[k].entries()) {
+      if (shard && idx % shard[1] !== shard[0]) continue;
       const sums = {}; for (const id of sc.presented) { sums[id] = { win: 0, koAvoid: 0, koWin: 0 }; presented[id] = (presented[id] || 0) + 1; }
       for (let j = 0; j < K27; j++) {
         const reseed = (sc.i * 1009 + j * 7919 + 12345) >>> 0;
@@ -136,7 +140,7 @@ if (part === 'b25') {
         for (const id of tops) best[m][id] = (best[m][id] || 0) + 1 / tops.length;
       }
     }
-    const res = { scenes: scenes[k].length, presented };
+    const res = { scenes: shard ? scenes[k].filter((_, idx) => idx % shard[1] === shard[0]).length : scenes[k].length, presented, shard: args.shard || null, raw: { best, presented } };
     for (const m of METRICS) {
       res[m] = Object.fromEntries(Object.keys(presented).map((id) => [id, { best: best[m][id] || 0, share: (best[m][id] || 0) / presented[id], judged: presented[id] >= minPresented }]));
       const judged = Object.values(res[m]).filter((x) => x.judged).map((x) => x.share);
@@ -144,6 +148,29 @@ if (part === 'b25') {
     }
     out.b27[k] = res;
     console.log(`== B-27 ${name} R=${R} ${k}: 場面 ${res.scenes}、K=${K27}`);
+    for (const m of METRICS) console.log(`   ${m}: ` + Object.entries(res[m]).filter(([id]) => id !== 'maxJudgedShare').map(([id, x]) => `${id} ${pct(x.share)}%（提示 ${presented[id]}${x.judged ? '' : '・報告だけ'}）`).join(' ') + ` | 最大 ${res[m].maxJudgedShare === null ? '-' : pct(res[m].maxJudgedShare)}%`);
+  }
+} else if (part === 'b27merge') {
+  const files = (args.in || '').split(',').filter(Boolean).map((f) => JSON.parse(fs.readFileSync(f, 'utf8')));
+  out.meta.mergedFrom = (args.in || '').split(',');
+  out.meta.K = files[0]?.meta?.K; out.meta.params = files[0]?.meta?.params; out.meta.R = files[0]?.meta?.R; out.b27 = {};
+  const ks = [...new Set(files.flatMap((f) => Object.keys(f.b27 || {})))];
+  for (const k of ks) {
+    const best = {}; const presented = {}; let nsc = 0; const shards = [];
+    for (const m of METRICS) best[m] = {};
+    for (const f of files) {
+      const r = f.b27[k]; if (!r) continue; nsc += r.scenes; shards.push(r.shard);
+      for (const [id, n] of Object.entries(r.raw.presented)) presented[id] = (presented[id] || 0) + n;
+      for (const m of METRICS) for (const [id, n] of Object.entries(r.raw.best[m])) best[m][id] = (best[m][id] || 0) + n;
+    }
+    const res = { scenes: nsc, presented, shards };
+    for (const m of METRICS) {
+      res[m] = Object.fromEntries(Object.keys(presented).map((id) => [id, { best: best[m][id] || 0, share: (best[m][id] || 0) / presented[id], judged: presented[id] >= minPresented }]));
+      const judged = Object.values(res[m]).filter((x) => x.judged).map((x) => x.share);
+      res[m].maxJudgedShare = judged.length ? Math.max(...judged) : null;
+    }
+    out.b27[k] = res;
+    console.log(`== B-27 ${out.meta.params} R=${out.meta.R} ${k}: 場面 ${res.scenes}、K=${out.meta.K}（${shards.length} 分割を合算）`);
     for (const m of METRICS) console.log(`   ${m}: ` + Object.entries(res[m]).filter(([id]) => id !== 'maxJudgedShare').map(([id, x]) => `${id} ${pct(x.share)}%（提示 ${presented[id]}${x.judged ? '' : '・報告だけ'}）`).join(' ') + ` | 最大 ${res[m].maxJudgedShare === null ? '-' : pct(res[m].maxJudgedShare)}%`);
   }
 }

@@ -1,0 +1,4 @@
+== B-27 ld18 R=6 pinch: 場面 250、K=200
+   win: clinch 31.2%（提示 250） footwork 3.8%（提示 250） hitback 65.0%（提示 250） | 最大 65.0%
+   koAvoid: clinch 53.9%（提示 250） footwork 30.3%（提示 250） hitback 15.7%（提示 250） | 最大 53.9%
+   koWin: clinch 2.2%（提示 250） footwork 2.4%（提示 250） hitback 95.4%（提示 250） | 最大 95.4%

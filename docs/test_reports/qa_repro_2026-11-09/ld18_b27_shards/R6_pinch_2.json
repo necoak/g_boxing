@@ -1,0 +1,101 @@
+{
+ "meta": {
+  "tool": "docs/qa/tools/repro_choice.mjs",
+  "params": "ld18",
+  "R": 6,
+  "part": "b27",
+  "ovr": {},
+  "date": "2026-11-08T16:42:40.860Z",
+  "baseFightsScanned": 2265,
+  "K": 200
+ },
+ "b27": {
+  "pinch": {
+   "scenes": 250,
+   "presented": {
+    "clinch": 250,
+    "footwork": 250,
+    "hitback": 250
+   },
+   "shard": "2/4",
+   "raw": {
+    "best": {
+     "win": {
+      "clinch": 78,
+      "hitback": 162.5,
+      "footwork": 9.5
+     },
+     "koAvoid": {
+      "hitback": 39.333333333333336,
+      "clinch": 134.83333333333331,
+      "footwork": 75.83333333333334
+     },
+     "koWin": {
+      "hitback": 238.5,
+      "clinch": 5.5,
+      "footwork": 6
+     }
+    },
+    "presented": {
+     "clinch": 250,
+     "footwork": 250,
+     "hitback": 250
+    }
+   },
+   "win": {
+    "clinch": {
+     "best": 78,
+     "share": 0.312,
+     "judged": true
+    },
+    "footwork": {
+     "best": 9.5,
+     "share": 0.038,
+     "judged": true
+    },
+    "hitback": {
+     "best": 162.5,
+     "share": 0.65,
+     "judged": true
+    },
+    "maxJudgedShare": 0.65
+   },
+   "koAvoid": {
+    "clinch": {
+     "best": 134.83333333333331,
+     "share": 0.5393333333333332,
+     "judged": true
+    },
+    "footwork": {
+     "best": 75.83333333333334,
+     "share": 0.30333333333333334,
+     "judged": true
+    },
+    "hitback": {
+     "best": 39.333333333333336,
+     "share": 0.15733333333333335,
+     "judged": true
+    },
+    "maxJudgedShare": 0.5393333333333332
+   },
+   "koWin": {
+    "clinch": {
+     "best": 5.5,
+     "share": 0.022,
+     "judged": true
+    },
+    "footwork": {
+     "best": 6,
+     "share": 0.024,
+     "judged": true
+    },
+    "hitback": {
+     "best": 238.5,
+     "share": 0.954,
+     "judged": true
+    },
+    "maxJudgedShare": 0.954
+   }
+  }
+ }
+}
