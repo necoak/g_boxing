@@ -76,7 +76,7 @@ export const SPEC_PARAMS = {
 function clamp(x, lo, hi) { return x < lo ? lo : x > hi ? hi : x; }
 
 function newMods() {
-  return { wJAB: 1, wCOMBO: 1, wPOWER: 1, wCOUNTER: 1, wGUARD: 1, wAtk: 1, lockGuard: 0, acc: 0, eva: 0, hitTaken: 1, hitAdd: 0, dmg: 1, stCost: 1, stRegen: 1, stMax: 1, bodyMul: 1, clean: 1, counterRate: 0, counterDmg: 1, v: 1, pUp: 0, q: 0, extraPunch: 0 };
+  return { wJAB: 1, wCOMBO: 1, wPOWER: 1, wCOUNTER: 1, wGUARD: 1, wAtk: 1, lockGuard: 0, acc: 0, eva: 0, hitTaken: 1, hitAdd: 0, dmg: 1, stCost: 1, stRegen: 1, stMax: 1, bodyMul: 1, clean: 1, counterRate: 0, counterDmg: 1, v: 1, pUp: 0, q: 0, extraPunch: 0, scoreAdj: 0 };
 }
 
 function mkFighter(def, P) {
@@ -121,6 +121,7 @@ function choiceP(f, p0, stat) {
 const SWING = { S: 1.0, M: 0.9, L: 0.75 };
 
 function buildOptions(kind, self, ctx, P) {
+  if (P.choiceSet === 'v11') return buildOptionsV11(kind, self, ctx, P);
   const s = self.ST / self.STmax;
   const opts = [];
   if (kind === 'pinch') {
@@ -168,6 +169,61 @@ function buildOptions(kind, self, ctx, P) {
   return opts;
 }
 
+// GDD v1.1 §4.3（得と代償のある選択肢）。cost:true は「効果は半分」でも半分にしない。係数は P.v11 で上書きできる
+function buildOptionsV11(kind, self, ctx, P) {
+  const s = self.ST / self.STmax; const opts = []; const rd = ctx.rd, R = ctx.R;
+  const T = (key, op, val, left, x) => ({ t: 'self', key, op, val, left, ...(x || {}) });
+  const O = (key, op, val, left, x) => ({ t: 'opp', key, op, val, left, ...(x || {}) });
+  const RD = (key, op, val, rFrom, rTo, x) => ({ t: 'self', key, op, val, rFrom, rTo, ...(x || {}) });
+  const C = P.v11 || {};
+  if (kind === 'pinch') {
+    opts.push({ id: 'clinch', tag: '守り', sw: 'S', p0: 0.60, stat: 'TEC', ok: [T('hitTaken', 'mul', C.clinchHit ?? 0.3, 6), O('wAtk', 'mul', 0.5, 6), T('wAtk', 'mul', 0.3, 6), RD('scoreAdj', 'add', C.clinchScore ?? -3, rd, rd, { cost: true })], ngHalf: true, ngWarn: 1 });
+    if (s >= 0.3) opts.push({ id: 'footwork', tag: '守り', sw: 'M', p0: 0.50, stat: 'SPD', ok: [T('eva', 'add', C.footEva ?? 15, 8), T('wAtk', 'mul', 0.5, 8), T('stCost', 'mul', C.footSt ?? 1.4, 8, { cost: true })], ng: [T('eva', 'add', -8, 4)] });
+    else opts.push({ id: 'breathe', tag: '安全', sw: 'S', p0: 0.80, stat: 'STA', ok: [{ t: 'self', key: 'stNow', val: 0.25 }, T('lockGuard', 'add', 1, 4, { cost: true })], ng: [{ t: 'self', key: 'stNow', val: 0.10 }, T('lockGuard', 'add', 1, 4)] });
+    opts.push({ id: 'hitback', tag: '攻め', sw: 'L', p0: null, stat: null, ok: [T('wPOWER', 'mul', C.hbPow ?? 3, 6), T('clean', 'mul', 2, 6), T('eva', 'add', -10, 6), O('clean', 'mul', C.hbOppClean ?? 2, 6, { cost: true }), ...(C.hbOppV ? [O('v', 'mul', C.hbOppV, 6)] : []), ...(C.hbSelfV ? [T('v', 'mul', C.hbSelfV, 6, { cost: true })] : [])] });
+  } else if (kind === 'chance') {
+    const atk = () => [T('wCOMBO', 'mul', 2.5, 6), T('wPOWER', 'mul', 2, 6), T('extraPunch', 'add', 1, 6), T('stCost', 'mul', 1.5, 6, { cost: true })];
+    opts.push({ id: 'rush', tag: '攻め', sw: 'L', p0: 0.55, stat: 'POW', ok: [...atk(), O('v', 'mul', C.rushV ?? 1.3, 6)], ng: [...atk(), O('counterRate', 'add', 0.15, 6, { rushFail: true }), T('v', 'mul', C.rushSelfV ?? 1.3, 6), { t: 'self', key: 'stNow', val: -0.15 }] });
+    opts.push({ id: 'body', tag: '堅実', sw: 'M', p0: 0.70, stat: 'TEC', ok: [O('bodyMul', 'mul', 3, C.bodyTicks ?? 10), { t: 'opp', key: 'stMax', op: 'mul', val: C.bodyStMax ?? 0.92 }, T('dmg', 'mul', C.bodyDmg ?? 0.8, C.bodyTicks ?? 10, { cost: true })], ngHalf: true });
+    if (self.st.TEC >= 60 || self.style === 'CTR') opts.push({ id: 'bait', tag: '攻め', sw: 'M', p0: 0.50, stat: 'TEC', ok: [T('wCOUNTER', 'mul', 3, 8), T('counterRate', 'add', 0.12, 8), T('counterDmg', 'mul', 1.3, 8), T('wJAB', 'mul', 0.5, 8, { cost: true }), T('wCOMBO', 'mul', 0.5, 8, { cost: true })], ng: [T('eva', 'add', -6, 4)] });
+    else opts.push({ id: 'jabpoint', tag: '安全', sw: 'S', p0: 0.80, stat: 'TEC', ok: [T('wJAB', 'mul', 2.5, 10), T('hitAdd', 'add', 0.05, 10), T('eva', 'add', 5, 10), RD('scoreAdj', 'add', C.jabScore ?? 2, rd, rd), T('wPOWER', 'mul', 0.3, 10, { cost: true }), T('wCOMBO', 'mul', 0.5, 10, { cost: true })], ng: [] });
+  } else {
+    opts.push({ id: 'spurt', tag: '攻め', sw: 'M', p0: 0.70, stat: 'STA', ok: [RD('wAtk', 'mul', C.spurtAtk ?? 1.25, rd, R), RD('stCost', 'mul', P.spurtSt ?? 1.15, rd, R, { cost: true })], ngHalf: true });
+    opts.push({ id: 'guard', tag: '守り', sw: 'S', p0: 0.75, stat: 'DEF', ok: [RD('hitTaken', 'mul', C.guardHit ?? 0.7, rd, R), RD('wAtk', 'mul', C.guardAtk ?? 0.7, rd, R, { cost: true })], ngHalf: true });
+    if (R - rd + 1 === 2) opts.push({ id: 'save', tag: '堅実', sw: 'M', p0: 0.70, stat: 'HRT', ok: [RD('wAtk', 'mul', 0.8, rd, rd, { cost: true }), RD('stRegen', 'mul', 1.5, rd, rd), RD('wAtk', 'mul', C.saveFinal ?? 1.4, R, R)], ngHalf: true });
+    else opts.push({ id: 'allin', tag: '攻め', sw: 'L', p0: null, stat: null, ok: [RD('wPOWER', 'mul', C.allinPow ?? 2, rd, R), RD('clean', 'mul', 1.5, rd, R), RD('eva', 'add', -10, rd, R, { cost: true })] });
+  }
+  return opts;
+}
+// GDD v1.1 §4.5 の自動選択（おまかせ方針、作戦に沿う）。見えている量だけを使う
+function cardState(cards) { let a = 0, b = 0; for (const c of cards) { if (c.a > c.b) a++; else if (c.b > c.a) b++; } return a >= 2 ? 1 : b >= 2 ? -1 : 0; }
+function pickAutoV11(self, opts, ctx) {
+  const pick = (...ids) => { for (const id of ids) { const o = opts.find((x) => x.id === id); if (o) return o; } return opts[0]; };
+  const s = self.ST / self.STmax, h = self.HP / self.HPmax, oh = ctx.opp.HP / ctx.opp.HPmax;
+  const sc = cardState(ctx.cards), finalR = ctx.rd === ctx.R, tac = self.tactic;
+  if (ctx.kind === 'pinch') {
+    if (s < 0.3) return pick('breathe');
+    if (h < 0.35) return pick('clinch');
+    if (finalR && sc < 0) return pick('hitback');
+    if (tac === 'P' || tac === 'K') return pick('hitback');
+    if (tac === 'O' || tac === 'C') return pick('footwork', 'clinch');
+    return pick('clinch');
+  }
+  if (ctx.kind === 'chance') {
+    if (oh < 0.35) return pick('rush');
+    if (s < 0.4) return pick('jabpoint', 'body');
+    if (tac === 'P' || tac === 'K') return pick('rush');
+    if (tac === 'O') return pick('jabpoint', 'body');
+    if (tac === 'C') return pick('bait', 'jabpoint');
+    return pick('body');
+  }
+  const left = ctx.R - ctx.rd + 1;
+  if (left === 2 && s < 0.6) return pick('save', 'spurt');
+  if (sc > 0) return pick('guard');
+  if (sc < 0) return finalR ? pick('allin', 'spurt') : pick('spurt');
+  return pick('spurt');
+}
+
 function optP(self, o, P) {
   if (o.pFixed !== undefined) return o.pFixed;
   if (o.p0 === null) return 1.0;
@@ -188,7 +244,7 @@ function applyEffects(list, self, opp, P) {
   const dm = (P && P.choiceDurMul) || 1;
   for (const e of list) {
     const tgt = e.t === 'self' ? self : opp;
-    if (e.key === 'stNow') { tgt.ST = Math.min(tgt.STmax, tgt.ST + e.val * tgt.STmax); continue; }
+    if (e.key === 'stNow') { tgt.ST = Math.max(0, Math.min(tgt.STmax, tgt.ST + e.val * tgt.STmax)); continue; }
     const c = { key: e.key, op: e.op, val: e.val };
     if (e.left !== undefined) c.left = Math.round(e.left * dm);
     if (e.rFrom !== undefined) { c.rFrom = e.rFrom; c.rTo = e.rTo; }
@@ -204,7 +260,7 @@ function executeChoice(o, self, opp, rng, P) {
   if (def.p0 !== null || o.delegate) ok = rng() < p;
   if (ok) applyEffects(def.ok, self, opp, P);
   else {
-    if (def.ngHalf) applyEffects(def.ok.map(halfEff), self, opp, P);
+    if (def.ngHalf) applyEffects(def.ok.map((e) => (e.cost ? e : halfEff(e))), self, opp, P);
     else applyEffects(def.ng || [], self, opp, P);
     if (def.ngWarn) self.warn += def.ngWarn;
   }
@@ -217,7 +273,7 @@ function executeChoice(o, self, opp, rng, P) {
  */
 export function simulateFight(cfg, P = SPEC_PARAMS) {
   const R = cfg.R;
-  const rng = mulberry32(cfg.seed);
+  let rng = mulberry32(cfg.seed);
   const kappa = Math.sqrt(P.kappaNum / R);
   const A = mkFighter(cfg.A, P), B = mkFighter(cfg.B, P);
   const Fs = [A, B];
@@ -254,11 +310,13 @@ export function simulateFight(cfg, P = SPEC_PARAMS) {
 
   function present(kind, rd) {
     const opts = buildOptions(kind, A, { rd, R }, P);
-    const fid = cfg.force && cfg.force[kind];
-    const o = (fid && opts.find((x) => x.id === fid)) || (cfg.policyRandom ? opts[Math.floor(cfg.policyRandom() * opts.length)] : pickOmakase(A, opts, P));
+    const fid = (cfg.forceFirst && nChoices === 0) ? cfg.forceFirst : (cfg.force && cfg.force[kind]);
+    const o = (fid && opts.find((x) => x.id === fid)) || (cfg.policyRandom ? opts[Math.floor(cfg.policyRandom() * opts.length)] : (P.choiceSet === 'v11' ? pickAutoV11(A, opts, { rd, R, cards, opp: B, kind }) : pickOmakase(A, opts, P)));
     const res = executeChoice(o, A, B, rng, P);
     nChoices++; lastChoiceTick = tick;
-    choices.push({ tick, kind, ...res, G });
+    if (P.choiceSet === 'v11') choices.push({ tick, kind, ...res, G, presented: opts.map((x) => x.id) });
+    else choices.push({ tick, kind, ...res, G });
+    if (cfg.reseedAfterFirst !== undefined && nChoices === 1) rng = mulberry32(cfg.reseedAfterFirst);
   }
 
   for (let rd = 1; rd <= R && !done; rd++) {
@@ -303,7 +361,7 @@ export function simulateFight(cfg, P = SPEC_PARAMS) {
           case 'P': w[1] *= 1.3; w[4] *= 0.7; break;
           case 'O': w[0] *= 1.4; w[2] *= 0.6; break;
           case 'C': w[3] *= 1.8; break;
-          case 'K': w[2] *= 1.7; break;
+          case 'K': w[2] *= (P.kPow ?? 1.7); break;
         }
         let atkMul = 1;
         if (f.pace === 'early') { if (rd <= thirdEarly) atkMul *= 1.25; }
@@ -323,11 +381,11 @@ export function simulateFight(cfg, P = SPEC_PARAMS) {
       const tk = new Map([[A, { dmg: 0, max: 0, body: 0 }], [B, { dmg: 0, max: 0, body: 0 }]]);
       const qOf = (f) => Math.max(0.1, 0.6 + 0.4 * Math.min(1, (f.ST / f.STmax) / 0.5) + f.md.q);
       const D = (X, Y) => kappa * P.dmgScale * (0.75 + 0.4 * X.st.POW * (X.spiritT > 0 ? 1.15 : 1) / 100) * (1.125 - 0.2 * Y.tghEff / 100) * qOf(X);
-      const tClean = (f) => (f.tactic === 'K' ? 1.4 : 1);
+      const tClean = (f) => (f.tactic === 'K' ? (P.kClean ?? 1.4) : 1);
       const hurt = (X, Y, dmg) => {
         Y.HP -= dmg; Y.dmgTaken += dmg; X.dmgDealt += dmg;
         const r = tk.get(Y); r.dmg += dmg; if (dmg > r.max) r.max = dmg;
-        r.body += dmg * (X.tactic === 'B' ? 2 : 1) * Y.md.bodyMul;
+        r.body += dmg * (X.tactic === 'B' ? (P.bBody ?? 2) : 1) * Y.md.bodyMul;
       };
       // 5-6. 攻撃の解決
       for (const [X, Y, aX, aY] of order) {
@@ -336,7 +394,7 @@ export function simulateFight(cfg, P = SPEC_PARAMS) {
         const xi = X === A ? 0 : 1;
         let cs = false;
         if (aY === 'COUNTER') {
-          let pc = P.pc[0] + P.pc[1] * (Y.st.TEC - (P.pcTecRel ? X.st.TEC : 50)) + P.pc[2] * (Y.st.SPD - X.st.SPD) + (P.mKc ?? 0.015) * Y.m + Y.md.counterRate;
+          let pc = P.pc[0] + P.pc[1] * (Y.st.TEC - 50) - (P.pcTecX ?? (P.pcTecRel ? P.pc[1] : 0)) * (X.st.TEC - 50) + P.pc[2] * (Y.st.SPD - X.st.SPD) + (P.mKc ?? 0.015) * Y.m + Y.md.counterRate;
           if (aX === 'JAB') pc *= 0.5;
           else if (aX === 'POWER') pc *= (P.pcPow ?? 1);
           pc = clamp(pc, 0.02, 0.70);
@@ -379,7 +437,7 @@ export function simulateFight(cfg, P = SPEC_PARAMS) {
         for (let i = 0; i < 2; i++) {
           const f = Fs[i];
           const g = gView(f);
-          let cost = P.stCost[acts[i]] * (P.stCostRel ? (A.STmax0 + B.STmax0) / 200 : 1) * (g >= 50 ? 1.25 : 1) * (f.style === 'IN' ? 1.05 : 1) * f.md.stCost;
+          let cost = P.stCost[acts[i]] * (P.stCostRel ? (A.STmax0 + B.STmax0) / (P.stCostRef ?? 200) : 1) * (g >= 50 ? 1.25 : 1) * (f.style === 'IN' ? (P.inSt ?? 1.05) : 1) * (f.tactic === 'P' ? (P.pSt ?? 1) : 1) * f.md.stCost;
           let regen = (P.stRegen[0] + P.stRegen[1] * f.st.STA) * (f.pace === 'early' && rd > thirdEarly ? 0.9 : 1) * f.md.stRegen;
           f.ST = clamp(f.ST - cost + regen - P.stHitK * tk.get(f).body, 0, f.STmax);
         }
@@ -473,7 +531,7 @@ export function simulateFight(cfg, P = SPEC_PARAMS) {
     const rlog = { dG, x: [], downs: [A.downsR, B.downsR], punches: roundPunches, clean: roundClean, endG: G };
     for (let j = 0; j < 3; j++) {
       const eps = (rng() + rng() + rng() + rng() - 2) * Math.sqrt(3) * P.judgeSd;
-      const x = dG + eps;
+      const x = dG + eps + (P.choiceSet === 'v11' ? A.md.scoreAdj : 0);
       let a = 10, b = 10;
       if (x >= P.judge108) b = 8; else if (x >= P.judge109) b = 9; else if (x <= -P.judge108) a = 8; else if (x <= -P.judge109) a = 9;
       a = Math.max(7, a - A.downsR); b = Math.max(7, b - B.downsR);

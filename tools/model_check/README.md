@@ -4,3 +4,21 @@
 - 位置づけ: 本番のコード（`src/`）ではない。G0 の BAL 観点の攻撃（`tools/workflows/g0.js` の `modelCheckDir` の既定）と、P1-A のバランス調整の出発点として残す（メイン PM、D-052 の段取り）。
 - 実行: Node 22。`node run_all.js`（試合の統計）、`node run_career.js`（キャリア）など。出力は `results/`。
 - 変更の約束: 既定値で元の結果が変わらないように足す（企画オーナーの試作 ld_tune を足すときも同じ。足した後に既定の設定で `results/` が変わらないことを確かめる）。
+
+## 企画オーナーの試作（ld_tune）から足したもの（2026-11-08、lead-designer）
+I-031（スタイル相性の水準依存）・I-030（世界王座）・D-047（選択肢の効き目）を GDD v1.2 で直すために試したもの。**どれも既定値では元の結果と同じ**（fix1 の試合指標・spec と fix2 のキャリア結果が変わらないことを確かめた）。
+- `engine.js` の設定値（`P` に足す。無ければ元のまま）:
+  - `stCostRef`: `stCostRel:true` のときの ST 消費の基準（既定 200。v1.2 は 208＝全能力55で中立）
+  - `pcTecX`: カウンター成功率から攻撃側の TEC を引く重み（−pcTecX·(TEC_X−50)。既定は `pcTecRel` に従う）
+  - `kPow`・`kClean`: 一発狙いの POWER の重み・クリーン率（既定 1.7・1.4）。`pSt`: プレッシャーの ST 消費（既定 1）。`inSt`: IN の ST 消費（既定 1.05）。`bBody`: ボディ攻めの相手のボディ係数（既定 2）
+  - `choiceSet:'v11'`: GDD v1.1 §4.3 の選択肢（得と代償。`cost:true` は「効果は半分」でも半分にしない、採点に効く `scoreAdj`）と §4.5 の自動選択（おまかせ、作戦に沿う）。`P.v11` で係数を上書きできる（`clinchScore`・`hbPow`・`hbOppV`・`guardHit` など）
+  - `simulateFight` の cfg: `forceFirst`（最初の選択だけ強制）、`reseedAfterFirst`（最初の選択の後で乱数の種を差し替える。続きを共通乱数で回すため）
+- `career.js`: bot `casual`（作戦はおまかせ、練習はコーチ推奨＝良い戦略 bot と同じ、オファーは互角、スカウティングなし）
+- スクリプト:
+  - `style_lv.js`（元からある）: `node style_lv.js '<params の JSON の配列>' <N> <v>` スタイルの釣り合いを能力の水準 v で
+  - `style_tactic.mjs`: `node style_tactic.mjs <params> <N> <v>` スタイル×作戦の25組（相手おまかせ）
+  - `style_delta.mjs`: スタイル×能力差
+  - `career_style.mjs`: `node career_style.mjs <params> <phase> <bot> <N> <restAt>` キャリアのスタイル別の集計（被ダメ・ΔCD・KO負け）
+  - `choice_v11.mjs`: `node choice_v11.mjs <params> <R> <N> [B27の場面数] [続きの本数]` B-25（種類ごとの最良−最悪）・B-26（おまかせの分布）・B-27（最良の割合）。環境変数 `OVR`（JSON）で係数を上書きして試せる
+- `fixes.js` のパラメータの組: ld1〜ld11。**GDD v1.2 の試合の係数は ld9**（キャリアは ld10＝ld9＋fix2 のキャリア側）、**v1.1 の選択肢を入れたものが ld11**。ld3・ld5・ld7 は途中の候補（ld3 は v=50 で KO 率と最低 ST 比が外れ、ld5 は v=55 で SLG が外れた）。
+- 結果の要点は GDD v1.2 §2.3 の注・§4.3 の注・§13 の冒頭の注と、`docs/pm/lead_designer_drafts.md` §6.6。

@@ -20,3 +20,33 @@ defineParams('fix2_p2c', { ...FIX1, cdBase: 2.5, p2shift: [5, 5, 6] });
 defineParams('fix1_cd20', { ...FIX1, cdBase: 2.0 });
 defineParams('fix1_cd30', { ...FIX1, cdBase: 3.0 });
 defineParams('fix2_p2d', { ...FIX1, cdBase: 2.5, p2shift: [7, 5, 6] });
+
+// ---- 以下、企画オーナー（lead-designer）の試作 ld_tune から追加（2026-11-08。README の「ld_tune」）----
+// ld1: 企画オーナーの I-031 候補（fix1 ＋ ST 消費の正規化〔v=55 で中立〕＋カウンターの TEC を一部相対化。stCostRef 208 は v=55 で中立）
+export const LD1 = { ...FIX1, stCostRel: true, stCostRef: 208, pcTecX: 0.002 };
+defineParams('ld1', LD1);
+defineParams('ld2', { ...LD1, cdBase: 2.5, p2shift: [4, 5, 6] });
+defineParams('ld1v1', { ...LD1, kPow: 1.5, kClean: 1.25 });
+defineParams('ld1v2', { ...LD1, kPow: 1.5, kClean: 1.25, pSt: 0.85 });
+defineParams('ld1v3', { ...LD1, kPow: 1.5, kClean: 1.25, pSt: 0.85, inSt: 1.0 });
+defineParams('ld1v4', { ...LD1, kPow: 1.5, kClean: 1.25, pSt: 0.93 });
+// ld3: 企画オーナーの最終候補（試合）= ld1 ＋ 一発狙い POWER×1.5・クリーン×1.25 ＋ プレッシャーの ST 消費×0.93
+export const LD3 = { ...LD1, kPow: 1.5, kClean: 1.25, pSt: 0.93 };
+defineParams('ld3', LD3);
+// ld4: ld3 ＋ キャリア（fix2 と同じ: CD 基礎 2.5、Phase2 の相手 OVR −4/−5/−6）
+defineParams('ld4', { ...LD3, cdBase: 2.5, p2shift: [4, 5, 6] });
+// ld5: ld3 の ST 消費の基準を v=50（STmax 100＋100＝200）に合わせたもの（標準対戦セットで中立にする）
+export const LD5 = { ...LD3, stCostRef: 200 };
+defineParams('ld5', LD5);
+defineParams('ld6', { ...LD5, cdBase: 2.5, p2shift: [4, 5, 6] });
+// ld7: ld3 ＋ ダメージ係数 0.55→0.535（v=50 の KO 率と最低 ST 比を戻す）＋ プレッシャーの ST 消費 0.93→0.95 ＋ ボディ攻めの相手のボディ係数 2→1.85（B-10a）
+export const LD7 = { ...LD3, dmgScale: 0.535, pSt: 0.95, bBody: 1.85 };
+defineParams('ld7', LD7);
+defineParams('ld8', { ...LD7, cdBase: 2.5, p2shift: [4, 5, 6] });
+// ld9: ld7 ＋ 毎 tick の ST 回復 0.35→0.33（B-13 の最低 ST 比）＋ 読み合いの係数 mR 1.4→1.35（B-10c）
+export const LD9 = { ...LD7, stRegen: [0.33, 0.008], mR: 1.35 };
+defineParams('ld9', LD9);
+defineParams('ld10', { ...LD9, cdBase: 2.5, p2shift: [4, 5, 6] });
+// ld11: ld9 ＋ GDD v1.1 の選択肢（得と代償）と §4.5 の自動選択（choiceSet:'v11'）
+export const LD11 = { ...LD9, choiceSet: 'v11' };
+defineParams('ld11', LD11);

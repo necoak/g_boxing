@@ -1,0 +1,498 @@
+{
+ "name": "ld9",
+ "params": {
+  "name": "ld9",
+  "kappaNum": 12,
+  "dmgScale": 0.535,
+  "hitB": {
+   "JAB": 0.45,
+   "COMBO": 0.33,
+   "POWER": 0.3
+  },
+  "nPunch": {
+   "JAB": 2,
+   "COMBO": 3,
+   "POWER": 1
+  },
+  "db": {
+   "JAB": 0.8,
+   "COMBO": 1,
+   "POWER": 3,
+   "COUNTER": 3.2
+  },
+  "stCost": {
+   "JAB": 1,
+   "COMBO": 2.6,
+   "POWER": 3.2,
+   "COUNTER": 0.6,
+   "GUARD": 0
+  },
+  "stRegen": [
+   0.33,
+   0.008
+  ],
+  "stHitK": 0.3,
+  "pc": [
+   0.27,
+   0.004,
+   0.003
+  ],
+  "cleanBase": [
+   0.03,
+   0.0006
+  ],
+  "cleanMul": {
+   "JAB": 2,
+   "COMBO": 2,
+   "POWER": 3.5,
+   "COUNTER": 3.5
+  },
+  "downB": 0.5,
+  "downX": 0.2,
+  "downBthr": [
+   1,
+   0.02
+  ],
+  "downXthr": [
+   3,
+   0.03
+  ],
+  "downCap": 0.8,
+  "vBase": 1.25,
+  "up": [
+   0.4,
+   0.75,
+   0.004,
+   0.15
+  ],
+  "mDecay": 0.95,
+  "mGain": 10,
+  "mCap": 40,
+  "mDown": 15,
+  "flowK": 1.2,
+  "refH": 0.15,
+  "refDmg": 0.04,
+  "refP": 0.15,
+  "choiceThr": 40,
+  "rearm": 25,
+  "choiceGap": 20,
+  "clutchBand": 25,
+  "judgeSd": 4,
+  "judge108": 18,
+  "judge109": 4,
+  "GAP_hpRec": [
+   0.01,
+   0.0002
+  ],
+  "GAP_stRec": [
+   0.2,
+   0.002
+  ],
+  "GAP_noRollP": 1,
+  "FIX_omakaseNoRollP": null,
+  "slgAcc": 0,
+  "outEva": 8,
+  "pcPow": 0.7,
+  "mS": 0.7,
+  "mR": 1.35,
+  "spurtSt": 1.15,
+  "stCostRel": true,
+  "stCostRef": 208,
+  "pcTecX": 0.002,
+  "kPow": 1.5,
+  "kClean": 1.25,
+  "pSt": 0.95,
+  "bBody": 1.85
+ },
+ "std": {
+  "4": {
+   "n": 2000,
+   "ko": 0.219,
+   "tko": 0.0035,
+   "kotko": 0.2225,
+   "dec": 0.772,
+   "draw": 0.0055,
+   "winA": 0.5035,
+   "winA_nodraw": 0.5063,
+   "leadChanges": 1.043,
+   "flips5": 2.8625,
+   "comebackWin": 0.1111,
+   "downs": 1.2785,
+   "choices": 1.379,
+   "choice0": 0.0335,
+   "mismatchBig": 0.0517,
+   "mismatchAll": 0.1062,
+   "endRatio": 0.9296,
+   "minSmed": 0.6297,
+   "minSlt03": 0.108,
+   "secMed": 67.8,
+   "secP90": 75.6,
+   "secMax": 88.1,
+   "secMin": 3.925,
+   "secOver120": 0,
+   "secUnder60": 0.13,
+   "meanAbsThirds": [
+    13.6125,
+    19.2364,
+    22.7868
+   ],
+   "maxAbsMed": 43.9712,
+   "sdGmean": 15.0302,
+   "edge90Share": 0,
+   "run80P90": 0,
+   "early70": 0,
+   "earlyKO": 0.021,
+   "pred13": 0.695,
+   "pred23": 0.7929,
+   "lateRev": 0.1535,
+   "preKOGmed": 12.0003,
+   "preKOGp90": 42.1167,
+   "loserH0med": 0.6566,
+   "routes": {
+    "count": 438,
+    "3down": 7
+   },
+   "spirit": 0.0045,
+   "choiceKinds": {
+    "pinch": 0.541,
+    "clutch": 0.278,
+    "chance": 0.56
+   },
+   "preKOGp10": -28.6336,
+   "choicePicks": {
+    "pinch:hitback": 1079,
+    "clutch:second": 556,
+    "chance:jabpoint": 903,
+    "chance:body": 217,
+    "pinch:breathe": 3
+   }
+  },
+  "6": {
+   "n": 2000,
+   "ko": 0.325,
+   "tko": 0.002,
+   "kotko": 0.327,
+   "dec": 0.6675,
+   "draw": 0.0055,
+   "winA": 0.5005,
+   "winA_nodraw": 0.5033,
+   "leadChanges": 1.3005,
+   "flips5": 3.7275,
+   "comebackWin": 0.1267,
+   "downs": 1.526,
+   "choices": 1.4835,
+   "choice0": 0.0415,
+   "mismatchBig": 0.0441,
+   "mismatchAll": 0.1154,
+   "endRatio": 0.8997,
+   "minSmed": 0.6154,
+   "minSlt03": 0.1797,
+   "secMed": 75.3,
+   "secP90": 83.8639,
+   "secMax": 90.6,
+   "secMin": 3.5417,
+   "secOver120": 0,
+   "secUnder60": 0.1485,
+   "meanAbsThirds": [
+    13.1228,
+    17.577,
+    21.7379
+   ],
+   "maxAbsMed": 43.9679,
+   "sdGmean": 14.4377,
+   "edge90Share": 0,
+   "run80P90": 0,
+   "early70": 0,
+   "earlyKO": 0.0195,
+   "pred13": 0.6979,
+   "pred23": 0.7758,
+   "lateRev": 0.1869,
+   "preKOGmed": 10.5009,
+   "preKOGp90": 41.631,
+   "loserH0med": 0.5932,
+   "routes": {
+    "count": 650,
+    "3down": 4
+   },
+   "spirit": 0.024,
+   "choiceKinds": {
+    "pinch": 0.592,
+    "chance": 0.596,
+    "clutch": 0.296
+   },
+   "preKOGp10": -30.7829,
+   "choicePicks": {
+    "pinch:hitback": 1165,
+    "chance:jabpoint": 954,
+    "clutch:second": 593,
+    "chance:body": 237,
+    "pinch:breathe": 18
+   }
+  },
+  "8": {
+   "n": 2000,
+   "ko": 0.3995,
+   "tko": 0.005,
+   "kotko": 0.4045,
+   "dec": 0.589,
+   "draw": 0.0065,
+   "winA": 0.498,
+   "winA_nodraw": 0.5013,
+   "leadChanges": 1.479,
+   "flips5": 4.448,
+   "comebackWin": 0.1404,
+   "downs": 1.6595,
+   "choices": 1.671,
+   "choice0": 0.0655,
+   "mismatchBig": 0.0583,
+   "mismatchAll": 0.1214,
+   "endRatio": 0.8826,
+   "minSmed": 0.6125,
+   "minSlt03": 0.2132,
+   "secMed": 82.8,
+   "secP90": 95.9,
+   "secMax": 105.3333,
+   "secMin": 3.35,
+   "secOver120": 0,
+   "secUnder60": 0.136,
+   "meanAbsThirds": [
+    12.2191,
+    16.7681,
+    21.6622
+   ],
+   "maxAbsMed": 43.0775,
+   "sdGmean": 13.8504,
+   "edge90Share": 0,
+   "run80P90": 0,
+   "early70": 0.0005,
+   "earlyKO": 0.026,
+   "pred13": 0.6776,
+   "pred23": 0.7468,
+   "lateRev": 0.2157,
+   "preKOGmed": 7.1805,
+   "preKOGp90": 38.4916,
+   "loserH0med": 0.5459,
+   "routes": {
+    "count": 799,
+    "3down": 10
+   },
+   "spirit": 0.041,
+   "choiceKinds": {
+    "pinch": 0.707,
+    "chance": 0.745,
+    "clutch": 0.22
+   },
+   "preKOGp10": -29.8613,
+   "choicePicks": {
+    "pinch:hitback": 1388,
+    "chance:jabpoint": 1183,
+    "clutch:second": 439,
+    "pinch:breathe": 25,
+    "chance:body": 307
+   }
+  },
+  "10": {
+   "n": 2000,
+   "ko": 0.455,
+   "tko": 0.0035,
+   "kotko": 0.4585,
+   "dec": 0.539,
+   "draw": 0.0025,
+   "winA": 0.504,
+   "winA_nodraw": 0.5053,
+   "leadChanges": 1.6285,
+   "flips5": 5.127,
+   "comebackWin": 0.1434,
+   "downs": 1.7375,
+   "choices": 1.649,
+   "choice0": 0.078,
+   "mismatchBig": 0.0647,
+   "mismatchAll": 0.1169,
+   "endRatio": 0.8717,
+   "minSmed": 0.6089,
+   "minSlt03": 0.2502,
+   "secMed": 90.3,
+   "secP90": 103.4,
+   "secMax": 113.155,
+   "secMin": 3.235,
+   "secOver120": 0,
+   "secUnder60": 0.1225,
+   "meanAbsThirds": [
+    11.5574,
+    16.1366,
+    21.4955
+   ],
+   "maxAbsMed": 42.8154,
+   "sdGmean": 13.4775,
+   "edge90Share": 0,
+   "run80P90": 0,
+   "early70": 0,
+   "earlyKO": 0.0265,
+   "pred13": 0.6688,
+   "pred23": 0.7266,
+   "lateRev": 0.2395,
+   "preKOGmed": 5.6798,
+   "preKOGp90": 37.1781,
+   "loserH0med": 0.5052,
+   "routes": {
+    "count": 910,
+    "3down": 7
+   },
+   "spirit": 0.0695,
+   "choiceKinds": {
+    "pinch": 0.727,
+    "chance": 0.735,
+    "clutch": 0.188
+   },
+   "preKOGp10": -29.0642,
+   "choicePicks": {
+    "pinch:hitback": 1414,
+    "chance:jabpoint": 1135,
+    "pinch:breathe": 40,
+    "chance:body": 334,
+    "clutch:second": 375
+   }
+  },
+  "12": {
+   "n": 2000,
+   "ko": 0.5,
+   "tko": 0.0025,
+   "kotko": 0.5025,
+   "dec": 0.496,
+   "draw": 0.0015,
+   "winA": 0.509,
+   "winA_nodraw": 0.5098,
+   "leadChanges": 1.7195,
+   "flips5": 5.6775,
+   "comebackWin": 0.1392,
+   "downs": 1.7755,
+   "choices": 1.628,
+   "choice0": 0.098,
+   "mismatchBig": 0.0528,
+   "mismatchAll": 0.125,
+   "endRatio": 0.8596,
+   "minSmed": 0.604,
+   "minSlt03": 0.2742,
+   "secMed": 96.3444,
+   "secP90": 110.9,
+   "secMax": 120.9,
+   "secMin": 3.1583,
+   "secOver120": 0.0005,
+   "secUnder60": 0.1055,
+   "meanAbsThirds": [
+    11.2325,
+    15.5541,
+    20.8994
+   ],
+   "maxAbsMed": 41.6709,
+   "sdGmean": 13.0736,
+   "edge90Share": 0,
+   "run80P90": 0,
+   "early70": 0,
+   "earlyKO": 0.0255,
+   "pred13": 0.6463,
+   "pred23": 0.7201,
+   "lateRev": 0.2371,
+   "preKOGmed": 6.5936,
+   "preKOGp90": 37.0255,
+   "loserH0med": 0.4849,
+   "routes": {
+    "count": 1000,
+    "3down": 5
+   },
+   "spirit": 0.089,
+   "choiceKinds": {
+    "pinch": 0.726,
+    "chance": 0.746,
+    "clutch": 0.157
+   },
+   "preKOGp10": -29.7136,
+   "choicePicks": {
+    "pinch:hitback": 1402,
+    "chance:jabpoint": 1153,
+    "clutch:second": 313,
+    "chance:body": 338,
+    "pinch:breathe": 50
+   }
+  }
+ },
+ "i1viol": 0,
+ "style": {
+  "mat": {
+   "IN-IN": 0.4946,
+   "IN-OUT": 0.6229,
+   "IN-SLG": 0.5125,
+   "IN-CTR": 0.4204,
+   "IN-BF": 0.48,
+   "OUT-IN": 0.3496,
+   "OUT-OUT": 0.5221,
+   "OUT-SLG": 0.6533,
+   "OUT-CTR": 0.5887,
+   "OUT-BF": 0.5017,
+   "SLG-IN": 0.515,
+   "SLG-OUT": 0.3663,
+   "SLG-SLG": 0.4929,
+   "SLG-CTR": 0.6146,
+   "SLG-BF": 0.5212,
+   "CTR-IN": 0.6533,
+   "CTR-OUT": 0.4229,
+   "CTR-SLG": 0.3925,
+   "CTR-CTR": 0.505,
+   "CTR-BF": 0.49,
+   "BF-IN": 0.5387,
+   "BF-OUT": 0.5492,
+   "BF-SLG": 0.5133,
+   "BF-CTR": 0.5733,
+   "BF-BF": 0.5054
+  },
+  "per": {
+   "IN": 0.4974,
+   "OUT": 0.5165,
+   "SLG": 0.4932,
+   "CTR": 0.4702,
+   "BF": 0.5227
+  },
+  "plus": [
+   0.6367,
+   0.6435,
+   0.611,
+   0.6165
+  ],
+  "plusRange": [
+   0.611,
+   0.6435
+  ],
+  "zeroRange": [
+   0.4171,
+   0.5829
+  ]
+ },
+ "b10a": {
+  "P": 0.5435,
+  "O": 0.5493,
+  "C": 0.516,
+  "B": 0.5502,
+  "K": 0.4833,
+  "N": 0.5137
+ },
+ "b10c": {
+  "0": 0.5165,
+  "1": 0.7191,
+  "-1": 0.2913
+ },
+ "b10b": {
+  "meanSpread": 0.4758,
+  "bestCount": {
+   "C": 28,
+   "P": 37,
+   "B": 23,
+   "O": 23,
+   "K": 14
+  }
+ },
+ "b11": {
+  "lv0": 0.5234,
+  "lv1": 0.6038
+ },
+ "b14": 0.7582
+}

@@ -149,7 +149,7 @@ export function simulateCareer(seed, opt) {
         const ok = offers.filter((x) => !x.title && x.ph >= 0.55);
         off = ok.length ? ok[ok.length - 1] : offers.filter((x) => !x.title)[0] || offers[0];
       }
-    } else off = offers[Math.floor(rng() * offers.length)];
+    } else if (opt.bot === 'casual') { const t = offers.find((x) => x.title); if (t && (t.ph >= 0.35 || t.defense)) off = t; else off = offers.find((x) => x.k === 'even') || offers.filter((x) => !x.title)[0] || offers[0]; } else off = offers[Math.floor(rng() * offers.length)];
     const reward = off.pay * off.mult; // 試合報酬（基本報酬×オファー倍率）
     // ---- ② キャンプ（標準6か月） ----
     const campRng = mulberry32(hash32(seed, 'camp', cycle));
@@ -160,7 +160,7 @@ export function simulateCareer(seed, opt) {
       if (b.money >= reward * 0.3) { b.money -= reward * 0.3; b.injury = null; }
       else { train(b, 'rest', rng, campRng); tp--; }
     }
-    if (opt.bot === 'good') {
+    if (opt.bot === 'good' || opt.bot === 'casual') {
       const pred = { ...b.stats };
       for (let i = 0; i < tp; i++) {
         if (b.F > (opt.restAt ?? 55)) { train(b, 'rest', rng, campRng); continue; }
@@ -177,9 +177,9 @@ export function simulateCareer(seed, opt) {
       if (b.money >= reward * 0.8) { b.money -= reward * 0.8; scoutLv = 2; }
       else if (b.money >= reward * 0.3) { b.money -= reward * 0.3; scoutLv = 1; }
     }
-    const tactic = opt.bot === 'good' ? (scoutLv >= 1 ? pickTacticGood(b, off.npc.tend[0]) : 'N') : [...TACTICS, 'N'][Math.floor(rng() * 6)];
-    const pace = opt.bot === 'good' ? 'even' : ['early', 'even', 'late'][Math.floor(rng() * 3)];
-    const weigh = opt.bot === 'good' ? 'std' : ['easy', 'std', 'hard'][Math.floor(rng() * 3)];
+    const tactic = opt.bot === 'good' ? (scoutLv >= 1 ? pickTacticGood(b, off.npc.tend[0]) : 'N') : opt.bot === 'casual' ? 'N' : [...TACTICS, 'N'][Math.floor(rng() * 6)];
+    const pace = opt.bot !== 'random' ? 'even' : ['early', 'even', 'late'][Math.floor(rng() * 3)];
+    const weigh = opt.bot !== 'random' ? 'std' : ['easy', 'std', 'hard'][Math.floor(rng() * 3)];
     const wf = weigh === 'easy' ? 0 : Math.max(0, (weigh === 'std' ? 0.01 : 0.06) + Math.max(0, Math.floor(b.age) - 28) * 0.01 - 0.02 * b.cutTP);
     b.F = clamp(b.F + (weigh === 'std' ? 5 : weigh === 'hard' ? 12 : 0), 0, 100);
     const failed = rng() < wf;
@@ -245,7 +245,7 @@ export function simulateCareer(seed, opt) {
     if (log.fights >= 15 && (l3 >= 2 || b.age >= 33)) {
       shioCount++;
       if (shioCount >= 3) { log.retire = 'shio3'; break; }
-      const retire = opt.bot === 'good' ? l3 >= 2 : rng() < 0.5;
+      const retire = opt.bot !== 'random' ? l3 >= 2 : rng() < 0.5;
       if (retire) { log.retire = 'shio'; break; }
     }
   }
