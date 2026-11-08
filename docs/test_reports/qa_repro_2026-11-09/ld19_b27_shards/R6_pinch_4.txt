@@ -1,0 +1,4 @@
+== B-27 ld19 R=6 pinch: 場面 125、K=200
+   win: clinch 37.6%（提示 125・報告だけ） footwork 3.2%（提示 125・報告だけ） hitback 59.2%（提示 125・報告だけ） | 最大 -%
+   koAvoid: clinch 63.2%（提示 125・報告だけ） footwork 17.6%（提示 125・報告だけ） hitback 19.2%（提示 125・報告だけ） | 最大 -%
+   koWin: clinch 3.6%（提示 125・報告だけ） footwork 1.2%（提示 125・報告だけ） hitback 95.2%（提示 125・報告だけ） | 最大 -%

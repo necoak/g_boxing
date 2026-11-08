@@ -1,0 +1,121 @@
+{
+ "meta": {
+  "tool": "docs/qa/tools/repro_choice.mjs",
+  "params": "ld19",
+  "R": 10,
+  "part": "b27",
+  "ovr": {},
+  "date": "2026-11-08T22:05:00.098Z",
+  "baseFightsScanned": 2006,
+  "K": 200
+ },
+ "b27": {
+  "pinch": {
+   "scenes": 125,
+   "presented": {
+    "clinch": 125,
+    "footwork": 124,
+    "hitback": 125,
+    "breathe": 1
+   },
+   "shard": "6/8",
+   "raw": {
+    "best": {
+     "win": {
+      "clinch": 51,
+      "hitback": 65.5,
+      "footwork": 7.5,
+      "breathe": 1
+     },
+     "koAvoid": {
+      "clinch": 71.33333333333333,
+      "footwork": 25.833333333333332,
+      "hitback": 26.833333333333332,
+      "breathe": 1
+     },
+     "koWin": {
+      "hitback": 104,
+      "footwork": 7.5,
+      "clinch": 12.5,
+      "breathe": 1
+     }
+    },
+    "presented": {
+     "clinch": 125,
+     "footwork": 124,
+     "hitback": 125,
+     "breathe": 1
+    }
+   },
+   "win": {
+    "clinch": {
+     "best": 51,
+     "share": 0.408,
+     "judged": false
+    },
+    "footwork": {
+     "best": 7.5,
+     "share": 0.06048387096774194,
+     "judged": false
+    },
+    "hitback": {
+     "best": 65.5,
+     "share": 0.524,
+     "judged": false
+    },
+    "breathe": {
+     "best": 1,
+     "share": 1,
+     "judged": false
+    },
+    "maxJudgedShare": null
+   },
+   "koAvoid": {
+    "clinch": {
+     "best": 71.33333333333333,
+     "share": 0.5706666666666667,
+     "judged": false
+    },
+    "footwork": {
+     "best": 25.833333333333332,
+     "share": 0.20833333333333331,
+     "judged": false
+    },
+    "hitback": {
+     "best": 26.833333333333332,
+     "share": 0.21466666666666664,
+     "judged": false
+    },
+    "breathe": {
+     "best": 1,
+     "share": 1,
+     "judged": false
+    },
+    "maxJudgedShare": null
+   },
+   "koWin": {
+    "clinch": {
+     "best": 12.5,
+     "share": 0.1,
+     "judged": false
+    },
+    "footwork": {
+     "best": 7.5,
+     "share": 0.06048387096774194,
+     "judged": false
+    },
+    "hitback": {
+     "best": 104,
+     "share": 0.832,
+     "judged": false
+    },
+    "breathe": {
+     "best": 1,
+     "share": 1,
+     "judged": false
+    },
+    "maxJudgedShare": null
+   }
+  }
+ }
+}

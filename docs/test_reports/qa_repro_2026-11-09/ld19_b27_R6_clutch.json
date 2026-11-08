@@ -1,0 +1,95 @@
+{
+ "meta": {
+  "tool": "docs/qa/tools/repro_choice.mjs",
+  "params": "ld19",
+  "R": 6,
+  "part": "b27merge",
+  "ovr": {},
+  "date": "2026-11-08T22:03:04.970Z",
+  "mergedFrom": [
+   "C:/dev/g_boxing/docs/test_reports/qa_repro_2026-11-09/ld19_b27_shards/R6_clutch_0.json",
+   "C:/dev/g_boxing/docs/test_reports/qa_repro_2026-11-09/ld19_b27_shards/R6_clutch_1.json",
+   "C:/dev/g_boxing/docs/test_reports/qa_repro_2026-11-09/ld19_b27_shards/R6_clutch_2.json",
+   "C:/dev/g_boxing/docs/test_reports/qa_repro_2026-11-09/ld19_b27_shards/R6_clutch_3.json",
+   "C:/dev/g_boxing/docs/test_reports/qa_repro_2026-11-09/ld19_b27_shards/R6_clutch_4.json",
+   "C:/dev/g_boxing/docs/test_reports/qa_repro_2026-11-09/ld19_b27_shards/R6_clutch_5.json",
+   "C:/dev/g_boxing/docs/test_reports/qa_repro_2026-11-09/ld19_b27_shards/R6_clutch_6.json",
+   "C:/dev/g_boxing/docs/test_reports/qa_repro_2026-11-09/ld19_b27_shards/R6_clutch_7.json"
+  ],
+  "K": 200
+ },
+ "b27": {
+  "clutch": {
+   "scenes": 1000,
+   "presented": {
+    "allin": 1000,
+    "guard": 1000,
+    "spurt": 1000
+   },
+   "shards": [
+    "0/8",
+    "1/8",
+    "2/8",
+    "3/8",
+    "4/8",
+    "5/8",
+    "6/8",
+    "7/8"
+   ],
+   "win": {
+    "allin": {
+     "best": 532,
+     "share": 0.532,
+     "judged": true
+    },
+    "guard": {
+     "best": 285,
+     "share": 0.285,
+     "judged": true
+    },
+    "spurt": {
+     "best": 183,
+     "share": 0.183,
+     "judged": true
+    },
+    "maxJudgedShare": 0.532
+   },
+   "koAvoid": {
+    "allin": {
+     "best": 84.5,
+     "share": 0.0845,
+     "judged": true
+    },
+    "guard": {
+     "best": 811.5,
+     "share": 0.8115,
+     "judged": true
+    },
+    "spurt": {
+     "best": 104,
+     "share": 0.104,
+     "judged": true
+    },
+    "maxJudgedShare": 0.8115
+   },
+   "koWin": {
+    "allin": {
+     "best": 976.3333333333334,
+     "share": 0.9763333333333334,
+     "judged": true
+    },
+    "guard": {
+     "best": 18.333333333333336,
+     "share": 0.018333333333333337,
+     "judged": true
+    },
+    "spurt": {
+     "best": 5.333333333333334,
+     "share": 0.005333333333333334,
+     "judged": true
+    },
+    "maxJudgedShare": 0.9763333333333334
+   }
+  }
+ }
+}
