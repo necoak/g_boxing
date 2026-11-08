@@ -67,6 +67,7 @@
 4. **G0（P0-7）**: 攻撃者の技術の指摘のトリアージに協力する（真偽の判断、修正案、ADR・guidelines の更新）。
 5. **P1-1 の準備（G0 とユーザー承認の後）**: T1 のタスク仕様（DoR）に guidelines の値を写す（package.json の devDependencies は esbuild・typescript・@playwright/test 1.58.2・@types/node 22 系を exact で固定、tsconfig 3 つ、`tools/check.mjs`・`coverage.mjs`・build の CSP ハッシュ、E2E の共通フィクスチャ、`window.__game` v1 の骨格、自己診断 `?selftest=1`）。スパイク S-1〜S-8 の手順。I-025 が案A なら `tools/devcert.ps1` と `serve.mjs --https` の仕様。
 6. **Phase1 の実装中**: 各タスクのコードレビュー（guidelines §9）とユニットテストの充足判定（§7.5。カバレッジの表＋観点 U1〜U8 の対応表＋抜き取りの壊し試験）を行い、`docs/tech/reviews/code_<タスク>_<日付>.md` に記録する。
+7. **P1-C の冒頭（保存の実装に入る前。DoR の必須）**: G0 第 3 回の **r3 DATA-01（medium）** を設計で直す（`docs/test_reports/adversarial_G0_2026-11-09_r3.md`）。問題: 未来の版の readOnly の「meta も書かない」と、起動の手順 0 で bootFail を meta に保存することが食い違い、meta が現行でセーブだけが新しい版だと 1 回おきにセーフモードに入って、正しいセーブに「初期化する」が出る。直し方の案: bootFail・playFail を版の判定の外の専用キーに分ける／セーフモードでも版を先に判定する（未来の版なら初期化を出さない）。03 §5.1・§2.6、guidelines §3、ADR-0015 の追補で直す（新しい ADR にするかはその時に決める）。r3 DATA-02〜09（low 8 件。生の書き出しの中身、guidelines §4.7 の記録の表を 03 §2.6 に、importPending、手順 8 の排他、容量の山、上限で比べる文字列、meta・設定だけが未来の版、promptedReasons の増え方）も P1-C の DoR（S-006。登録はリードQA）。
 
 ## 5. このセッションで学んだこと・注意点（暗黙知）
 - **頼まれた作業が終わったら、必ず完了を送る**（返事が不要と言われていても、作業の完了と「コミットしてよい」は送る。メイン PM の再発防止の指示、D-057 の連絡）。**返事が要る依頼には、本文に「返事が必要」と書く**。返事だけの往復はしない（D-054）。
