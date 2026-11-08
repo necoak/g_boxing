@@ -71,6 +71,7 @@ ID の付け方（2026-11-07 21:55 以降）: メインPM の決定は **D-xxx**
 | T-008 | 2026-11-08 | TL 決定（03 v1.2、肖像）: 肖像は表示区分 sizeClass ごとに SVG を作り、ゴールデン値はプリセット×区分で固定する | 詳細は docs/03_tech_design.md v1.2（§0.1 改訂の要点、批評 consistency の番号）。ADR には無く 03 v1.2 で初めて決めたもの（D-028 によりサブPM が転記）（[8]） | TL |
 | T-009 | 2026-11-08 | TL 決定（03 v1.2、設定と画面）: Settings に choiceMode・choiceTimeLimit・textSize・motion・colorAssist を追加（fx は内部の値で設定画面に出さない）、データ削除の API。レイアウトの判定はタッチ端末の横向きの案内を PC 横長より先にし、PC 横長は高さ 600 以上に限る。段階解放は表示だけで、core のコマンドは受け付ける | 詳細は docs/03_tech_design.md v1.2（§0.1 改訂の要点、批評 consistency の番号）。ADR には無く 03 v1.2 で初めて決めたもの（D-028 によりサブPM が転記）（[9]・[0]・[23]） | TL |
 | T-010 | 2026-11-08 | TL 決定（03 v1.2、タスクの割り当て）: 凍結点 F3（SaveData などの型）を P1-A の末に前倒しし、match/timeline.js の持ち主を T2 にする（07 v1.0 のフェーズに合わせた 03 §12 の割り当て） | 詳細は docs/03_tech_design.md v1.2（§0.1 改訂の要点、批評 consistency の番号）。ADR には無く 03 v1.2 で初めて決めたもの（D-028 によりサブPM が転記） | TL |
+| T-011 | 2026-11-08 | TL 決定（03 v1.2 の追加修正、凍結点 F3 の型）: 選手プールの状態を Career.pools（クラスごとの NPC の ID）に保存し、リベンジ・同期は Offer.tags（'revenge'・'peer'）で表す。あわせて S-002 の実装として、sim に dominance（B-27）と seeds を足し、simFork を選択肢の間で共有する（共通乱数） | リードQA の RV-TECH-01〜04 への対応と GDD v1.1 の R-1・R-3〜R-6 の反映（詳細は docs/03_tech_design.md v1.2、D-028 によりサブPM が転記） | TL |
 
 ## 提案（各ロールから。PMが採否を記入）
 | ID | 日付 | 提案者 | 内容 | PM判断 |
