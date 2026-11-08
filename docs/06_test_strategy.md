@@ -281,7 +281,7 @@
 
 ## 13. QA の追加テスト一覧（ADR-0012 で全件採用）
 
-テックリードの ADR-0012 で QE-01〜18・QU-01〜08・SC-01〜06・QS-07 と §16 の T-01〜15 がすべて採用された。担当タスクと時期は ADR-0012 の表。03 v1.1 で番号を付け替える（QE-nn → E2E-(14+nn)、QU → `test/unit/` のファイル名、SC → `lint` の LINT-nn）。QS-08 は ADR-0012 の追補で採用（合否は `sim accept` の full）。QE-19・QU-09・QU-10・QS-09 は ADR-0014 §5 で採用（QE-19・QU-10 は形を直して採用）。
+テックリードの ADR-0012 で QE-01〜18・QU-01〜08・SC-01〜06・QS-07 と §16 の T-01〜15 がすべて採用された。担当タスクと時期は ADR-0012 の表。**03 v1.2 で番号を付け替え済み**: QE-01〜19 → E2E-15〜33、SC-01〜06 → LINT-01〜06、QU は 03 §11.2 のファイル（QU-01 format.test、QU-02 career.ids.test、QU-03 runner.test、QU-04・07・08 portrait.test、QU-05 data.text.test、QU-06 text.test、QU-09 fight.auto.test、QU-10 save.test〔未知のキー〕）。本書では QA の番号のまま残し、03 の番号は 03 §11 を見る。QS-08 は ADR-0012 の追補で採用（合否は `sim accept` の full）。QE-19・QU-09・QU-10・QS-09 は ADR-0014 §5 で採用（QE-19・QU-10 は形を直して採用）。
 
 ### 13.1 E2E（QE）
 | ID | 内容 | 対象のリスク・要件 |
