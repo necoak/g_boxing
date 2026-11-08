@@ -14,7 +14,7 @@ P0-8a のユーザー回答（00 末尾、D-043）で次が決まった。
 ## 決定
 
 ### 1. オート（選択点の自動解決）の技術の約束
-> **訂正（2026-11-07、企画オーナーの下書き `docs/pm/lead_designer_drafts.md` §1-2a を受けて）**: オートは「作戦に沿う別の規則」ではなく、**セコンド方針（攻め／堅実／おまかせ）で選ぶ**と決まる見込み。そのため A3 の `resolveAuto(prompt, input)` は `autoChoice(prompt, input.policy)` と同じもの（提示の時点で決まる `ChoicePrompt.autoId`）にする。おまかせ方針は「提示の時点で見えている量」だけを使う状況の規則に変わる（下書き §6.2）ので、`ChoicePrompt` に `view`（自分と相手の HP・ST の比、ラウンド、残りのラウンド、採点帯の多数派）を持たせ、`autoChoice` は `prompt.view` だけを読む純粋関数にする。A1・A2・A4〜A8 はそのまま。詳細は `docs/tech/reviews/lead_designer_drafts_review_2026-11-07.md` §3
+> **訂正（2026-11-07、企画オーナーの下書き `docs/pm/lead_designer_drafts.md` §1-2a を受けて）**: オートは「作戦に沿う別の規則」ではなく、**セコンド方針（攻め／堅実／おまかせ）で選ぶ**と決まる見込み。そのため A3 の `resolveAuto(prompt, input)` は `autoChoice(prompt, input.policy)` と同じもの（提示の時点で決まる `ChoicePrompt.autoId`）にする。おまかせ方針は「提示の時点で見えている量」だけを使う状況の規則に変わる（下書き §6.2）ので、`ChoicePrompt` に `view`（自分と相手の HP・ST の比、ラウンド、残りのラウンド、採点帯の多数派）を持たせ、`autoChoice` は `prompt.view` だけを読む純粋関数にする。`autoChoice` が読んでよいのは、`prompt.view`・提示された選択肢の画面に出す値（表示の成功率・タグ・振れ幅）・自分が試合前に決めた作戦とセコンド方針（`MatchInput`）だけ。相手の作戦・真の能力・先の展開は読まない（企画オーナーと確認済み、2026-11-07 22:29）。A1・A2・A4〜A8 はそのまま。詳細は `docs/tech/reviews/lead_designer_drafts_review_2026-11-07.md` §3
 | # | 約束 | 理由 |
 |---|---|---|
 | A1 | 設定 `Settings.choiceMode: 'manual'\|'auto'`（既定 `'manual'`）。Settings はまだ実装前なので、初版の形に入れる（移行は要らない） | 設定の保存先 |

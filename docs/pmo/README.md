@@ -49,9 +49,10 @@ UTF-8、JSON。日時は JST の ISO 形式（例 `2026-11-07T19:45:00+09:00`）
   "steps": [                            // 全体工程。order 昇順。未来のステップも含めて全部
     {
       "order": 1,
-      "id": "P0-1",                      // フェーズ-連番
-      "phase": "P0",                     // P0..P3, R(リリース)
+      "id": "P0-1",                      // フェーズ-連番（P1-A/B/C のステップは旧フェーズ名の P1-n を使う。ID は変えない）
+      "phase": "P0",                     // P0 | P1-A | P1-B | P1-C | P2 | P3 | R（07_phase_plan v1.0 のフェーズ。D-052）
       "phaseName": "企画・設計",
+      "session": "P0",                   // そのステップを行うセッション（2026-11-07 追加、D-052）。phase と同じ。P1-C だけ「P1-C 前半」「P1-C 後半」に分かれる
       "name": "キックオフ・原作調査",
       "owner": "PM",                     // 担当ロール
       "status": "done",                  // todo | doing | done | blocked | skipped
@@ -75,7 +76,7 @@ UTF-8、JSON。日時は JST の ISO 形式（例 `2026-11-07T19:45:00+09:00`）
       "action": "企画書のタイトル候補からユーザーが選ぶ"
     }
   ],
-  "gates": [                            // 品質ゲート G0..G4（docs/05_process.md）
+  "gates": [                            // 品質ゲート G0・G1・G1b・G2・G3・G4（docs/05_process.md、G1b は 07 §2 P1-B）
     {
       "id": "G0",
       "name": "設計の敵対的検証",
@@ -96,7 +97,8 @@ UTF-8、JSON。日時は JST の ISO 形式（例 `2026-11-07T19:45:00+09:00`）
 - `progress` は done=100、todo=0。doing は根拠のある見積り（ワークフローなら完了エージェント数／総数 等）。
 - 課題 ID・ステップ ID は一度振ったら変えない（削除せず status で閉じる）。
 - 同じ内容を `docs/pmo/issues.md`（表形式）にも反映する。
-- 書き終えたら JSON として妥当か `node -e "JSON.parse(require('fs').readFileSync('docs/pmo/status.json','utf8'))"` で確認する。
+- 書き終えたら `node tools/pmo/check_status.cjs` で検証する（スキーマと運用ルールの検査、issues.md の生成）。
+- 2026-11-07（D-052）: `phase` を 07 のフェーズ（P0・P1-A・P1-B・P1-C・P2・P3・R）にし、`session` を追加した。各フェーズの末尾に「引継ぎ」ステップを置く。ダッシュボードのページは `phase` の文字列でまとめて表示するので、ページの変更は要らない（`session` は表示に使っていない）。
 
 ## 更新のタイミング
 - ステップの開始・完了、ワークフローのフェーズ遷移、品質ゲートの開始・結果、ユーザー判断、新規課題の発生時（PM が PMO にメッセージで知らせる）。

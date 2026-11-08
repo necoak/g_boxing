@@ -20,13 +20,16 @@ chk(Date.parse(s.meta.updatedAt) <= nowMs + 60 * 1000, 'meta.updatedAt が未来
 
 const ids = new Set();
 let prev = 0;
-const stepKeys = ['order', 'id', 'phase', 'phaseName', 'name', 'owner', 'status', 'progress', 'startedAt', 'doneAt', 'deliverable', 'note'];
+const stepKeys = ['order', 'id', 'phase', 'phaseName', 'session', 'name', 'owner', 'status', 'progress', 'startedAt', 'doneAt', 'deliverable', 'note'];
+// フェーズ（＝セッション）は 07_phase_plan v1.0（D-052）。session は phase と同じか、P1-C の「前半」「後半」
+const PHASES = ['P0', 'P1-A', 'P1-B', 'P1-C', 'P2', 'P3', 'R'];
 for (const st of s.steps) {
   for (const k of stepKeys) chk(k in st, `step ${st.id} に ${k} がない`);
   chk(Object.keys(st).length === stepKeys.length, `step ${st.id} に余計なキー`);
   chk(!ids.has(st.id), 'step id 重複 ' + st.id); ids.add(st.id);
   chk(st.order > prev, 'order 昇順でない ' + st.id); prev = st.order;
-  chk(['P0', 'P1', 'P2', 'P3', 'R'].includes(st.phase), 'phase ' + st.id);
+  chk(PHASES.includes(st.phase), 'phase ' + st.id);
+  chk(typeof st.session === 'string' && st.session.startsWith(st.phase), 'session が phase で始まらない ' + st.id);
   chk(['todo', 'doing', 'done', 'blocked', 'skipped'].includes(st.status), 'status ' + st.id);
   chk(Number.isInteger(st.progress) && st.progress >= 0 && st.progress <= 100, 'progress ' + st.id);
   if (st.status === 'done') chk(st.progress === 100 && iso.test(st.doneAt) && iso.test(st.startedAt), 'done の整合 ' + st.id);
@@ -73,7 +76,7 @@ if (errs.length) { console.error('NG\n' + errs.join('\n')); process.exit(1); }
 // 集計（全体進捗 = 全ステップの progress の単純平均。ステップを足すと値は下がる）
 const done = s.steps.filter(x => x.status === 'done').length;
 const overall = s.steps.reduce((a, x) => a + x.progress, 0) / s.steps.length;
-const byPhase = ['P0', 'P1', 'P2', 'P3', 'R'].map(ph => {
+const byPhase = [...new Set(s.steps.map(x => x.phase))].map(ph => {
   const xs = s.steps.filter(x => x.phase === ph);
   return xs.length ? `${ph}=${(xs.reduce((a, x) => a + x.progress, 0) / xs.length).toFixed(1)}%` : '';
 }).filter(Boolean).join(' ');

@@ -33,9 +33,9 @@ exports.reorder = (s, ids) => {
   s.steps = ids.map((id, i) => { const x = exports.step(s, id); x.order = i + 1; return x; });
 };
 
-// 新しいステップ（order は後で reorder で振る）
+// 新しいステップ（order は後で reorder で振る）。session は既定で phase と同じ（P1-C は extra で「P1-C 前半／後半」を渡す）
 exports.mkStep = (id, phase, phaseName, name, owner, extra = {}) => Object.assign({
-  order: 0, id, phase, phaseName, name, owner, status: 'todo', progress: 0, startedAt: '', doneAt: '', deliverable: '', note: ''
+  order: 0, id, phase, phaseName, session: phase, name, owner, status: 'todo', progress: 0, startedAt: '', doneAt: '', deliverable: '', note: ''
 }, extra);
 
 // activity を足して新しい順に並べ直し、30 件に切る（同時刻は渡した順を保つ）

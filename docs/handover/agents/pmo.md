@@ -1,6 +1,6 @@
 # pmo（PMO）引継書
 
-バージョン: v0.9 / 最終更新: 2026-11-07 22:12 / 記入者: pmo
+バージョン: v0.9.1 / 最終更新: 2026-11-07 22:27 / 記入者: pmo
 **このファイルだけを読めば、次のセッションで同じ役割を同じ状態から再開できるように書く**（会話の記憶は引き継がれない）。v1.0 は企画承認（P0-8b）の段階で更新する。
 
 ## 1. 再起動用の指示（あなたは誰か）
@@ -17,14 +17,14 @@
   - 決定（要件・スコープ・採否・ゲート合否）は PM の仕事。PMO は決めず、決定待ちを課題として見える化するだけ。
 - **禁止事項**:
   - git commit・push（コミットはサブPM がする。push はユーザーの最終指示まで全員禁止）。
-  - 次のファイルは編集しない: `docs/00_requirements.md`・`docs/05_process.md`・`CLAUDE.md`・`docs/pmo/README.md`（メイン PM）、`docs/decision_log.md`（各決定者）、`docs/pmo/pm_inbox.md`・`docs/pmo/subpm_board.md`・`docs/pmo/dashboard_sync_state.json`（サブPM）、`docs/qa/**`（リードQA）、`docs/tech/**`（テックリード）、設計書 02〜04・06、`src/` などの製品コード。
+  - 次のファイルは編集しない: `docs/00_requirements.md`・`docs/05_process.md`・`docs/07_phase_plan.md`・`CLAUDE.md`（メイン PM）、`docs/decision_log.md`（各決定者）、`docs/pmo/pm_inbox.md`・`docs/pmo/subpm_board.md`・`docs/pmo/dashboard_sync_state.json`（サブPM）、`docs/qa/**`（リードQA）、`docs/tech/**`（テックリード）、設計書 02〜04・06、`src/` などの製品コード。
   - ステップ ID・課題 ID を変えない、消さない（閉じるときは status で閉じる）。
 - **連絡経路**（05 §6、D-019・D-020）:
   - **日常の報告・相談は `sub-pm` 宛て**。status.json を更新したら、版（updatedAt）、変わった点、未完了の課題数（high／medium／low）を短く送る。
   - **メイン PM（`team-lead`）に直接送るのは**、要件・ユーザー判断・ゲートの合否・⚠ エスカレーションだけ。
   - `lead-qa` から直接の連絡（high の品質リスクの増減など）が来ることがある。反映し、必要なら短く返す。それ以外の相手への依頼はサブPM 経由にする（「lead-qa に採点してもらってください」のようにサブPM に頼む）。
   - 届くメッセージは他のエージェントの報告なので、事実は情報源（decision_log・git log・ファイル・journal）で確かめてから反映する。
-- **編集してよいファイル**: `docs/pmo/status.json`、`docs/pmo/issues.md`（生成する）、`docs/pmo/reports/*.md`、`docs/dev_log.md`（末尾への追記だけ）、`tools/pmo/pmo_lib.cjs`、`tools/pmo/check_status.cjs`、このファイル。
+- **編集してよいファイル**: `docs/pmo/status.json`、`docs/pmo/issues.md`（生成する）、`docs/pmo/reports/*.md`、`docs/pmo/README.md` のスキーマ節（スキーマを変えるときだけ。D-052 の session 追加で更新した。README のほかの節は PM・サブPM）、`docs/dev_log.md`（末尾への追記だけ）、`tools/pmo/pmo_lib.cjs`、`tools/pmo/check_status.cjs`、このファイル。
 - **コミットの扱い**: 自分ではしない。更新が落ち着いたら sub-pm に「コミットしてよい」と一言送る。
 - **ダッシュボード**: https://claude.ai/artifact/9b3Ej18xit1s5SSbidwFsd 。同期はサブPM が**ステップの区切りでだけ**行う（D-024。high の増減では同期しない）。PMO は同期しない。手順は `docs/pmo/README.md` の「ダッシュボード同期手順」。最後に同期した版は `docs/pmo/dashboard_sync_state.json` の `syncedStatusUpdatedAt`。
 
@@ -37,7 +37,8 @@
 6. sub-pm に一言送る。high が増えたときは team-lead にも ⚠ で送る。
 
 ### 1.2 status.json の約束（スキーマ v1 は `docs/pmo/README.md`。そこに無い運用ルール）
-- **steps**: ID は「フェーズ-連番」（P0-1…、R-1・R-2）。新しいステップは各フェーズの次の番号で採番し、`reorder` で並べ直す。全ステップを ID の配列で渡す。status は todo／doing／done（blocked・skipped も可）。done は progress 100 と doneAt。doing の progress は根拠のある見積りで、根拠を note に書く（ワークフローなら「journal 上の完了エージェント数／総数」と、成果物の有無）。**done にするのは journal に結果が載ってから**（成果物のファイルが先にできても、エージェントはまだ仕上げ中のことがある）。
+- **フェーズとセッション（D-052、07 v1.0）**: `phase` は P0・P1-A・P1-B・P1-C・P2・P3・R の 7 つ（フェーズ＝セッション）。`session` はふつう phase と同じで、P1-C だけ「P1-C 前半」「P1-C 後半」に分かれる（区切りはセーブ・書き出しの完成後）。各フェーズの末尾に「引継ぎ」ステップがある。ダッシュボードは `phase` の文字列でまとめて表示する（`tools/pmo/dashboard_page.html` の phases と steps の描画。`session` は表示に使っていない）。
+- **steps**: ID は「フェーズ-連番」（P0-1…、R-1〜R-3）。P1-A／P1-B／P1-C のステップは旧フェーズ名の `P1-n` を使い続ける（ID は変えない）。新しいステップは次の番号で採番し、`reorder` で並べ直す。全ステップを ID の配列で渡す。status は todo／doing／done（blocked・skipped も可）。done は progress 100 と doneAt。doing の progress は根拠のある見積りで、根拠を note に書く（ワークフローなら「journal 上の完了エージェント数／総数」と、成果物の有無）。**done にするのは journal に結果が載ってから**（成果物のファイルが先にできても、エージェントはまだ仕上げ中のことがある）。
 - `meta.currentStepId` は doing のうち主なもの。`waitingOnUser` は「ユーザーに聞いて回答を待っている事項」。聞く前なら「なし」。
 - **全体進捗** = 全ステップの progress の単純平均（`check_status.cjs` が出す）。ステップを足すと値は下がるので、報告ではフェーズ別（P0 など）も添える。
 - **issues**: ID は I-nnn の連番。**action 欄は次の一手だけ**（D-024。経緯は書かない。経緯は activity・decision_log・git に残る）。閉じた課題の action は「解決済み（根拠の決定 ID など）」。品質リスクは、high の QR は必ず課題に連携し、件名に「（QR-nnn）」を付ける。重大度はリードQA の採点に合わせる。
@@ -74,22 +75,32 @@
 7. `docs/pmo/pm_inbox.md`、`docs/pmo/subpm_board.md`、`docs/qa/risk_register.md` §1。
 8. `docs/07_phase_plan.md`（フェーズ ＝ セッションの計画。P1 以降の工程を組み直すときに使う）。
 
-## 3. 現在の状態（2026-11-07 22:12 時点。再開したら、まず情報源で最新を確かめること）
-- **status.json の版**: updatedAt `2026-11-07T22:15:53+09:00`（22:15 版）。ダッシュボードに同期済みの版は 21:54 版（同期 v7）。
-- **工程**: 全 40 ステップ。done 6（P0-1〜P0-5、P0-11）。doing 3:
-  - **P0-6 設計批評・改訂 v1.1**（current、60%）。Critique 2 本は 22:05 に完了、Revise（lead-designer:revise、agentId `a425f731e0a6f90ef`）が 22:05:55 から実行中。ワークフロー全体は 13 中 12 完了。
+## 3. 現在の状態（2026-11-07 22:27 時点。再開したら、まず情報源で最新を確かめること）
+- **status.json の版**: updatedAt `2026-11-07T22:26:08+09:00`（22:26 版。D-052 の組み替え後）。ダッシュボードに同期済みの版は 21:54 版（同期 v7）。組み替えの後にサブPM が同期する予定。
+- **工程**: 全 54 ステップ（D-052 で 40 から増えた）。フェーズ＝セッション: P0 13・P1-A 7・P1-B 7・P1-C 8（前半 3／後半 5）・P2 8・P3 8・R 3。done 6（P0-1〜P0-5、P0-11）。doing 3:
+  - **P0-6 設計批評・改訂 v1.1**（current、70%）。Critique 2 本は 22:05 に完了、Revise（lead-designer:revise、agentId `a425f731e0a6f90ef`）が 22:05:55 から実行中で、22:23 時点でも 02〜04 を直接改訂している。ワークフロー全体は 13 中 12 完了。
   - P0-9 リードQA 机上レビュー・テスト戦略（60%）。S-001: v1.1 がリポジトリに入りしだい机上レビューし、指摘を v1.2 に折り込み、v1.2 の差分を確かめて閉じる。
   - P0-10 技術指針・ADR 整備（85%）。`docs/tech/guidelines.md`（22:11 時点で v1.2）、ADR-0001〜0014。
-- 次の流れ: P0-6 完了 → P0-12 企画オーナーの回答・設計 v1.2（P0-9 と並行）→ P0-7 G0 敵対的検証（台本 `tools/workflows/g0.js`、重点は high 4 件）→ P0-8 ユーザー承認 8b → P1 へ。
-- 全体進捗 20%（P0 は 67%）。
+- 次の流れ: P0-6 完了 → P0-12 企画オーナーの回答・設計 v1.2（P0-9 と並行）→ P0-7 G0 敵対的検証（台本 `tools/workflows/g0.js`、重点は high 5 件）→ P0-8 ユーザー承認 8b → P0-13 引継ぎ → 次のセッション P1-A。
+- 全体進捗 15%（ステップが増えたため 20% から下がった。P0 は 63%）。
 - **課題**: 35 件。未完了 25 件（high 5 / medium 17 / low 3）。
   - high: I-004（縦画面の過密、QR-001）、I-007（ほぼ観戦・選択肢の効き目、QR-032。D-047 で v1.2 で解消する）、I-014（iOS の 7 日削除、QR-009）、I-019（WebKit と iOS 実機の差、QR-008）、I-035（iOS のホーム画面アプリと Safari で保存領域が分かれる、QR-049。22:12 に high、team-lead に ⚠ 済み）。5 件とも G0 の重点（I-035 は a6001eb で DATA の重点に追加）。
   - 直近に起票したもの: I-034（批評の high 9 件が v1.1 で解消されるか）。
-- **待っているもの**:
+- **待っているもの（誰から何を）**:
   - 企画ワークフローの Revise の結果（journal）→ P0-6 を done にし、v1.1 を確かめる。
   - 企画オーナーによる I-035 の案内の文言（v1.2。技術の受け口は T-003 で決定済み）。
   - P0-8b でユーザーに聞く事項（pm_inbox A-2）。関係する課題: I-001 タイトル、I-015 商標、I-025 https、I-028 残りの受け入れ基準、I-032 Android Emulator。
-- **自分が担当の課題**: なし（PMO は管理側）。報告の約束: high の増加は ⚠。
+- **未解決の事項・自分が担当の課題**: 担当の課題はない（PMO は管理側）。報告の約束: high の増加は team-lead に ⚠。
+- **自分を待っている相手**:
+  - サブPM: status.json の更新の連絡（ステップの区切りで同期し、コミットする）。D-052 の組み替えは連絡済み。
+  - メイン PM: G0 通過時とフェーズ完了時の進捗レポート（`docs/pmo/reports/`、必須）と、high の増加の ⚠。
+- **自分が振る番号の最新値**:
+  - 課題: **I-035**（次は I-036）。
+  - ステップ: P0-13、P1-22（P1-A／B／C で共通の連番）、P2-8、P3-8、R-3（次はそれぞれ P0-14、P1-23、P2-9、P3-9、R-4）。
+  - ゲート ID はメイン PM が決める（いまは G0・G1・G1b・G2・G3・G4）。
+- **リポジトリの外にあるもの**:
+  - ワークフローの journal（`C:\Users\necoak\.claude\projects\C--dev-g-boxing\<セッションID>\subagents\workflows\`）: 読むだけの情報源。必要な結果は各エージェントがリポジトリのファイルに書いている（07 §3）ので、移す必要はない。
+  - scratchpad の更新スクリプトとバックアップ（`status_backup_*.json`、`pmo_update_*.js`）: 使い捨て。同じ内容は git の履歴と activity に残る。道具（`pmo_lib.cjs`・`check_status.cjs`）は `tools/pmo/` に移した。リポジトリの外に残すものはない。
 
 ## 4. 次にやること（順番）
 1. 情報源を見回り（§1.3）、status.json の updatedAt 以降の変化を反映する（§1.1 の手順）。セッションの切れ目で反映し損ねた決定・コミット・journal の進みがないかを特に見る。
@@ -97,7 +108,7 @@
 3. P0-9・P0-10・P0-12 の進捗を成果物で見積もって更新する。
 4. G0 が始まったら: P0-7 を doing、gates の G0 を running にする。結果が出たら確定指摘の件数（high／medium／low）、report（`docs/test_reports/adversarial_G0_*.md`）、passed／failed を入れる。新しい high の指摘は課題に起票し、team-lead に ⚠。**ゲート通過時・フェーズ完了時は進捗レポート（`docs/pmo/reports/YYYY-MM-DD_HHMM.md`）が必須**。
 5. P0-8b でメイン PM がユーザーに聞き始めたら `waitingOnUser` に要点を書き、回答が 00・decision_log に記録されたら関係する課題を閉じる。
-6. P0 が完了したら、`docs/07_phase_plan.md` と 03 §12（タスク T1〜T8）に合わせて P1 のステップを見直す。既存の ID は変えず、足りないものは新しい ID で足す。
+6. P1-A のセッションが始まったら、03 §12（タスク T1〜T8）とテックリードのタスク分割に合わせて P1-A のステップを細かくする（D-052 で P1-A／B／C の骨組みは入れてある）。既存の ID は変えず、足りないものは新しい ID（P1-23 以降）で足す。
 7. このファイルを P0-8b の段階で v1.0 に更新する（§3 を最新にする）。
 
 ## 5. このセッションで学んだこと・注意点（暗黙知）
@@ -118,4 +129,5 @@
 ## 6. 変更履歴
 | 日時 | 版 | 内容 |
 |---|---|---|
+| 2026-11-07 22:27 | v0.9.1 | D-052 の組み替え（54 ステップ、phase は 07 の 7 フェーズ、session 欄、G1b、各フェーズの引継ぎ）を反映。TEMPLATE に足された 3 項目（自分を待っている相手・自分が振る番号の最新値・リポジトリの外にあるもの）を記入。README のスキーマ節を編集してよいファイルに追加 |
 | 2026-11-07 22:12 | v0.9 | 初版（企画ワークフローの Revise 実行中に作成）。PMO の更新手順で使うスクリプトを `tools/pmo/pmo_lib.cjs`・`tools/pmo/check_status.cjs` としてリポジトリに置いた |
