@@ -27,7 +27,7 @@ const GROUPS = A.groups || (A.viewpoints ? A.viewpoints.map(v => [v]) : [['SPEC'
 const VIEWPOINTS = GROUPS.flat()
 const FOCUS = A.focusIssues || []
 const MAX_ISSUES = A.maxIssues || 12
-const CRITERIA_NOTE = A.criteriaNote || '受け入れ基準の状態: docs/06_test_strategy.md §15.2 が確定分の正本（REQ-002・003・004・011・027・029・031・032・033・045・056 など。REQ-004 ④の選択肢の効き目は S-002 の B-25・B-27 と、D-055・D-056 の代替の物差し〔ピンチは KO・TKO 負けの率の差、チャンスは KO・TKO 勝ちの率の差、最良−最悪 ≥6pt・15pt 超は warn〕）。GDD 付録 C-9 のうち #2 B-07・#7 Phase1 のスコープ追加・#8 Phase2 の相手 OVR・#9 読み込み時の殿堂は「メイン PM の判断待ち」（docs/pmo/pm_inbox.md PI-015）、#10 実況・解説を肖像の対象外にする件と REQ-023（トーンの比率）・REQ-051（絵柄）は「ユーザー確認待ち」（PI-016・P0-8b）。未確定のものを確定として扱わないこと。ただし、未確定の案がユーザーの言葉（00）と食い違うこと自体は REQ の指摘にしてよい'
+const CRITERIA_NOTE = A.criteriaNote || '受け入れ基準の状態: docs/06_test_strategy.md §15.2 が確定分の正本（REQ-002・003・004・011・027・029・031・032・033・045・056 など。REQ-004 ④の選択肢の効き目は S-002 の B-25・B-27 と、D-055・D-056 の代替の物差し〔ピンチは KO・TKO 負けの率の差、チャンスは KO・TKO 勝ちの率の差、最良−最悪 ≥6pt・15pt 超は warn〕）。GDD 付録 C-9 のうち #2 B-07（≤6% のまま緩めない。「採点では劣勢」の表示は数値の代わりにならない）・#7 Phase1 のスコープ追加（選手プールを含む）・#8 Phase2 の相手 OVR（暫定値、P2 の冒頭に再校正）・#9 読み込み時の殿堂（Phase1 は置き換え＋確認ダイアログ）は D-057 で決定済み。#10 実況・解説を肖像の対象外にする件と REQ-023（トーンの比率）・REQ-051（絵柄）と PI-010（https の検証環境）は「ユーザー確認待ち」（PI-016・P0-8b）。未確定のものを確定として扱わないこと。ただし、未確定の案がユーザーの言葉（00）と食い違うこと自体は REQ の指摘にしてよい'
 // レポートは、返り値からサブPM がこのパスに書く（D-054 でエージェント数を減らすため記録係を置かない）
 const REPORT_PATH = ROUND === 1
   ? `docs/test_reports/adversarial_G0_${DATE}.md`
