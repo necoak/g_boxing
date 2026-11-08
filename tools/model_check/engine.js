@@ -176,7 +176,16 @@ function buildOptionsV11(kind, self, ctx, P) {
   const O = (key, op, val, left, x) => ({ t: 'opp', key, op, val, left, ...(x || {}) });
   const RD = (key, op, val, rFrom, rTo, x) => ({ t: 'self', key, op, val, rFrom, rTo, ...(x || {}) });
   const C = P.v11 || {};
-  if (kind === 'pinch') {
+  if (kind === 'pinch' && C.pinchV2) {
+    // D-055 ②: 効果は次のRの終わりまで（最終Rなら最終Rの終わりまで）。採点（scoreAdj）と KO の起こりやすさ（v）の両方に効く
+    const r2 = Math.min(R, rd + 1);
+    const N2 = (key, op, val, x) => ({ t: 'self', key, op, val, rFrom: rd, rTo: r2, ...(x || {}) });
+    const NO = (key, op, val, x) => ({ t: 'opp', key, op, val, rFrom: rd, rTo: r2, ...(x || {}) });
+    opts.push({ id: 'clinch', tag: '守り', sw: 'S', p0: 0.60, stat: 'TEC', ok: [N2('hitTaken', 'mul', C.p2ClinchHit ?? 0.6), NO('wAtk', 'mul', 0.7), N2('wAtk', 'mul', C.p2ClinchAtk ?? 0.6, { cost: true }), N2('v', 'mul', C.p2ClinchV ?? 0.75), N2('scoreAdj', 'add', C.p2ClinchScore ?? -2, { cost: true })], ngHalf: true, ngWarn: 1 });
+    if (s >= 0.3) opts.push({ id: 'footwork', tag: '守り', sw: 'M', p0: 0.50, stat: 'SPD', ok: [N2('eva', 'add', C.p2FootEva ?? 10), N2('wAtk', 'mul', 0.75), N2('stCost', 'mul', C.p2FootSt ?? 1.3, { cost: true })], ng: [T('eva', 'add', -8, 4)] });
+    else opts.push({ id: 'breathe', tag: '安全', sw: 'S', p0: 0.80, stat: 'STA', ok: [{ t: 'self', key: 'stNow', val: 0.25 }, N2('stRegen', 'mul', 1.3), T('lockGuard', 'add', 1, 4, { cost: true })], ng: [{ t: 'self', key: 'stNow', val: 0.10 }, T('lockGuard', 'add', 1, 4)] });
+    opts.push({ id: 'hitback', tag: '攻め', sw: 'L', p0: null, stat: null, ok: [N2('wPOWER', 'mul', C.p2HbPow ?? 2), N2('clean', 'mul', C.p2HbClean ?? 1.5), NO('v', 'mul', C.p2HbOppV ?? 1.4), N2('scoreAdj', 'add', C.p2HbScore ?? 1), N2('eva', 'add', -8, { cost: true }), N2('v', 'mul', C.p2HbSelfV ?? 1.25, { cost: true })] });
+  } else if (kind === 'pinch') {
     opts.push({ id: 'clinch', tag: '守り', sw: 'S', p0: 0.60, stat: 'TEC', ok: [T('hitTaken', 'mul', C.clinchHit ?? 0.3, 6), O('wAtk', 'mul', 0.5, 6), T('wAtk', 'mul', 0.3, 6), RD('scoreAdj', 'add', C.clinchScore ?? -3, rd, rd, { cost: true })], ngHalf: true, ngWarn: 1 });
     if (s >= 0.3) opts.push({ id: 'footwork', tag: '守り', sw: 'M', p0: 0.50, stat: 'SPD', ok: [T('eva', 'add', C.footEva ?? 15, 8), T('wAtk', 'mul', 0.5, 8), T('stCost', 'mul', C.footSt ?? 1.4, 8, { cost: true })], ng: [T('eva', 'add', -8, 4)] });
     else opts.push({ id: 'breathe', tag: '安全', sw: 'S', p0: 0.80, stat: 'STA', ok: [{ t: 'self', key: 'stNow', val: 0.25 }, T('lockGuard', 'add', 1, 4, { cost: true })], ng: [{ t: 'self', key: 'stNow', val: 0.10 }, T('lockGuard', 'add', 1, 4)] });
@@ -188,8 +197,8 @@ function buildOptionsV11(kind, self, ctx, P) {
     if (self.st.TEC >= 60 || self.style === 'CTR') opts.push({ id: 'bait', tag: '攻め', sw: 'M', p0: 0.50, stat: 'TEC', ok: [T('wCOUNTER', 'mul', 3, 8), T('counterRate', 'add', 0.12, 8), T('counterDmg', 'mul', 1.3, 8), T('wJAB', 'mul', 0.5, 8, { cost: true }), T('wCOMBO', 'mul', 0.5, 8, { cost: true })], ng: [T('eva', 'add', -6, 4)] });
     else opts.push({ id: 'jabpoint', tag: '安全', sw: 'S', p0: 0.80, stat: 'TEC', ok: [T('wJAB', 'mul', 2.5, 10), T('hitAdd', 'add', 0.05, 10), T('eva', 'add', 5, 10), RD('scoreAdj', 'add', C.jabScore ?? 2, rd, rd), T('wPOWER', 'mul', 0.3, 10, { cost: true }), T('wCOMBO', 'mul', 0.5, 10, { cost: true })], ng: [] });
   } else {
-    opts.push({ id: 'spurt', tag: '攻め', sw: 'M', p0: 0.70, stat: 'STA', ok: [RD('wAtk', 'mul', C.spurtAtk ?? 1.25, rd, R), RD('stCost', 'mul', P.spurtSt ?? 1.15, rd, R, { cost: true })], ngHalf: true });
-    opts.push({ id: 'guard', tag: '守り', sw: 'S', p0: 0.75, stat: 'DEF', ok: [RD('hitTaken', 'mul', C.guardHit ?? 0.7, rd, R), RD('wAtk', 'mul', C.guardAtk ?? 0.7, rd, R, { cost: true })], ngHalf: true });
+    opts.push({ id: 'spurt', tag: '攻め', sw: 'M', p0: 0.70, stat: 'STA', ok: [RD('wAtk', 'mul', C.spurtAtk ?? 1.25, rd, R), RD('stCost', 'mul', P.spurtSt ?? 1.15, rd, R, { cost: true }), ...(C.spurtScore ? [RD('scoreAdj', 'add', C.spurtScore, rd, R)] : [])], ngHalf: true });
+    opts.push({ id: 'guard', tag: '守り', sw: 'S', p0: 0.75, stat: 'DEF', ok: [RD('hitTaken', 'mul', C.guardHit ?? 0.7, rd, R), RD('wAtk', 'mul', C.guardAtk ?? 0.7, rd, R, { cost: true }), ...(C.guardScore ? [RD('scoreAdj', 'add', C.guardScore, rd, R, { cost: true })] : [])], ngHalf: true });
     if (R - rd + 1 === 2) opts.push({ id: 'save', tag: '堅実', sw: 'M', p0: 0.70, stat: 'HRT', ok: [RD('wAtk', 'mul', 0.8, rd, rd, { cost: true }), RD('stRegen', 'mul', 1.5, rd, rd), RD('wAtk', 'mul', C.saveFinal ?? 1.4, R, R)], ngHalf: true });
     else opts.push({ id: 'allin', tag: '攻め', sw: 'L', p0: null, stat: null, ok: [RD('wPOWER', 'mul', C.allinPow ?? 2, rd, R), RD('clean', 'mul', 1.5, rd, R), RD('eva', 'add', -10, rd, R, { cost: true })] });
   }
@@ -514,14 +523,14 @@ export function simulateFight(cfg, P = SPEC_PARAMS) {
       // 選択肢の発火判定（tick の終わりの G）
       if (cfg.choiceA) {
         let kind = null;
-        if ((armedP && G <= -P.choiceThr) || A.rose) kind = 'pinch';
+        if ((armedP && G <= -(P.pinchThr ?? P.choiceThr)) || A.rose) kind = 'pinch';
         else if ((armedC && G >= P.choiceThr) || B.rose) kind = 'chance';
         if (kind && nChoices < cap && !pending && (tick + 1) - lastChoiceTick >= P.choiceGap) {
           if (29 - t <= 3) { if (rd < R) pending = kind; }
           else nextChoice = kind;
           if (kind === 'pinch') armedP = false; else armedC = false;
         }
-        if (G > -P.rearm) armedP = true;
+        if (G > -(P.pinchRearm ?? P.rearm)) armedP = true;
         if (G < P.rearm) armedC = true;
       }
     }

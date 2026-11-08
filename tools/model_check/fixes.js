@@ -50,3 +50,13 @@ defineParams('ld10', { ...LD9, cdBase: 2.5, p2shift: [4, 5, 6] });
 // ld11: ld9 ＋ GDD v1.1 の選択肢（得と代償）と §4.5 の自動選択（choiceSet:'v11'）
 export const LD11 = { ...LD9, choiceSet: 'v11' };
 defineParams('ld11', LD11);
+// ld12: ld11 ＋ D-055（ピンチの発火を G≤−30・再武装 −15 に早め、効果を次のRの終わりまで。採点と KO の起こりやすさに効かせる）
+//       ＋ 勝負どころのガードの支配を崩す（ガードは採点 −0.5、スパートは採点 +1）＋ チャンスの効果を2倍の長さに（GDD v1.2 §4.3）
+export const LD12 = { ...LD11, pinchThr: 30, pinchRearm: 15, choiceDurMul: 2, v11: { pinchV2: true, p2ClinchScore: -3, guardScore: -0.5, spurtScore: 1, guardHit: 0.8, guardAtk: 0.6, saveFinal: 1.6 } };
+defineParams('ld12', LD12);
+// ld13: ld12 の採点への直接の効果を小さくしたもの（B-07 の線と判定のずれを抑える）
+export const LD13 = { ...LD12, v11: { ...LD12.v11, p2ClinchScore: -1.5, jabScore: 1, spurtScore: 0.5, guardScore: -0.5 } };
+defineParams('ld13', LD13);
+// ld14: 採点への直接の効果（scoreAdj）を使わず、代償を「自分の手数が減る」で表す（線と判定がずれない。B-07）
+export const LD14 = { ...LD12, v11: { ...LD12.v11, p2ClinchScore: 0, p2HbScore: 0, jabScore: 0, spurtScore: 0, guardScore: 0, p2ClinchAtk: 0.45, guardAtk: 0.5, spurtAtk: 1.35 } };
+defineParams('ld14', LD14);

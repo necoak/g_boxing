@@ -19,28 +19,34 @@ const cfgOf = (i, extra) => {
   const pair = i % 25;
   return { R, seed: 1000 + 7919 * i, A: { stats: flat(55), style: STYLES[Math.floor(pair / 5)], tactic: 'N', pace: 'even' }, B: { stats: flat(55), style: STYLES[pair % 5], tactic: 'N', pace: 'even' }, choiceA: true, record: false, ...extra };
 };
+const pct = (x) => (100 * x).toFixed(1);
 const sc = (r) => (r.winner === 'A' ? 1 : r.winner === 'D' ? 0.5 : 0);
 const kinds = ['pinch', 'chance', 'clutch'];
 const agg = {}; for (const k of kinds) agg[k] = { n: 0, auto: 0, none: 0, picks: {}, opt: {} };
+let nCh = 0, n0 = 0;
+const koL = (r) => (r.winner === 'B' && (r.method === 'KO' || r.method === 'TKO') ? 1 : 0), koW = (r) => (r.winner === 'A' && (r.method === 'KO' || r.method === 'TKO') ? 1 : 0);
 const scenes = { pinch: [], chance: [], clutch: [] };
 for (let i = 0; i < N; i++) {
   const base = simulateFight(cfgOf(i), P);
+  nCh += base.choices.length; if (!base.choices.length) n0++;
   if (!base.choices.length) continue;
   const c0 = base.choices[0]; const a = agg[c0.kind];
   a.n++; a.auto += sc(base); a.picks[c0.id] = (a.picks[c0.id] || 0) + 1;
   for (const id of c0.presented) {
     const r = id === c0.id ? base : simulateFight(cfgOf(i, { forceFirst: id }), P);
-    const o = (a.opt[id] ||= { n: 0, w: 0 }); o.n++; o.w += sc(r);
+    const o = (a.opt[id] ||= { n: 0, w: 0, kl: 0, kw: 0 }); o.n++; o.w += sc(r); o.kl += koL(r); o.kw += koW(r);
   }
   if (scenes[c0.kind].length < S27) scenes[c0.kind].push({ i, presented: c0.presented });
 }
-const pct = (x) => (100 * x).toFixed(1);
-console.log(`== ${name} R=${R} N=${N}` + (process.env.OVR ? ' OVR=' + process.env.OVR : ''));
+console.log(`== ${name} R=${R} N=${N}` + (process.env.OVR ? ' OVR=' + process.env.OVR : '') + ` | 選択 ${(nCh / N).toFixed(2)}回/試合、0回 ${pct(n0 / N)}%`);
 for (const k of kinds) {
   const a = agg[k]; if (!a.n) { console.log(k, 'n0'); continue; }
   const rates = Object.entries(a.opt).filter(([, o]) => o.n >= 30).map(([id, o]) => [id, o.w / o.n, o.n]);
   const best = Math.max(...rates.map((x) => x[1])), worst = Math.min(...rates.map((x) => x[1]));
   console.log(`B-25 ${k}: 場面${a.n} おまかせ${pct(a.auto / a.n)} | ` + rates.map(([id, r, n]) => `${id} ${pct(r)}(${n})`).join(' ') + ` | 最良−最悪 ${pct(best - worst)}pt`);
+  const ko = Object.entries(a.opt).filter(([, o]) => o.n >= 30).map(([id, o]) => [id, o.kl / o.n, o.kw / o.n]);
+  const kl = ko.map((x) => x[1]), kw = ko.map((x) => x[2]);
+  console.log(`   代わりの物差し ${k}: KO負け率 ` + ko.map(([id, l]) => `${id} ${pct(l)}`).join(' ') + ` 差${pct(Math.max(...kl) - Math.min(...kl))}pt | KO勝ち率 ` + ko.map(([id, , w]) => `${id} ${pct(w)}`).join(' ') + ` 差${pct(Math.max(...kw) - Math.min(...kw))}pt`);
   console.log(`B-26 ${k}: ` + Object.entries(a.picks).map(([id, c]) => `${id} ${pct(c / a.n)}%`).join(' '));
 }
 if (S27 > 0) {
