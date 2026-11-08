@@ -519,32 +519,54 @@ g_boxing/
  * @property {'mul'|'add'} op
  * @property {number} value
  * @property {number} from            // 効き始めの通算 tick（Effect.start を展開した値）
- * @property {number} until           // 期限の通算tick（その tick まで有効）。'round' はそのRの最終tick、'fight' は 30R−1
- * @property {{stBelow?:number, hpBelow?:number}|null} when   // 条件付きの効果（条件を満たす tick だけ効く）
+ * @property {number} until           // 期限の通算tick（その tick まで有効）。'round' はそのRの最終tick、'nextRound' は次のRの最終tick（最終Rなら最終tick）、'fight' は 30R−1
+ * @property {Side} side              // 効く側（Effect.target を、選んだ側から見て解決した値）
+ * @property {boolean} cost           // 代償（「効果は半分」でも半分にしない）
  * @property {string} src             // 由来（選択肢 ID・作戦・ペース・特性）。作戦・ペース・特性も同じ Modifier で表す
  */
+// Effect.when は**効き始めの時点で 1 回だけ**判定し、満たさなければ Modifier を作らない（tick ごとには判定しない。GDD §4.4・試作と同じ。G0 SPEC-02）
 /**
- * @typedef Effect            // data/choices.js などのデータ（GDD §4.4 の Effect を v1.2 で広げた形。批評 consistency [4]）
- * @property {string} key             // EFFECT_KEYS（GDD §4.4 の許可リスト。hitAdd を含む）。G・M・hp は存在しない（I2）
+ * @typedef Effect            // GDD §4.4 の Effect（正は GDD。03 は型と検査を持つ。G0 SPEC-02 で 02 とそろえた）
+ * @property {'self'|'opp'} target    // 誰に効くか（選んだ側から見て）
+ * @property {string} key             // EFFECT_KEYS（GDD §4.4 の語彙。hitAdd・warn・scoreAdj を含む）。G・M・hp は存在しない（I2）
  * @property {'mul'|'add'} op
  * @property {number} value
- * @property {'round'|'nextRound'|'fight'|{ticks:number}} dur   // 'nextRound' = 出たラウンドと次のラウンドの終わりまで（ラウンド間をまたいで続く。最終ラウンドで出たら最終ラウンドの終わりまで。D-055 のピンチの効果、GDD §4.3）
- * @property {'now'|'nextRound'|'finalRound'|{afterTicks:number}} [start]   // 既定 'now'
- * @property {{stBelow?:number, hpBelow?:number}} [when]
- *  // 「効果は半分」（失敗時など）は mul v → 1+(v−1)/2、add v → v/2、即時の ST 回復も半分
+ * @property {{ticks:number}|'round'|'nextRound'|'fight'} dur
+ * @property {'now'|'nextRound'|'finalRound'|{afterTicks:number}|{lastRounds:number}} [start]   // 既定 'now'。lastRounds = 最後の n ラウンドの開始（ペース「後半勝負」）
+ * @property {EffectCond} [when]      // 効き始めの時点で 1 回だけ判定する条件
+ * @property {boolean} [cost]         // 代償。「効果は半分」でも半分にしない
+ *  // 「効果は半分」（失敗時など）は mul v → 1+(v−1)/2、add v → v/2、即時の ST 回復（stNow）も半分。cost:true は半分にしない
  */
 /**
- * @typedef ChoiceDef         // 選択肢 1 つ（GDD §4.3・§4.4）
+ * @typedef EffectCond        // 状態の条件（すべて「自分（選んだ側）から見た」値。指定したものをすべて満たすとき真）
+ * @property {number} [stBelow]  @property {number} [stAbove]  @property {number} [hpBelow]  @property {number} [hpAbove]
+ * @property {number} [gBelow]   @property {number} [gAbove]   @property {number} [oppHpBelow] @property {number} [oppStBelow]
+ */
+/**
+ * @typedef EligibleCond      // 提示する条件（宣言的なデータ。JSON にでき、スキーマで検査できる）
+ * @property {EffectCond} [state]                  // 提示の時点の状態
+ * @property {number} [minTec]                     // 自分の TEC（当日の実効値）の下限
+ * @property {Style[]} [styles]                    // 自分のスタイルがこのどれか
+ * @property {number} [roundsLeftMin] @property {number} [roundsLeftMax]   // 残りのラウンド数
+ * @property {boolean} [finalRound]                // 最終ラウンドだけ
+ * @property {number} [scoutLvMin]                 // スカウティングの Lv の下限（P2 の「弱点を突け」）
+ * @property {{who:string, v:number}} [bondMin]    // 縁の下限（P2）
+ * @property {string} [custom]                     // 上で表せない条件だけ: core/fight/eligible.js の名前つきの純粋な述語（例 'weakPointKnown'）
+ */
+/**
+ * @typedef ChoiceDef         // 選択肢 1 つ（GDD §4.3・§4.4。G0 SPEC-02 で 02 とそろえた）
  * @property {string} id
  * @property {'pinch'|'chance'|'clutch'} kind
  * @property {'攻め'|'守り'|'堅実'|'安全'} tag
  * @property {'小'|'中'|'大'} swing
  * @property {number|null} p0          // 基礎成功率（null = 成否なし）
+ * @property {StatKey|null} stat       // 成功率に効く能力（null = 能力で変わらない）
+ * @property {EligibleCond} [eligible] // 省略 = いつでも提示できる。GDD の eligible(ctx) はこのデータで表す
  * @property {Effect[]} ok
  * @property {Effect[]} [ng]
- * @property {{among:string[], pAdd:number}} [delegate]   // 「セコンドに任せる」は Effect ではなくここで表す
- * @property {{stBelow?:number}} [offerIf]                // 提示する条件（例「呼吸を整えろ」は s<0.3 のときだけ）
+ * @property {string} summary          // 画面の要約文（全角16字以内。tick・補正値の数字を含めない）
  */
+// 「セコンドに任せる」（delegate）は v1.2 の選択肢に無いので、型から消した（G0 SPEC-02）
 /**
  * @typedef FighterRuntime    // MatchState 内部（エンジン所有。UI は読まない）
  * @property {number} hp
@@ -1038,7 +1060,7 @@ export function replay(input, log) {}
 export function hashMatch(events) {}
 ```
 - **選択肢の提示位置**: GDD §3.2 の手順1（ラウンド開始の処理）と手順2（発火判定）の後、そのtickの行動（手順3）の前で `advance` は止まる。エンジンは `st.sub = 'pre'|'act'` を持ち、`applyChoice` の後の `advance` は手順3から再開する（手順1を二度実行しない）。
-- **I2 のデータ層保証**: `data/choices.js` が `EFFECT_KEYS`（GDD §4.4 の許可リスト。v1.2 で `hitAdd` を追加）を export し、`core/fight/modifiers.js` は許可リスト外の key を throw する。P1-U5 は「GDD §4.3 の全選択肢が §2.3 の Effect・ChoiceDef の形で表現でき、全 ChoiceDef の ok/ng の key ⊂ EFFECT_KEYS、かつ `G`・`M`・`hp` を含まない」をスキーマ検査する。
+- **I2 のデータ層保証**: `data/choices.js` が `EFFECT_KEYS`（GDD §4.4 の許可リスト。v1.2 で `hitAdd` を追加）を export し、`core/fight/modifiers.js` は許可リスト外の key を throw する。P1-U5 は「GDD §4.3 の全選択肢・§5.3 の作戦・§5.4 のペース・§7.4 の特性が §2.3 の Effect・ChoiceDef（提示の条件は EligibleCond）の形で表現でき、ok/ng の key ⊂ EFFECT_KEYS、かつ `G`・`M`・`hp` を含まない」をスキーマ検査する（データは関数を持たず JSON にできる。表せない提示の条件だけ `core/fight/eligible.js` の名前つきの述語を参照する）。
 - **発火の条件の値**（ピンチ・チャンスの G の閾値・最小間隔など）は `config/fight.js` に置く。D-055 の値（GDD §4.1）: ピンチは G≤−30 で発火・G>−15 で再武装、チャンスは G≥+40 で発火・G<+25 で再武装。値だけで受ける（最大 3 回・平均 2 回以下は B-06 で監視）。
 - **採点や KO の起こりやすさに効く効果**（D-055）も、Effect の key（GDD §4.4 の EFFECT_KEYS）で表し、G・M・hp には触れない（I2）。採点に直接足す `scoreAdj` は語彙にあるが、v1.2 のデータでは使わない（B-07 が 6R・10R で 8〜9% に悪化するため。代償は手数の減少で表し、採点には ΔG を通して効く）。効いている間は、理由ティッカーとマーカーで「何が効いているか」を画面に出せるよう、TickFrame の `reason` に効果の由来（`src`）を載せる（REQ-003）。線と判定のずれは B-07 で監視する。
 - **提示の時点の写し**: 提示を作るとき、`ChoicePrompt.view`（自分と相手の HP・ST の比、ラウンド、残りのラウンド、採点帯の多数派）と `autoId`（`autoChoice` の結果）を一緒に作る。`view` は画面に見えている量だけで、先の展開を含まない。
@@ -1209,7 +1231,8 @@ export class MatchRunner {
 | 選択肢（手動） | スロー `choiceSlowSec(m)`（m＝その試合で何回目の選択か。1 回目 0.5 秒、2 回目以降 0.3 秒）＋入力待ち（実時間）＋**決定の演出 `CHOICE_DECIDE_SEC`（0.3 秒＝押したボタンが光る 0.12＋シートが下がる 0.18。GDD §1.2・04 §6.6）**。成否の札（0.6 秒）は再生を再開してから◆旗の横に重ねて出す（**止めない**。director の表示だけ）。GDD §1.2、04 §6.6 | スローと入力は縮まない。決定の演出は ×2 で 0.15 秒 | 含まない |
 | 選択肢（オート） | 止めない（◆旗とラベル、ティッカー 1.6 秒。04） | — | 含まない（停止 0 秒） |
 - 値の出典: **GDD §1.2「停止と演出の時間」の表**（値の正。T-005・T-006 の値を含む）。04 の演出表（§6.2〜§6.4・§6.6）はこの値に合わせる（UI-M5 は 1 回目のダウンに限る形に直す。L-14）。
-- **REQ-029（判定試合の等速の実時間 120 秒以内。D-044）**: 実時間 ＝ T(R) ＋ 選択の停止（時間モデルでは手動の 1 回目 **5.6 秒**＝スロー 0.5＋入力 4.8＋決定の演出 0.3、2 回目以降 **5.4 秒**、オートは 0 秒）＋ カウント ＋ 判定の発表。GDD §1.2 の見積りでは、12R・選択 3 回・ダウン 6 回・すべて k=7 で約 119.8 秒。`sim accept` の QS-08 が `buildTimeline` そのもので R ごとの分布（P95・P99・最大・120 秒超の件数）を出す（sim の中に別の式を書かない。決定の演出の区間も入る）。超えた試合はシードと内訳を出す。**120 秒を超える試合が出たら、D-044 のとおり演出の側で収める**（値は企画オーナーが決める。GDD §1.2 の予備の短縮〔判定の発表を 2.0 秒＝ジャッジの札 3 枚を同時に返す〕など）。`config/timing.js` の値だけで変えられる。KO などの早い決着は 1 分を下回ってよい（D-045）。
+- **REQ-029（判定試合の演出の時間 120 秒以内。D-044・D-059）**: **考える時間（選択肢の入力の待ち時間）を除いて数える**（G0 REQ-02、D-059）。演出の時間 ＝ T(R) ＋ 選択の停止のうちスロー（`choiceSlowSec(m)`: 1 回目 0.5・2 回目以降 0.3 秒）と決定の演出（0.3 秒）だけ（入力待ちは含めない。成否の札とオートは 0）＋ カウント ＋ 判定の発表。目安は 12R・選択 3 回・ダウン 6 回・すべて k=7 で約 105.4 秒。`sim accept` の QS-08 が `buildTimeline` そのもので R ごとの分布（P95・P99・最大・120 秒超の件数）を出す（sim の中に別の式を書かない。タイムラインの選択の区間は「スロー」「入力待ち」「決定の演出」に分けて持ち、QS-08 は入力待ちを除いて合計する）。超えた試合はシードと内訳を出す。**120 秒を超える試合が出たら、D-044 のとおり演出の側で収める**（値は企画オーナーが決める）。`config/timing.js` の値だけで変えられる。KO などの早い決着は 1 分を下回ってよい（D-045）。
+- **時間モデル（P1-T3・REQ-027、`sim time`）は REQ-029 と別**で、選択の停止に入力の平均を含める（手動の 1 回目 **5.6 秒**＝スロー 0.5＋入力 4.8＋決定の演出 0.3、2 回目以降 **5.4 秒**、オートは 0 秒。GDD §1.2）。
 - **オートの試合の実時間**（P1-U7）＝ T(R)＋ダウンの演出＋判定の発表（選択の停止 0 秒）。`timeline.test.js` で確かめる。
 - **P1-T1 の検査**: 判定まで進んだ試合のタイムラインで「tick と break の長さの合計 = T(R)」（浮動小数の誤差 1ms 未満）をユニットテストし、さらに手動時計で ×1 再生したときの「最初の tick 開始〜最後の tick 終了」から停止（カウント・選択・判定の発表）を除いた時間が T(R)±2 秒であることを E2E で確かめる（E2E-14）。区間ごとの速度の決まりは、×2 で再生したときの各区間の実時間が表のとおりになることをユニットで確かめる。
 - カウント中の線の表示値 `G_disp`（GDD §3.7）はタイムラインの count 区間の中で director が計算する（I4: 状態 G は変えない）。
@@ -1967,7 +1990,7 @@ commands
   info      情報の価値（B-11）                          --n 5000
   calib     予想勝率の較正（B-12）                      --n 10000
   stamina   スタミナ（B-13/B-14）                       --n 2000
-  choices   選択の重み（B-25。合否）・おまかせの偏り（B-26・B-26b。報告だけ）・ピンチの KO・TKO 負けの回避率の差（D-055）・チャンスの KO・TKO 勝ちの率の差（D-056）  --situations 5000 --R 10,6 --cont 200
+  choices   選択の重み（B-25。合否）・おまかせの偏り（B-26・B-26b。報告だけ）・KO・TKO の率の差（報告だけ。D-061）  --situations 5000 --R 10,6 --cont 200
   dominance 支配的な選択肢がない（B-27。合否。S-002）  --situations 1000 --cont 200
   auto      オートと選択肢ありの勝率の比較（QS-09。S-002）  --n 10000
   seeds     E2E 用のシードを探して test/fixtures/e2e_seeds.json に書く（例: デビュー戦で試合中の選択が出る。P1-E3）
@@ -1988,7 +2011,7 @@ options
 - **`sim one --svg <path>`**: 1 試合の G 線・HP・ST・マーカー・採点を 1 枚の SVG に描く（P1-A の「試合の手触り」の確認用。07 §2 の試合ビューアの代わり）。依存なし（文字列で SVG を組み立てる）。
 - **`smoke`**（`npm run check`。30 秒以内）: 標準対戦セットを各 R で 400 試合。①I1・I3 ②固定シード 50 試合のハッシュがゴールデン値と一致 ③B-01〜B-07・B-13 が「目標範囲 ± 2×標準誤差」に入る ④QS-08 の値を出す（合否には使わない）。
 - **`accept`**（`npm run verify`）: P(N)-S と B-xx（Phase1 は GDD P1-S1 の B-01〜B-16・B-21・B-25〜B-29）と QS（QS-01〜09 のうち該当するもの）を一括で回す。判定は 06 §6.2（pass／warn／fail、95% 区間、前回比のドリフト。T-10）。
-- **検証専用の引数**: `diff`・`styles` は `simulateFight(input, {choices:'off'})`（選択肢なし。GDD §12.1（選択肢なしの対戦セット））。`auto` の bot は `chooser`（提示の時点の情報だけを受け取る純粋関数）、無作為の bot の乱数は sim 専用の派生シード `simBot`（§3.1）。`choices`（B-25）と `dominance`（B-27）は、提示まで進めた状態を複製し、選択肢ごとに `applyChoice` して、続きを派生シード `simFork` で N 本回す。**続きの種は選択肢の間で共有する**（同じ場面・同じ k ならどの選択肢も同じ種＝共通乱数）。B-25 は種類（ピンチ・チャンス・勝負どころ）ごとに 5,000 場面以上・10R と 6R で、最良−最悪 ≥6pt（15pt 超は warn）。B-27 は種類ごとに 1,000 場面・各選択肢の続き 200 本（重ければ 100 本）で、どの選択肢も最良になる場面が 60% 以下。B-26・B-26b は報告だけ（S-002）。**ピンチの場面では、続きの KO・TKO 負けの回避率（その試合を KO・TKO で負けずに終えた割合）の、選択肢の間の差も出す**（D-055 の代替の物差し）。**チャンスの場面では、続きの KO・TKO 勝ちの率の差も出す**（D-056）。どちらも共通乱数の続きで、最良−最悪を出す（閾値は企画オーナーとリードQA が 06 §15.2 に書く。QA 案は ≥6pt、15pt 超は warn）。**B-27 で物差しを切り替えた種類は、その物差しで「最良」を決める**（`dominance` に `--metric win|koAvoid|koWin` を種類ごとに指定できるようにする）。
+- **検証専用の引数**: `diff`・`styles` は `simulateFight(input, {choices:'off'})`（選択肢なし。GDD §12.1（選択肢なしの対戦セット））。`auto` の bot は `chooser`（提示の時点の情報だけを受け取る純粋関数）、無作為の bot の乱数は sim 専用の派生シード `simBot`（§3.1）。`choices`（B-25）と `dominance`（B-27）は、提示まで進めた状態を複製し、選択肢ごとに `applyChoice` して、続きを派生シード `simFork` で N 本回す。**続きの種は選択肢の間で共有する**（同じ場面・同じ k ならどの選択肢も同じ種＝共通乱数）。B-25 は種類（ピンチ・チャンス・勝負どころ）ごとに 5,000 場面以上・10R と 6R で、最良−最悪 ≥6pt（15pt 超は warn）。B-27 は種類ごとに 1,000 場面・各選択肢の続き 200 本（重ければ 100 本）で、どの選択肢も最良になる場面が 60% 以下。B-26・B-26b は報告だけ（S-002）。**B-25・B-27 の物差しは勝率の差に一本化する（D-061 ①。D-055・D-056 の代替の物差しは撤回）**。ピンチの続きの KO・TKO 負けの率と、チャンスの続きの KO・TKO 勝ちの率の、選択肢の間の差は**報告だけ**として出す。
 - **QS-09**（`auto`。S-002）: ①オート（セコンド方針 3 種）②場面ごとに最良を選ぶ bot（`dominance` と同じ分岐で求めた最良）③無作為に選ぶ bot を、標準対戦セット（10R、v=55）1 万試合で比べる。合否は「②−① ＝ 0〜5pt」と「③ ≤ ①＋2pt」。
 - **時間モデル**（`core/career/timeModel.js`。純粋）: GDD §12.1 の式に、×2 の割合（`x2Share`）・スキップ率（`skipRate`）・選択の秒数（手動の 1 回目 5.6 秒・2 回目以降 5.4 秒。GDD §1.2）・試合外の秒数・オート（選択 0 秒）を引数で足す（ADR-0014 §4）。ダウンと判定の秒数は `config/timing.js` を読む（2 か所に書かない）。合否の組み合わせは GDD §12.2 P1-T3 ①（全試合 ×1 慣れ 中央値 37 分以下・全試合 ×1 初見 42 分以下・全試合 ×2 慣れ 中央値 20 分以上）と 06。
 - 出力（JSON）:
