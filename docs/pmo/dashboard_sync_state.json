@@ -1,9 +1,9 @@
 {
   "dashboardUrl": "https://claude.ai/artifact/9b3Ej18xit1s5SSbidwFsd",
-  "currentAssetId": "8c467c85a9d20ecd2e7a06ddb58c55c5",
-  "currentAssetUrl": "/_blob/8c467c85a9d20ecd2e7a06ddb58c55c5",
-  "datasetVersion": 9,
-  "syncedStatusUpdatedAt": "2026-11-08T10:09:59+09:00",
+  "currentAssetId": "b0bbd00beaa130d3e752d383dcd2e45a",
+  "currentAssetUrl": "/_blob/b0bbd00beaa130d3e752d383dcd2e45a",
+  "datasetVersion": 10,
+  "syncedStatusUpdatedAt": "2026-11-08T14:58:13+09:00",
   "syncedBy": "サブPM",
   "note": "同期のたびに更新する。datasets/meta・steps・issues・gates・activity の5つは同じ版で進む。ずれたら ArtifactData get で版を確認する。同期はステップの区切りだけ（D-024）。sync-prep.mjs は /_blob/ 以降だけを使い形式違いはエラーで止まる（4ebbe5a）ので Git Bash からでも安全。"
 }
