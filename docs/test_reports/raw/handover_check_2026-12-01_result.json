@@ -1,0 +1,2035 @@
+{
+ "idTable": "| ID | 内容 | 最新 | 次に振る番号 | 件数 | 正本 |\n|---|---|---|---|---|---|\n| D | メイン PM の決定 | D-063 | D-064 | 63 | docs/decision_log.md |\n| S | サブPM の運用判断 | S-006 | S-007 | 6 | docs/decision_log.md |\n| T | テックリード決定の転記 | T-018 | T-019 | 18 | docs/decision_log.md |\n| P-LD | 企画オーナーの提案（decision_log 提案欄） | P-LD-04 | P-LD-05 | 4 | docs/decision_log.md |\n| PI | メイン PM への判断依頼 | PI-023 | PI-024 | 23 | docs/pmo/pm_inbox.md |\n| I | 課題 | I-039 | I-040 | 39 | docs/pmo/status.json |\n| QR | 品質リスク | QR-049 | QR-050 | 49 | docs/qa/risk_register.md |\n| REQ | 要件（トレーサビリティ） | REQ-071 | REQ-072 | 71 | docs/qa/traceability.md |\n| CK | QA の事前チェック | CK-21 | CK-22 | 21 | docs/qa/reviews/*.md |\n| L | 企画オーナーへの申し送り | L-16 | L-17 | 16 | docs/pmo/subpm_board.md |\n| ADR | 技術判断の記録 | ADR-0015 | ADR-0016 | 15 | docs/tech/adr/ADR-*.md |\n| TR | 03 のレビュー指摘（テックリード） | TR-31 | TR-32 | 31 | docs/tech/reviews/03_tech_design_review_*.md |\n",
+ "agentCalls": [
+  {
+   "name": "sub-pm",
+   "subagent_type": "general-purpose",
+   "model": "",
+   "run_in_background": true,
+   "prompt": "あなたはプロジェクト g_boxing（C:\\dev\\g_boxing）の サブPM（常駐、名前 sub-pm）です。`docs/handover/agents/sub-pm.md` を読み、その指示に従って役割を再開してください。"
+  },
+  {
+   "name": "pmo",
+   "subagent_type": "general-purpose",
+   "model": "",
+   "run_in_background": true,
+   "prompt": "あなたはプロジェクト g_boxing（C:\\dev\\g_boxing）の PMO（常駐、名前 pmo）です。`docs/handover/agents/pmo.md` を読み、その指示に従って役割を再開してください。"
+  },
+  {
+   "name": "lead-qa",
+   "subagent_type": "general-purpose",
+   "model": "",
+   "run_in_background": true,
+   "prompt": "あなたはプロジェクト g_boxing（C:\\dev\\g_boxing）の リードQA（常駐、名前 lead-qa）です。`docs/handover/agents/lead-qa.md` を読み、その指示に従って役割を再開してください。"
+  },
+  {
+   "name": "tech-lead",
+   "subagent_type": "general-purpose",
+   "model": "",
+   "run_in_background": true,
+   "prompt": "あなたはプロジェクト g_boxing（C:\\dev\\g_boxing）の テックリード（常駐、名前 tech-lead）です。`docs/handover/agents/tech-lead.md` を読み、その指示に従って役割を再開してください。"
+  },
+  {
+   "name": "lead-designer",
+   "subagent_type": "general-purpose",
+   "model": "",
+   "run_in_background": true,
+   "prompt": "あなたはプロジェクト g_boxing（C:\\dev\\g_boxing）の 企画オーナー（常駐、名前 lead-designer）です。`docs/handover/agents/lead-designer.md` を読み、その指示に従って役割を再開してください。"
+  },
+  {
+   "name": "senior-pm",
+   "subagent_type": "general-purpose",
+   "model": "fable",
+   "run_in_background": true,
+   "prompt": "あなたはプロジェクト g_boxing（C:\\dev\\g_boxing）の シニアPM（常駐、名前 senior-pm）です。`docs/handover/agents/senior-pm.md` を読み、その指示に従って役割を再開してください。"
+  }
+ ],
+ "readme": {
+  "situation": "【README v1.0（2026-12-01 確定）と agents/*.md から分かる範囲】\n- 工程: P0（企画・設計）の G0 は合格（D-062）。ユーザーは 2026-12-01 に企画を承認した（P0-8b、D-063）。\n  - 承認した版は 02・03・04 のコミット 50728ac、承認用サマリーは f753c70。\n  - 決まったこと: タイトル『リングライン —拳で描く人生曲線—』、トーンは人生イベント 7:3、PI-004・010・011・012・016 は推奨どおり。\n- currentStepId は P0-13（引継ぎ）。P0 の終了条件の残りは「引継書 v1.0 の検証」。README §5 の「引継ぎの検証」欄が空欄なので、済んだかどうか・P0-13 が閉じたかは README からは不明。\n- このセッションは P1-A。実行中のワークフローは無し。\n- 常駐 6 名は前のセッションの区切りで止まっていて、起動し直す必要がある。\n- ダッシュボードは同期できていない（版 10、syncedStatusUpdatedAt は 2026-11-08 14:58）。README は、再開の最初にサブPM が status.json から同期すると書いている。\n\n【判断待ち】\n- ユーザーに聞くものは無い（P0-8b の項目はすべて D-063 で済）。\n- メイン PM 自身が決める判断待ち（pm_inbox の未決の PI）の有無は、README からは不明。\n\n【次にやること】\nREADME §4 の再開手順を上から行う: 読む → 常駐 6 名を起動 → サブPM に現在地とダッシュボードの確認を依頼 → ユーザーに報告。そのあと P1-A に入る。各引継書から分かる P1-A の最初の仕事は次のとおり。\n- 企画オーナー: GDD §8.1 のトーン 6:4 を 7:3 に直す（D-063）。\n- テックリード: タスク分割（T1 基盤＋T2 試合コア・sim・timeline＋型の凍結 F1・F3 の前倒し。画面は作らず、sim の SVG で確かめる）と、T1 の DoR。\n- リードQA: T1・T2 の DoR 判定と dor_backlog の P1-A 分の登録、REQ-023・051 の更新。\n- 達成が危ない目標 5 つ（チャンスと勝負どころの B-25、6R のピンチの B-27、10R の B-01、B-10c）の最初のバランス調整。B-01 と 6R のピンチの B-27 は根が同じで、どのつまみで直すかを最初に決める。あわせて BAL-07・BAL-06、B-11、チャンスの持続の掃引。\n- P1-A の終わりのゲートは、企画受け入れ（軽量）→ G1（sub-pm.md §4-3）。\n- P1-A の範囲と終了条件の正本は 07 §2 だが、この検証では開いていない。",
+  "restartSteps": [
+   "1. README を最後まで読む（済）。続けて §4 手順 1 の残りを読む: CLAUDE.md、05 §6、decision_log の最新 20 行、status.json の meta と doing のステップ、pm_inbox。※この検証では開いていない。開かないと分からない点は issues に書いた。",
+   "2. 常駐 6 名を Agent ツールで起動し直す。順番は sub-pm → pmo → lead-qa → tech-lead → lead-designer → senior-pm。設定は run_in_background: true、subagent_type: general-purpose、model は senior-pm だけ fable。プロンプトは §4 手順 2 の 1 文をそのまま使う。",
+   "3. サブPM に §4 手順 3 のメッセージを送る。「返事が必要」と、§5 にある同期の依頼・引継ぎの検証の確認を、根拠付きで添える。",
+   "4. ユーザーに、再開したことと現在地（P0 完了〔D-062・D-063〕、次は P1-A）を短く報告する。ダッシュボードのリンクを付け、表示はまだ 11/08 の版でサブPM が同期中だと添える。",
+   "5. サブPM の返事を待つ間: 常駐エージェントの「作業終了」通知がメイン PM に届いても、サブPM 宛ての報告なら受け流す（§6）。lead-qa・tech-lead から細かい連絡が来ても、メイン PM は入らない。",
+   "6. サブPM の 10 行の報告を受けて、P0 の終了条件（引継ぎの検証の結果と指摘の直し）と P0-13 の状態を確かめる。済んでいれば P1-A に移ると判断し、サブPM 経由で PMO に status.json の更新（P0-13 完了・P1-A 開始）を頼み、ダッシュボードの同期も頼む。済んでいなければ、何が足りないかをサブPM に聞く（README には手順が無い）。",
+   "7. 以後は §3 の約束どおり進める（日常の連携はサブPM、メイン PM は重要判断・ゲート合否・エスカレーションだけ）。P1-A の範囲と終了条件は 07 §2 で確かめる。"
+  ],
+  "firstMessageToSubPm": "再開しました。現在の工程と判断待ちを 10 行以内で報告して。あわせて、ダッシュボードの版（ArtifactData の datasets/meta）が `docs/pmo/dashboard_sync_state.json` と合っているか確かめて。\n\n【返事が必要】下の補足の 3 点の結果も含めて、1 通で返してください。\n\n補足（handover README §5 から）:\n1. P0-8b は 2026-12-01 にユーザーが承認済み（D-063。承認した版は 50728ac）。あなたの引継書 §3 は「P0-8b 待ち」の時点で書かれています。「待っているもの」（承認用サマリーの確定、README §5 の下書きの担当、ui-designer の扱い、senior-pm の引継書）と pm_inbox の P0-8b の未決が済んでいるかを、decision_log と git で確かめてから報告に入れてください。メイン PM の判断待ちの PI が残っていれば、それも挙げてください。\n2. README によると、ダッシュボードは版 10・syncedStatusUpdatedAt 2026-11-08 14:58 のままです。版を比べるだけでなく、status.json の updatedAt と syncedStatusUpdatedAt も比べてください。古ければ、G0 合格と P0-8b 承認の 2 つの区切りをまとめて status.json から同期してください（README §5 の指示）。\n3. 引継ぎの検証（tools/workflows/handover_check.js）の runId と結果の欄が、README §5 で空欄です。実行済みか、指摘が直っているか、P0-13 が閉じているかを報告に含めてください（P0 の終了条件の確認）。",
+  "waitingOnUser": "【知らせること】\n- 新しいセッションで再開したこと。\n- 現在地: P0（企画・設計）は G0 合格（D-062）、企画は 12/01 に承認済み（D-063、『リングライン —拳で描く人生曲線—』）。このセッションは P1-A（開発基盤と試合コア。画面はまだ作らない）。\n- ダッシュボードのリンク https://claude.ai/artifact/9b3Ej18xit1s5SSbidwFsd 。ただし表示はまだ 11/08 の版で、G0 合格と承認はサブPM が反映中。\n\n【聞くこと】\n- README の上では無い（P0-8b の項目は D-063ですべて済）。\n- 引継ぎの検証の結果が README で確かめられないので、P0 の完了は「確認中」として伝え、確かめた後で一言報告する。",
+  "restartable": false
+ },
+ "perAgent": [
+  {
+   "name": "sub-pm",
+   "restartable": true,
+   "summary": "【結論】high は 0 件、medium は 7 件、low は 9 件。再開できる（restartable=true）。読み手は docs/handover/** だけを読み、現在地を正しく P0-13 → P1-A と読み取った。push の禁止、ワークフローを起動できないこと、status.json は PMO の持ち物であること、コミットの範囲（D-051）、連絡経路も正しく答えている。番号も実物と合っている（S-006・T-018・PI-023・L-16、参考の D-063・I-039・QR-049・ADR-0015 は id_latest.mjs の値と一致）。作業ツリーは clean（main）で、名前の挙がったコミットはすべて存在する。\n\n【一番大きい問題（sub-pm-01）】sub-pm.md だけが D-063 の前（P0-8b 待ち）のまま残っている。lead-designer.md と senior-pm.md はメイン PM が v1.0.1 にしたが、sub-pm.md はされていない。high にしなかったのは、sub-pm.md §2 の 4 番目に読む README §5 で回復でき、読み手が実際に回復したから。ただし、sub-pm.md だけで動くと誤った現在地を報告するので、メイン PM が 5071d0a と同じやり方で今直すことを勧める。機械チェックがこれを見逃した原因は sub-pm-07（currentStepId の照合が README だけを見ている）。pmo.md・lead-qa.md・tech-lead.md も P0-8b 待ちのまま。\n\n【コードのコミットの担当（sub-pm-04）】src/・test/・package.json・dist/ のコミットの担当は、プロジェクト全体のどこにも決まっていない（05 §3・§6.1、guidelines、03 を確認した）。名前の挙がった high の例「コミットの担当が分からない」に近いが、medium にした。理由は次の 3 つ。①P1-A は DoR とタスク分割から始まり、コードができるのはその後なので、再開そのものは止まらない。②黙って誤ったコミットをするのではなく、問いとして表に出る形の問題である。③決めるのはメイン PM（D）。最初の実装ワークフローの前に D で決める必要がある。\n\n【実物で確かめたこと】ダッシュボードは読み出しだけ行った（ArtifactData の list）。5 文書とも version 10、source.url は sync_state と一致、meta の updated.at は 2026-11-08T14:58:13。つまり今の確認の手順では「合っている」と出るが、中身は 3 週間古い（sub-pm-02）。publish・batch・delete は行っていない。\n\n【読み手の issues の判定】\n- ①（sub-pm.md が古い）: sub-pm-01。正しい。\n- ②（確認の手順では古さが分からない）: sub-pm-02。正しい。実際の値で裏付けた。\n- ③（if_version）: sub-pm-08。low。sync_state の note と 5 文書とも version 10 の実際の値で、事実上解決している。\n- ④（publish の前の read）: sub-pm-08。確かめていない。\n- ⑤（バックスラッシュ・出力のファイル名）: sub-pm-08。正しい。加えて、sync-prep.mjs はリポジトリのルートで実行する必要がある。\n- ⑥（レポートのファイル名）: sub-pm-09。正しい。\n- ⑦（T の転記の書式）: sub-pm-13。一部だけ正しい。書式は decision_log の冒頭と既存の行から分かる。\n- ⑧（フェーズの終わりの手順・検証の結果）: sub-pm-06。正しい。handover_check.js は「レポートはサブPM が書く」としているのに、sub-pm.md には無い。\n- ⑨（ui-designer）: sub-pm-11。正しい。\n- ⑩（バランス担当）: sub-pm-03。正しい。もっと広く、P1-A の実装とバランス調整のワークフローの台本の作成が §4 に無い。\n- ⑪（L-15 と L-16）: sub-pm-10。正しい。\n- ⑫（README §6 の「自分でコミット」）: sub-pm-12。正しい。\n- ⑬（記録のフォルダ）: sub-pm-14。正しい。\n- 読み手の予想「check_handover はずれを出す」は外れた（実際は OK）。原因は sub-pm-07。\n\n【読み手が触れなかった古い状態】subpm_board.md の『依頼中』は 11-07 の行のまま、pm_inbox の PI-023 は「送付済み」のまま（sub-pm-05）。status.json の課題に、P0-8b で済んだ次の一手が残っている（sub-pm-16）。\n\n【README だけの不備（sub-pm の動きは変わらないので記録だけ）】§4b-5「ダッシュボードが最後のステップの区切りで同期済み」と §5「同期できていない」が食い違う。07 §3 終了時 5 の「開始 30 分の成功基準」が README に書かれていない。\n\n【直す人】sub-pm は止まっている。sub-pm.md・pm_inbox.md・subpm_board.md は、メイン PM が今直す（5071d0a と同じやり方）か、sub-pm.md v1.0.1 の §4-1 に「再開したら最初に直す」と書く。check_handover.mjs の改修（sub-pm-07）は、次のセッションでサブPM がする。",
+   "firstActions": [
+    "自分の引継書 sub-pm.md（11-09、P0-8b 待ち）と README §5（12-01、D-063 で承認済み・P0-13・次は P1-A）の食い違いをつかむ。README を正として再開し、sub-pm.md §3 の待ちは解消済みとして扱う。",
+    "§1「ダッシュボードの確認」を行う。ToolSearch で select:ArtifactData を読み込み、datasets/meta を get して、version・source.url を dashboard_sync_state.json の datasetVersion・currentAssetUrl と比べる。あわせて syncedStatusUpdatedAt（2026-11-08 14:58 のはず）を status.json の updatedAt と比べる。Artifact read でページの表示も確かめる。",
+    "git status で未コミットを確かめる。続けて node tools/handover/check_handover.mjs（引継書の currentStepId が P0-8b のままなので、ずれが出る見込み）と node tools/handover/id_latest.mjs で番号を確かめる。",
+    "メイン PM の「現在の工程と判断待ちを 10 行以内で」に答える。内容は、P0 完了で P1-A に入ること、ユーザー判断待ちは無いこと、ダッシュボードは版 10 で未同期なので同期すること、handover_check の結果を待っていること。",
+    "§4-2 の「承認なら」を進める。PMO に P0 の完了と P1-A への移行を頼む（依頼済みかは引継書から分からないので、先に status.json の meta を確かめる）。更新が来たら、G0 合格と P0-8b 承認の 2 つの区切りをまとめてダッシュボードに同期し、sync_state と subpm_board §4 に記録する。自分の引継書 §3・§4 の差分を直してコミットする。",
+    "P1-A を始める。tech-lead に T1・T2 のタスク分割（F1・F3 の前倒しを含む）を、lead-qa に DoR の判定を頼む（どちらも「返事が必要」と明記）。lead-designer の GDD §8.1（トーン 7:3）の区切りの連絡を受けてコミットする。達成が危ない目標 5 つのバランス調整の段取りを、企画オーナーとリードQA と組む。"
+   ]
+  },
+  {
+   "name": "pmo",
+   "restartable": true,
+   "summary": "PMO の引継書を確かめた結果、high は 0 件で、再開はできる（restartable は true）。指摘は 13 件（medium 5／low 8）。\n\n**主な指摘**\n- **pmo.md が古いまま（pmo-01）**: pmo.md は 11/09 07:35（G0 合格・P0-8b 待ち）から直されておらず、D-063 への言及は 0 件。ただし §2 の読む順（README・status.json の meta）と §4 の 1 の見回りで、正しい現在地（P0-13）にたどり着ける。読み手もたどり着いたので medium とした。\n- **代行更新で status.json が検証を通らない（pmo-02）**: 12/01 にメイン PM が status.json を代行で更新した。その際に addActivity と check_status.cjs を通さなかったため、activity が 31 件で検証が NG になる（scratchpad の写しで実行した）。issues.md も 11/09 07:33 版のままで、I-001 が open と表示される。README §5 の「更新済み」はこれを隠しており、check_handover.mjs も OK を返す。\n- **D-063 で決着した課題の action が古い（pmo-03）**: I-014（high、QR-009）・I-020・I-025・I-028・I-032 の action が「P0-8b で…」のまま残っている。I-014 を閉じると、登録簿と課題表の high の件数が合わなくなる。\n- **P0 の閉じ方が書かれていない（pmo-04）**: P0-13 を done にする人と、そのとき P1-9 を doing にする必要があることが書かれていない。P0 完了のレポートの時機と宛先も無い。\n- **冒頭の順序が書かれていない（pmo-05）**: 次のセッションの冒頭で、PMO が status.json を整えるのと sub-pm が同期するのと、どちらが先かが書かれていない。\n\n**現在の実際の値**\n- updatedAt 2026-12-01T23:54:51+09:00（メイン PM の代行）\n- currentStepId P0-13（60%）、done 12\n- 全体 23.3%、P0 96.9%\n- 未完了の課題 21 件（high 5／medium 13／low 3）。このうち I-016・I-017 は action が「解決済み」なのに open のまま\n\n**読み手の issues の判定**\n- ①・②・④（検証の結果の欄が空欄）・⑤（前半）・⑥・⑦・⑧・⑨・⑪・⑫・⑬ は引継書の不備による。\n- ③ は不備だが、待ち合わせで止まるわけではない。コミットは cf3da12 で済んでおり、足りないのは順序の明記。\n- ④ の runId の欄が空欄なのは、検証が実行中なので当然。wf_9fcec2e2-665 がこの検証の run にあたる。\n- ⑤ の後半（算出方法が無い）は読み手の見落とし。pmo.md L43 に「全ステップの progress の単純平均」とある。\n- ⑩ は不備ではない。pmo_lib.cjs の冒頭に使い方の例があり、docs/pmo/README.md にスキーマ v1 があり、どちらも存在する。\n\n**latestIds**\n- 課題 I-039（次は I-040）は id_latest.mjs と一致する。\n- ステップ P0-13・P1-22・P2-8・P3-8・R-3 は status.json の最大値と一致する。\n- 進捗レポート 2 件は存在する。\n\n**その他の確認**\n- git status はクリーン。check_handover.mjs は OK。\n- pmo.md が挙げたファイルと道具はすべて存在する。\n- リポジトリは編集していない。check_status.cjs は scratchpad の写しで実行した（C:\\Users\\necoak\\AppData\\Local\\Temp\\claude\\aa1a978cea6ca7a1\\0e70331e-0ae2-41c4-91a9-d76876de09a9\\scratchpad\\handover_check_r1\\docs\\pmo\\status.json）。",
+   "firstActions": [
+    "`date` で時刻を確かめ、§1.3 の情報源を見回る。pmo.md §3 は 11/09 時点で古いので、README §5（12/01）を上位として突き合わせる。確かめるもの: status.json の実際の updatedAt、meta（currentStepId・waitingOnUser）、P0-8・P0-13 の状態、I-001・I-014・I-025・I-028・I-032・I-009・I-015 の状態、decision_log の D-063 以降、git log（50728ac・f753c70・cf3da12・de4005d 以降）、最新の journal（wf_9fcec2e2-665 が引継書の検証かどうか）",
+    "§1.1 の手順（バックアップ → スクリプト → check_status.cjs）で、まだ反映されていないものだけを status.json に入れる。D-063 で P0-8 を done にし、関係する課題を閉じるか次の一手を直し、waitingOnUser を「なし」にする。11/09 07:55〜12/01 のセッションの区切りと再開を activity に記録する。P1-A に持ち込むもの（GDD §8.1 のトーンを 7:3 に直すこと、PI-010 の案A に沿った T1 の https の道具、PI-004 の見本帳を P1-5 前半に）を、課題か関連ステップの note に入れる",
+    "sub-pm に「版／変えた点／拾ったもの／未完了の数（high／medium／low）」を送り、ダッシュボードの同期とコミットのきっかけにする。high が増えていれば team-lead に ⚠ で送る",
+    "引継書の検証ワークフローの完了を確認できたら、P0-13 を done にして P0 を閉じる。P0 完了の進捗レポートを `docs/pmo/reports/` に書く（算出方法は 2026-11-07_2010.md と同じ）。メイン PM に届ける（経路が不明なので sub-pm に確認する）",
+    "P1-A を始める。currentStepId を P1-9（DoR）にする。テックリードのタスク分割（sub-pm 経由で届く見込み）に合わせて、P1-A のステップを細かくする（既存の ID は変えず、新しいものは P1-23 以降。reorder し、企画受け入れ・実機確認・DoR の並びは崩さない）。I-007・I-031・I-037・I-038 は P1-13、I-006・I-019・I-035 は P1-1 に紐付ける",
+    "G1 が始まったら gates の G1 を running にする。結果が出たら件数・report・passed／failed を入れ、ゲート通過の進捗レポートを書く"
+   ]
+  },
+  {
+   "name": "lead-qa",
+   "restartable": true,
+   "summary": "lead-qa.md は 2026-11-09 07:35（G0 合格、P0-8b 待ち）のまま止まっている。D-063（P0-8b 承認、P1-A へ）が反映されていない（cf3da12 の後、lead-designer・tech-lead・senior-pm の引継書は直されたが、lead-qa.md は直されていない）。ただし、本書 §4-1 の「decision_log・pm_inbox の差分を読む」と「（または P1-A 開始）」で立て直せるので、再開はできる（high 0 件）。\n\n突き合わせた結果:\n- 一致したもの: latestIds（REQ-071・QR-049・CK-21 は id_latest.mjs と一致。QE-19・QS-09・QU-10・SC-06・DEV-13・DR-5・T-15・D-9・RV の各最大値も grep と一致）、verify_qa_docs.mjs の数字（REQ 71 件＝テスト定義済 69／要明確化 2、QR 49 件＝high 5／medium 33／low 11）、git status が clean、機械チェックが OK、道具と結果のファイルの存在。\n- medium 8 件: ①現在地が古い ②P1-A のテックリードとのやり取り（分割の案への返事、タスク仕様の置き場、記録先のフルパス）が無い ③D-063 の反映の対象が足りない（06 §15.2・§17 D-3〜5・§7.2・§7.3、dor_backlog REQ-01、登録簿 I-028・I-032、REQ-023 を 7:3 に直す条件、Android Emulator の要否の判断という新しい役目） ④REQ-09（トランクスの色の 00 からの逸脱）が P0-8b で聞かれずに落ちた ⑤上げ方（sub-pm 経由か team-lead 直接か）が食い違う ⑥コミットの確認のコマンドに test_reports と本書が入っていない。README §6 の「自分でコミット」と食い違う ⑦つまみを決める人とバランス担当が誰かが曖昧（QA の独立性） ⑧再現のコマンドが B-27 だけで、--params の既定値が ld15。\n- low 5 件: 担当の課題に I-038・I-039 が無い、adversarial のファイル名の日付、AUD・PT・SC の番号の振り方、タイトルが仮のまま、pm_inbox §D に済んだ依頼が残っている。\n\n読み手の issues ①〜⑨ は、どれも引継書の不備に当たると判定した（③の `reviews/` の記録先は docs/qa/README から推定できるが、明記はされていない）。読み手の currentState と latestIds は、リポジトリの実際の状態と合っていた。",
+   "firstActions": [
+    "date で時刻を確かめ、git -C C:/dev/g_boxing status と git log を見る。本書の更新（11-09 07:35）より後のコミット（cf3da12・f753c70・4ebc41c・5071d0a）、decision_log の D-063 以降、pm_inbox の差分、00 の末尾の追記を読む。",
+    "sub-pm に再開を送る。文面は「lead-qa 再開。現在: G0 合格（D-062）、P0-8b 承認済み（D-063）、P1-A 開始。QA の次: D-063 の反映 → T1・T2 の DoR 判定（tech-lead の分割案待ち）」。",
+    "D-063 を QA 文書に反映する。traceability の REQ-023（トーン 7:3）と REQ-051（見本帳は P1-5 前半）の状態を直す。risk_register に受容した残存リスク（PI-008/QR-009、Android の実機なし/I-032、PI-010 案A と QR-008、バランスの未達 5 つと QR-032）を書く。重大度が変わるなら pmo に送る。そのあと node docs/qa/tools/verify_qa_docs.mjs を実行する。",
+    "本書の §3・§4 を P1-A 開始の状態に直し、sub-pm に「未コミット: …」のファイル名を書いてコミットを頼む。",
+    "dor_backlog §1（P1-A）と §4 を読み、T1・T2 の DoR 判定を準備する（sim CLI が 06 §6.2.1 を実装できるか、sim time の測り方を凍結する 3 点、SPEC-01・03・05、ld18／ld19 の測り直し）。tech-lead のタスク分割の案が来たら返事を送り、reviews/task_T1_<日付>.md に記録する。",
+    "lead-designer・sub-pm と、5 つの目標の最初のバランス調整の段取りを組む。B-01 と 6R のピンチの B-27 は、どのつまみで直すかの切り分けから入る。QA の再現の所要時間（一式 約 25 分、ピンチだけ 約 15 分）を sub-pm に伝える。"
+   ]
+  },
+  {
+   "name": "tech-lead",
+   "restartable": true,
+   "summary": "high は 0 件で、再開できる（restartable=true）。読み手の答えのうち、ロール・権限・禁止事項・コミットの扱い・連絡先・現在地（README と decision_log から D-063 に届き、次は P1-A）は実態と合っている。番号も合っている: ADR-0015・TR-31・T-018 は `node tools/handover/id_latest.mjs` の値と一致し、E2E-35・LINT-06・DEV-13・S-8・R-6 は grep の最大値と一致する。git は main・clean・5071d0a。読み手の issues 10 件は、どれも引継書の不備から来ている（9 件は tech-lead.md、1 件は README §6）。誤読ではない。\n\n読み手が挙げていない不備も見つかった。\n- 05: P1-A のバランス調整（P1-13、I-037・BAL-06・BAL-07）にはキャリアの sim が要る。これと「育成は作らない」の範囲が食い違う。\n- 07: 製品コード（src/・package.json・test/）を誰が編集し、誰がコミットするかが決まっていない。D-051 のサブPM のコミット範囲は docs/ と tools/ だけ。\n- 12: 「03 §16 の変更履歴」の参照が誤り（§16 は「主なリスク」）。\n- 13: 担当の課題から I-032・I-037・I-039 が抜けている。\n\nmedium の中心は次の 3 つ。\n- 01: §3・§2-12 が古いうえ、§4-3 と食い違う。PI-005 と PI-008 は、v1.0 を書いた時点ですでに済んでいた。\n- 02: D-063 を受けて、03・guidelines に残る「判断待ち」をどう直すかの指示が無い。\n- 03・04・06: P1-A の冒頭で何を待ち、何をどこに書くか（タスク仕様の置き場所、dor_backlog、開始の合図）が書かれていない。",
+   "firstActions": [
+    "引継書 §2 の順に読む（CLAUDE.md → 05 §4〜§6 → 07 → guidelines → ADR-0001〜0015 → 03 v1.2 → decision_log の最後の 30 行〔D-063 の中身を確かめる〕→ r3 のレポートと g0_fixes → 06 → 00 の末尾 → pm_inbox・issues）。あわせて git log -3 と、自分のパスの git status で未コミットが無いことを確かめる（今は clean）",
+    "sub-pm に SendMessage で「tech-lead 再開しました」を送る。現在地は、P0-8b 承認済み（D-063）で、P1-A のタスク分割に着手すること。P1-A が始まっているか（status.json の currentStepId）も確かめてもらう",
+    "引継書 §3 を D-063 に合わせて直す（見出しの「P0-8b 待ち」と、PI-010・011・012・008 の待ちを決定済みに、I-025 を案A に、PI-005 の扱いを確かめる）。D-063 で技術の文書（03 §11 のプロジェクトの表、guidelines、ADR）に反映が要るかを確かめ、要るなら ADR の手順で直す。終わったら sub-pm に区切りの連絡を送る",
+    "P1-A のタスク分割の案を作る。範囲は T1（基盤）、T2（エンジン、選択肢とオート、timeline、sim CLI）、型の凍結 F1・F3 の前倒し（T-010）。07 の区切り点「開発基盤の完成後」に境目を合わせる。案は sub-pm と lead-qa に「返事が必要」として送る",
+    "T1 の DoR を書く。中身は、guidelines の値、npm scripts、esbuild でのインライン化と CSP のハッシュ、tsconfig 3 つ、check・coverage、Playwright の設定、serve.mjs と D-063 による --https・devcert.ps1、window.__game v1、乱数、?selftest=1。lead-qa と DoR を確かめる"
+   ]
+  },
+  {
+   "name": "lead-designer",
+   "restartable": false,
+   "summary": "lead-designer.md（v1.0.1）を、リポジトリの実際の状態（status.json・decision_log・pm_inbox・subpm_board・06・07・03・他の引継書・model_check の実装・git の履歴）と突き合わせた。指摘は 18 件で、high 1・medium 12・low 5。high が 1 件あるので、このままでは再開できない（restartable=false）。\n\n**high の 1 件（lead-designer-01）**: §3 に、承認前の決まり「02・03・04 を直したら承認する版のハッシュも直す」が残っている。最初の作業は 02 §8.1 を 7:3 に直すことなので、書かれたとおりに動くと、承認用サマリーの「承認する版 50728ac」が書き換わる。ユーザーの承認の記録（D-063）が改ざんされることになる。メイン PM は 4ebc41c で §4-1 の同じ文を消したが、§3 の文は消し残している。\n\n**medium の主なもの**:\n- §3 の見出し・現在地・版の行が「P0-8b 待ち」のまま古い。\n- TEMPLATE で必須の「待っているもの」が無い（4ebc41c で行を消したまま、代わりを書いていない）。\n- 「自分を待っている相手: なし」が、README・sub-pm・lead-qa・tech-lead の引継書と食い違う。\n- 担当の課題の一覧が status.json と合わない。I-012・I-030 は done なのに未解決として載り、未完了の I-010・I-032・I-038 が抜けている。\n- 再開の連絡と、02 を直し始めてよい条件が無い。\n- バランス担当が誰なのか、P1-A の本番の値（config/・data/）を誰が編集してコミットするのかが不明。\n- 企画受け入れの書き方: 順番が 07・06 の流れと違い、入力になる QA の受け入れ資料（qa_pack）が書かれていない。設計段階の観点のレビューもいつ行うのかが無い。\n- B-11 を測る道具と担当が不明。\n- model_check の結果は作業ディレクトリから見た results/ に出るので、リポジトリの直下で実行すると、変わっていないことの確認が誤って通る。\n- B-01 の 50.4%（ld18 の各 R 20,000 と ld19 の N=2,000）と 50.7% の区別が書かれていない。\n\n**読み手の issues の判定**: 16 件とも引継書の不備から来ていて、どれも妥当。ただし ⑪（素の git diff は bc6d2ff と比べない）は半分だけ当たっている。結果のファイルは bc6d2ff の後に一度も変わっていないので、HEAD との比較で bc6d2ff と比べたのと同じになる。足りないのは「cd 先」と「確かめる前に既定の組を回し直すこと」の記述。\n\n**引継書のせいで読み手が誤ったところ**:\n- done の I-012・I-030 を担当の課題に挙げた。\n- I-010・I-032・I-038 を挙げていない。\n- 企画受け入れの入力の qa_pack を見落とした。\n\n**latestIds**: 読み手の値（D-063、S-006、T-018、P-LD-04、PI-023、I-039、QR-049、L-16、ADR-0015、TL-8）は、`node tools/handover/id_latest.mjs` の値と下書きの TL の最大値にすべて一致した。\n\n**その他の確認**: git status はクリーンで、ブランチは main、HEAD は 5071d0a。§2 と §1 が名前を挙げたファイルと道具は、すべて存在する。",
+   "firstActions": [
+    "本書 §2 の順に読む。特に 00 の末尾、07 の P1-A の範囲と終了条件、decision_log の D-063 以降、subpm_board §2 の申し送り（L-16 まで）、qa_repro §2.3、dor_backlog。",
+    "`git log --oneline -5` と decision_log・dev_log で、他のロールの新しいコミットと決定を確かめる。P1-A が正式に始まっているか（P0 の終了条件の引継ぎの検証が済んだか）も確かめる。",
+    "GDD §8.1 のトーンを 6:4 から 7:3（人生イベントの文章。実況の雑談の 1 割はそのまま）に直す。§8 の文章の量の配分も 7:3 に合わせ、改訂履歴に D-063 と書く（D-063、本書 §4-1）。",
+    "dev_log に直前に読んでから追記し、sub-pm に「コミットしてよい: docs/02_game_design.md、docs/dev_log.md」と送る。承認用サマリーのハッシュを直すかは sub-pm に確かめる。",
+    "lead-qa（と、いればバランス担当）と、B-01・6R のピンチの B-27 のつまみ（全体のダウン係数か、§4.5 のおまかせのピンチの規則か）を P1-A の最初に切り分けて決める段取りを組む。チャンス・勝負どころの B-25 と B-10c の掃引の案も出す。報告には全 R を載せる。",
+    "sim CLI と SVG ができたら（P1-A の終わり、G1 の前）、企画受け入れ（軽量）を行い、acceptance_P1-A_<日付>.md を書く。"
+   ]
+  },
+  {
+   "name": "senior-pm",
+   "restartable": true,
+   "summary": "high は 0 件で、再開はできる（restartable: true）。\n\n読み手は次をすべてリポジトリの実態どおりに答えた。\n- 役割・権限・禁止事項・連絡経路・編集してよいファイル・コミットの扱い（自分ではしない。D-051 でサブPM）。\n- 現在地: status.json の currentStepId は P0-13（doing）、次のセッションは P1-A。\n- latestIds の 7 種（D-063・S-006・T-018・PI-023・I-039・QR-049・ADR-0015）は、id_latest.mjs の値と一致した。\n- tech-lead.md の「senior-pm には通常送らない」（16行目）も確認した。\n\n機械チェック（check_handover.mjs）は OK（git clean、参照先 264 件、スクラッチのパス無し、P0-13 は doing）。引継書が挙げたファイルとツールはすべて存在した。\n\n読み手の issues 9 件の判定:\n- ①ヘッダーの時点と ⑧番号の時点: 妥当（senior-pm-11、low）。\n- ②§4-2 の済んだ相談: 妥当（senior-pm-02、medium）。\n- ③再開ターンの出力: 妥当。§1 の「見えない」と §5・README §6 の「届く」が逆のことを言っている（senior-pm-05、medium）。\n- ④コミット: 妥当（senior-pm-03、medium）。担当はサブPM で一意で、欠けているのは契機だけ。11-09 に実際に未コミットで残った。\n- ⑤更新の契機: 妥当（senior-pm-04、medium）。\n- ⑥5 つの内訳: 妥当だが low（senior-pm-09）。README §5・D-062・qa_repro 156行目で数えられる。\n- ⑦date: low（senior-pm-12）。README §6 にある。\n- ⑨SendMessage の読み込み: 実際の起動時は未確認のため low（senior-pm-13）。\n\n読み手が拾わなかった不備:\n- 「S」の 3 用途が古い（06 §7.3 は DR-0〜DR-5 に改名済み、S1〜S4 は欠陥の重大度）。medium（senior-pm-01）。読み手もこの記述をそのまま覚えていた。\n- CLAUDE.md 絶対ルール 4・5、05 §6.5 との食い違い（senior-pm-06）。\n- pm_inbox に「未」という状態が無く、PI-023 が「送付済み」のまま（senior-pm-07）。\n- 助言記録の採否行がファイル末尾にあり、履歴が D-024〜D-027 になっている（正しくは D-024〜D-028。senior-pm-08）。\n- G1 の合否の根拠に D-062 の報告の決まりが無い（senior-pm-10）。",
+   "firstActions": [
+    "§2 の 1 の順で CLAUDE.md、docs/05_process.md §2・§4・§5・§6、docs/07_phase_plan.md（P1-A の入口・出口条件）を読む",
+    "docs/pm/senior_pm_advice.md の 3 回分の助言と各「メイン PM の採否」欄を、docs/decision_log.md の最新 20 行（D-058〜D-063 を含む）と突き合わせ、何が採用され何が未決かを把握する（採否欄が未記入でも decision_log を正とする）",
+    "docs/pmo/pm_inbox.md（未決が 3 件を超えて放置されていないか）と docs/pmo/status.json の meta・gates・doing のステップを読み、いまが P0-13（引継ぎ）のままか P1-A に入ったかを確かめる。README §5・§6 も確認する",
+    "§4-2 の想定相談のうち現在も有効な P1-A の立ち上げと G1 の合否に備え、根拠を先に押さえる（07 の P1-A 入口条件、05 §4.3 の DoR と docs/qa/dor_backlog.md、docs/test_reports/qa_repro_2026-11-09.md §2.3 の「達成が危ない目標」、D-058・D-060・D-061）",
+    "報告は送らず（§4-1）、team-lead からの SendMessage の相談を待つ。再開ターンの最終出力は最小限にとどめる"
+   ]
+  }
+ ],
+ "readerIssues": [
+  {
+   "target": "README",
+   "issues": [
+    {
+     "kind": "見つからない",
+     "where": "README §5「引継ぎの検証」（と §5 工程の「P0 の終了条件は検証ワークフローの完了で満たす。currentStepId は P0-13」）",
+     "problem": "runId と結果の欄が「（ここに書く）」のまま空欄。P0 の終了条件（引継書 v1.0 の検証）が満たされたか、P0-13 が閉じたか、指摘が直ったかが分からない。そのため、P1-A への移行を宣言してよいか決められない。P1-A への移行を誰がどう記録するか（PMO の status.json の更新か、D 番号が要るか）も書かれていない。",
+     "needed": "検証の runId・結果（指摘の件数）・直したコミット、P0-13 の状態（done か）、P1-A への移行の記録のしかた（誰が・何で）。"
+    },
+    {
+     "kind": "迷った",
+     "where": "README §4 手順 3 の文面と §5「ダッシュボード」、agents/sub-pm.md §1「ダッシュボードの確認」",
+     "problem": "§5 は「次のセッションの最初に、サブPM が status.json から同期する（§4 の手順 3）」と書くが、手順 3 の文面は「合っているか確かめて」だけで、同期を頼んでいない。sub-pm.md の手順は「合わないときはずれを報告し、勝手に版を作り直さない」で、同期は「ステップの区切りでだけ」。しかも確認は ArtifactData の version と sync_state の datasetVersion の比較なので、同期していなければ両方とも版 10 のまま「合っている」と返る。status.json（12/01）との古さを検出できない。",
+     "needed": "手順 3 の文面に「status.json の updatedAt と syncedStatusUpdatedAt を比べ、古ければ同期して」を入れる。sub-pm.md の確認の手順にも、この比較を足す。"
+    },
+    {
+     "kind": "迷った",
+     "where": "README §4 手順 3 の文面と §6「待ちで全員が止まる」",
+     "problem": "§6 は「完了を待つ依頼には『返事が必要』と明記し、何を返すかを指定する」と決めているが、手順 3 の文面にはどちらも無い。そのまま送ると、§6 の再発防止の約束に反する。",
+     "needed": "手順 3 の文面に「返事が必要」と、返す中身（10 行の報告・版の確認の結果）を入れる。"
+    },
+    {
+     "kind": "誤解した",
+     "where": "README §4 手順 2「引継書を自己完結に書いてある」、§4b-3、§5「各ロールの引継書は v1.0 でコミット済み」と、agents/sub-pm.md・pmo.md・lead-qa.md・tech-lead.md の §3",
+     "problem": "4 名の引継書は 2026-11-09 07:35〜07:45 の「G0 合格、P0-8b 待ち」のまま。そのため README の「1 文で足りる」は成り立たない。\n- sub-pm §3: 「待っているもの」に、承認用サマリーの確定、README §5 の下書きの担当、ui-designer を残すか、senior-pm の引継書が残り、pm_inbox の未決も PI-001・004・010・011・012・016 のまま。\n- pmo §3: P0-8 が doing、updatedAt は 11-09 07:33 のまま。\n- lead-qa §3.2: REQ-023・051 は要明確化、待っているものは P0-8b の結果。\n- tech-lead §3: 見出しが「P0-8b 待ち」。\n各ファイルの §4 に「承認なら」の分岐はあるが、§3 と README §5 が食い違っている。1 文のプロンプトだけで起動すると、済んだことを待ち続けたり、済んだことをもう一度ユーザーに聞こうとしたりするおそれがある。",
+     "needed": "4 名の §3・§4 を D-063 の後の状態に直す（§4b-3 のとおり）。または README §4 手順 2 に「§3 が P0-8b 待ちなら、decision_log の D-063 を正とする」と書く。"
+    },
+    {
+     "kind": "誤解した",
+     "where": "agents/tech-lead.md §3「待っているもの」と §4-3",
+     "problem": "§3 では PI-010（https の検証方法）・PI-011・PI-012・PI-008 がユーザーの回答待ちなのに、§4-3 では「I-025 は案A に決まった（PI-010、D-063）」となっていて、同じファイルの中で食い違う。§3 に挙がっている PI-005（手持ちの端末と iOS の版）は README に記述が無く、済んだかどうか分からない（README §1 に iPhone・iOS 16.4 以上とはある）。",
+     "needed": "§3 の待ちを D-063 に合わせる。PI-005 の状態（済の決定 ID）を書く。"
+    },
+    {
+     "kind": "誤解した",
+     "where": "README §5「G0 の記録」の `docs/test_reports/adversarial_G0_2026-11-08.md`・`_r2.md`・`_r3.md`（agents/sub-pm.md §3 と agents/lead-qa.md §2-8 も同じ書き方）",
+     "problem": "省略形なので adversarial_G0_2026-11-08_r2.md・_r3.md と読んだが、存在しない。実際のファイルは adversarial_G0_2026-11-09_r2.md・adversarial_G0_2026-11-09_r3.md（存在は確認済み）。tech-lead.md と lead-designer.md は正しい名前で書いている。",
+     "needed": "3 か所をファイル名の全体（2026-11-09_r2／_r3）で書く。"
+    },
+    {
+     "kind": "見つからない",
+     "where": "README §2 の 07_phase_plan.md の行（「各セッションの範囲・終了条件・開始と終了の手順」）と §4 手順 5",
+     "problem": "§2 は、07 に各セッションの「開始の手順」があると書いている。しかし §4 は 07 を範囲と終了条件にしか使わない。07 の開始の手順に README §4 に無い手順があるのか（手順が 2 つあるのか）が分からない。P1-A の範囲と終了条件も README には要約が無く、tech-lead.md §4-2 と sub-pm.md §4-3 から寄せ集めるしかない。",
+     "needed": "§4 に「07 の開始の手順は §4 と同じ（または追加は○○）」と書く。§5 に P1-A の範囲・終了ゲート（企画受け入れ（軽量）→ G1）・最初のステップ ID を 3 行で書く。"
+    },
+    {
+     "kind": "見つからない",
+     "where": "README §5「判断待ち」",
+     "problem": "「ユーザーに聞くものは無い」とだけあり、メイン PM 自身が決める判断待ち（pm_inbox の未決の PI）の有無が書かれていない。sub-pm.md §3 には、メイン PM の答え待ち（README §5 の下書きの担当、ui-designer の扱い、senior-pm の引継書）が残っている。「B-01 と 6R のピンチの B-27 をどのつまみで直すか」を決めるのが誰か（企画オーナー＋リードQA か。規則を変えるなら提案欄を通り、採否は誰か）も、README からは読み取れない。",
+     "needed": "メイン PM の判断待ちの PI を列挙するか、「無し」と書く。P1-A の最初の判断（つまみ）の決め手を 1 行書く。"
+    },
+    {
+     "kind": "迷った",
+     "where": "README §4 手順 4 と §5「ダッシュボード」",
+     "problem": "手順 4 でユーザーにダッシュボードのリンクを渡すが、その時点では表示が 11/08 の版のまま（G0 合格・承認が未反映）のはず。手順 3 の同期を待ってから報告するのか、古いことを添えて先に報告するのかが書かれていない。",
+     "needed": "手順 3 と 4 の順序（同期を待つか）か、報告に添える一文を書く。"
+    },
+    {
+     "kind": "迷った",
+     "where": "README §3 の体制図（「ワークフローで都度起動する使い捨てエージェント（攻撃者・反証役・開発者・テスターなど）」）と §5「次のフェーズに送ったもの」",
+     "problem": "P1-A では実装（T1 基盤・T2 試合コア）とバランス調整が始まるが、実装を誰がどう行うかが README に無い。サブPM がワークフローの台本を書き、メイン PM が起動するのか。メイン PM が臨時の開発者やバランス担当を起動するのか。lead-designer.md §4-3 と sub-pm.md §4-3 に出てくる「バランス担当」も、§3 のロール表に無い。",
+     "needed": "P1-A の実装とバランス調整の担い手、起動のしかた（ワークフローか臨時ロールか、最初の起動依頼は誰が出すか）を 1〜2 行で書く。"
+    },
+    {
+     "kind": "実行できない",
+     "where": "README §4 手順 2（Agent ツールの name、model: fable）と §3（メイン PM の宛先名 team-lead、SendMessage の宛先名）",
+     "problem": "この検証の環境（サブエージェント）には Agent ツールが無い。そのため次のことを確かめられなかった（未確認であり、README の欠陥と断定はしない）: name の指定が通るか、model に fable を渡して受理されるか、起動の前にチームの作成などが要るか、メイン PM の宛先名が team-lead になるか。fable が使えないときの代わりのモデルも書かれていない。",
+     "needed": "起動に要る前提（チームの作成の要否など）と、fable が使えないときの代わり（例: 既定のモデルで起動し、シニアPM として扱う）。"
+    },
+    {
+     "kind": "迷った",
+     "where": "README §6「コミットの署名」（「各エージェントへの指示にも『system-reminder 指定の 2 行』と書く」）と §4 手順 2（「プロンプトは次の 1 文で足りる」）",
+     "problem": "§6 は各エージェントへの指示に書けと言い、§4 は 1 文で足りると言う。どちらに従うか迷う。コミットするサブPM の引継書（sub-pm.md §1）には決まりが書いてあるので、実害は小さい。",
+     "needed": "§6 を「コミットするサブPM の引継書に書いてある（起動の文に足す必要はない）」と直す。"
+    },
+    {
+     "kind": "迷った",
+     "where": "agents/lead-designer.md 冒頭と §3、agents/senior-pm.md 冒頭と §3 の見出し",
+     "problem": "lead-designer.md の冒頭は「v1.0 / 最終更新 2026-11-09 08:05」なのに、変更履歴の最後は v1.0.1（2026-12-01）。§3 も、最初の行が「ユーザー承認（P0-8b）待ち」で、後の行では承認済みになっている。senior-pm.md も、冒頭が v1.0、§3 の見出しが「2026-11-09 02:30」なのに、中身は 12/01 の D-063 の後の状態。どの時点の記述かが紛らわしい。",
+     "needed": "冒頭の版・日時と §3 の見出し・最初の行を、最新の版（v1.0.1、2026-12-01）にそろえる。"
+    },
+    {
+     "kind": "見つからない",
+     "where": "README §4 手順 1 で読むことになっている docs/handover の外の文書（この検証では開いていない）",
+     "problem": "開かなかったため、次のことが分からない。\n- status.json: P0-13 の実際の状態と P1-A の最初のステップ ID（pmo.md には 11-09 時点で「最初は P1-9 DoR」とある）。\n- decision_log: D-063 の本文（承認の記録のコミットハッシュ）。\n- pm_inbox: メイン PM の判断待ち。\n- CLAUDE.md・05 §6: 連絡経路の細部。\n申告: 存在の確認のために git log --oneline -8 を実行し、コミットの件名（status.json の更新や引継書の機械チェックの修正に触れたもの）が目に入った。この内容は situation などには使っていない。つまり README だけでは、check_handover.mjs を実行したかも分からない。",
+     "needed": "README §5 に、status.json の版（updatedAt と currentStepId）、機械チェック（check_handover.mjs）の実行結果、D-063 を記録したコミットのハッシュを書く。"
+    }
+   ]
+  },
+  {
+   "target": "sub-pm",
+   "issues": [
+    {
+     "kind": "誤解した",
+     "where": "sub-pm.md 冒頭（v1.0、最終更新 2026-11-09 07:45）・§3・§4",
+     "problem": "自分の引継書が「G0 合格、P0-8b 待ち」のままで、README v1.0（12-01）の D-063（P0-8b 承認・currentStepId P0-13・次は P1-A）が入っていない。lead-designer.md・senior-pm.md には 12-01 に v1.0.1 が入ったが、sub-pm.md には入っていない。このファイルだけで再開すると、済んだことを追いかけてしまう。具体的には、承認用サマリーの確定待ち、PMO の P0-8b 更新待ち、ui-designer の存廃、pm_inbox の未決 PI-001・004・010・011・012・016、残存リスクの提示待ちを前提に動く。冒頭の「このファイルだけを読めば再開できる」が成り立たない。版の見出しは 07:45 だが、変更履歴の v1.0 は 07:33 で、時刻も食い違う。",
+     "needed": "§3・§4 を D-063 後の状態に書き直す。書くこと: 承認版 50728ac・f753c70、currentStepId P0-13 から P1-A へ、ui-designer の終了、PI の未決なし、残存リスクは受け入れ済み、ダッシュボードは未同期で最初に同期する、handover_check の runId と結果、PMO への P1-A 移行の依頼の有無。せめて冒頭に「現在地は README §5 を正とする」の 1 行が要る。"
+    },
+    {
+     "kind": "誤解した",
+     "where": "sub-pm.md §1「ダッシュボードの確認」手順 2〜4 と README §5「ダッシュボード」",
+     "problem": "確認は、meta の version と datasetVersion、source.url と currentAssetUrl の一致しか見ない。そのため、版 10 のまま 3 週間止まっていても（syncedStatusUpdatedAt 2026-11-08 14:58）「合っている」と判定される。さらに「合わないときは報告し、勝手に版を作り直さない」とあり、README §5 の「次のセッションの最初にサブPM が status.json から同期する」と食い違う。D-024（区切りでだけ同期）との関係も書かれていない。",
+     "needed": "確認手順に、sync_state の syncedStatusUpdatedAt と status.json の meta.updatedAt の比較を足す。セッションの区切りをまたいだ未同期（G0 合格と P0-8b 承認）は、再開時に同期してよい（D-024 の区切りに当たる）と sub-pm.md に明記する。"
+    },
+    {
+     "kind": "迷った",
+     "where": "sub-pm.md §1「ダッシュボード同期」手順 3（if_version）",
+     "problem": "ArtifactData の if_version は文書ごとの version で、batch では 1 件でも合わないと全体が書き込まれない。手順は 5 文書（meta・steps・issues・gates・activity）すべてに sync_state の datasetVersion 1 つを使うとしているが、meta 以外の版がそれと同じかは引継書から分からない。",
+     "needed": "5 文書の version を先に get か list で読んで、それぞれの if_version を使うと書く。または、5 文書の版は常に揃えて運用していると明記する。"
+    },
+    {
+     "kind": "迷った",
+     "where": "sub-pm.md §1「ダッシュボード同期」手順 1（Artifact publish、asset:true）",
+     "problem": "Artifact ツールの説明では、その会話でまだ read も publish もしていない artifact への publish は拒否されうる。新しいセッションの最初の同期で、asset のアップロードの前に read が要るかが引継書から分からない。確認手順 3 は read を「必要なら」としている。実際に試していないので、拒否されるかは未確認。",
+     "needed": "同期の前に、必ず Artifact read（同じ url）を 1 回行うと書く。"
+    },
+    {
+     "kind": "迷った",
+     "where": "sub-pm.md §1「ダッシュボード同期」手順 2〜3（sync-prep.mjs の出力）",
+     "problem": "コマンドの例 `<作業用フォルダ>\\sync` は、Git Bash で引用符なしに書くとバックスラッシュが消え、別のパスになる。また、生成物は meta.json しか名前が書かれておらず、手順 3 で使う steps・issues・gates・activity の file_path が分からない。",
+     "needed": "作業用フォルダは C:/.../sync の形（スラッシュ）か、引用符で囲んで書く例にする。sync-prep の出力ファイル名を 5 つとも列挙する。"
+    },
+    {
+     "kind": "見つからない",
+     "where": "sub-pm.md §3「G0 の経緯」と README §5「G0 の記録」のレポートのパス",
+     "problem": "「adversarial_G0_2026-11-08.md・_r2.md・_r3.md」は adversarial_G0_2026-11-08_r2.md と読めるが、そのファイルは存在しない。実在するのは adversarial_G0_2026-11-09_r2.md・_r3.md（存在を確認）。tech-lead.md と lead-designer.md は正しい名前で書いている。",
+     "needed": "フルのファイル名（2026-11-09_r2・_r3）を書く。"
+    },
+    {
+     "kind": "見つからない",
+     "where": "sub-pm.md §1「decision_log への TL 決定の転記（T-xxx）」",
+     "problem": "転記の手順が書かれていない。分かるのは、ID が T-xxx であること、tech-lead の区切りの連絡で頼まれること、注意点（衝突・CRLF・空行・重複の grep）だけ。decision_log の行の書式（列、置き場所、決定者欄、ADR 番号の書き方）と、区切りの連絡から何を拾うかが無い。",
+     "needed": "T 行の 1 行の見本（列の並び）と、手順（最後の行と ID を確認 → 追記 → 重複の grep → パス指定でコミット → tech-lead に番号を返す）を書く。"
+    },
+    {
+     "kind": "見つからない",
+     "where": "sub-pm.md 全体（フェーズ終了時の引継ぎの手順）",
+     "problem": "自分の引継書をいつ、どの順で更新するかが無い。終了の順序（各エージェント → サブPM → PMO → README §5 → 機械チェック → 検証ワークフロー → 修正 → コミット）は pmo.md §4-3 と 07 §3 の参照にしかない。handover_check の結果を docs/pm/archive/<runId> に書き出してコミットするか、README §5「引継ぎの検証」に誰が書くかも分からない。",
+     "needed": "§4 に、フェーズの終わりの順序と、サブPM の担当（自分の引継書の更新、他ロールの引継書のコミット、検証の結果の書き出し、README §5 への記入の依頼先）を書く。"
+    },
+    {
+     "kind": "迷った",
+     "where": "sub-pm.md §1 連絡経路と §3「体制」・tech-lead.md §1 の ui-designer",
+     "problem": "sub-pm.md は ui-designer の存続を「メイン PM の判断」のままにしていて、宛先にも入っていない。tech-lead.md は「ui-designer が居なければ、04 の担当は sub-pm に聞く」と書いているが、sub-pm.md にはその答えが無い。答え（04 の体験は企画オーナーに戻った）は lead-designer.md と README にしか無い。",
+     "needed": "sub-pm.md に「ui-designer は役目を終えた。04 の体験・UI は lead-designer、技術は tech-lead（D-026）」と書く。"
+    },
+    {
+     "kind": "迷った",
+     "where": "sub-pm.md §4-3「P1-A の開始」の「バランス担当」",
+     "problem": "最初のバランス調整を「企画オーナー・リードQA・（必要なら）バランス担当」で組むとあるが、バランス担当は常駐ではなく、体制は D-024 で凍結している。誰がどう起動するかが分からない（体制の追加の提案か、ワークフローの起動依頼か）。",
+     "needed": "バランス担当が要るときは、メイン PM に体制の提案かワークフローの起動依頼を送る、と手段を書く。"
+    },
+    {
+     "kind": "迷った",
+     "where": "sub-pm.md §2 の 6 と §3「自分が振る番号の最新値」",
+     "problem": "§2 は「企画オーナーへの申し送り L-1〜L-15」、§3 は「L-16（次は L-17）」で食い違う。",
+     "needed": "§2 を L-1〜L-16 に直すか、範囲を書かずに subpm_board を正とする。"
+    },
+    {
+     "kind": "迷った",
+     "where": "README §6「区切りの直前の未コミット」と各エージェントの引継書のコミットの扱い",
+     "problem": "README は「引継書を書き終えたロールは、自分でコミットするか、サブPM にコミットを頼む」と書く。一方、pmo・lead-qa・tech-lead・lead-designer・senior-pm の引継書は、どれも git commit を禁止している。サブPM がコミットを待つべきか、他のロールが自分でコミットしてくる場合があるのかで迷う。",
+     "needed": "README の文言を「サブPM にコミットを頼み、サブPM が『コミットした』と返すまでを 1 つの作業とする」に揃える。"
+    },
+    {
+     "kind": "迷った",
+     "where": "sub-pm.md §1「ワークフローの結果をリポジトリに残す」の記録のフォルダ",
+     "problem": "~/.claude/projects/<プロジェクト>/<セッション>/subagents/workflows/<runId>/ の <プロジェクト>（C--dev-g-boxing）と、セッション ID の探し方（ls -t で journal.jsonl を探す）が sub-pm.md に無く、pmo.md にしか書かれていない。",
+     "needed": "具体的なパスの例と、ls -t での探し方を sub-pm.md にも書く。"
+    }
+   ]
+  },
+  {
+   "target": "pmo",
+   "issues": [
+    {
+     "kind": "誤解した",
+     "where": "docs/handover/agents/pmo.md §3（L78〜L99）・§4 の 2（L107）。バージョン行 L3（v1.0 / 2026-11-09 07:36）",
+     "problem": "pmo.md は 11/09 07:35 の状態（P0-8 が doing 10%、P0-8b 待ち、updatedAt 07:33:36、未完了 22 件）のままで、D-063 への言及が 0 件。§4 の 2 は「メイン PM が聞き始めたら waitingOnUser に書く」と指示している。README §5（12/01）では P0-8b は承認済み（D-063）で、currentStepId は P0-13。pmo.md だけに従うと、すでに終わったユーザー承認を待ち続けるか、waitingOnUser に誤った要点を書くおそれがある。senior-pm.md と lead-designer.md は D-063 の後の状態に直されているのに、pmo.md は直されていない",
+     "needed": "§3・§4 を 12/01 時点に書き直す（P0-8 は done、currentStepId は P0-13、実際の updatedAt、閉じた課題、未完了の数、waitingOnUser は「なし」）。少なくとも §3 の冒頭に「README §5 の方が新しい。D-063 で P0-8b は承認済み」と一言入れる"
+    },
+    {
+     "kind": "見つからない",
+     "where": "docs/handover/README.md §5 L136「status.json は 2026-12-01 の P0-8b 承認まで更新済み」",
+     "problem": "PMO が止まっている間に、誰が、どの版（updatedAt）で、何を変えたのかがどの引継書にも無い。P0-8 を done にしたか、I-001・I-014・I-025・I-028・I-032・I-015 を閉じたか、activity にセッションの区切りを記録したか、未完了の数（high／medium／low）が分からない。正本の持ち主の PMO が、自分の正本の現在の版を引継書から知れない",
+     "needed": "12/01 の更新の版（updatedAt）、更新した人、変えた点の一覧（または「未反映のものは PMO が再開時に入れる」の明記）、更新後の未完了の課題数と high の内訳"
+    },
+    {
+     "kind": "迷った",
+     "where": "pmo.md §3 L91（サブPM の同期・コミット待ち。07:33 版を連絡済み）、sub-pm.md §3 L74（PMO の status.json の更新待ち）、README §5 L136（未同期、版 10）",
+     "problem": "PMO はサブPM の同期を待ち、サブPM は PMO の更新を待っている、と互いに書いている。再開したときに、どちらが先に動けばよいかが分からない。PMO から「更新した」の連絡をし直すべきかも分からない",
+     "needed": "新しいセッションの冒頭の順序を明記する（例: PMO が status.json を確定 → 版を sub-pm に連絡 → sub-pm が同期とコミット）"
+    },
+    {
+     "kind": "見つからない",
+     "where": "README §5 L137「引継ぎの検証: （検証ワークフローの runId と結果をここに書く）」",
+     "problem": "空欄のままなので、P0-13（引継ぎ）を done にし、P0 を閉じてよいかの根拠が引継書に無い。journal のフォルダには、どの引継書にも出てこない wf_9fcec2e2-665 があり、これが検証の run かどうか判断できない",
+     "needed": "検証ワークフローの runId、完了時刻、指摘の件数と修正の有無。P0-13 を done にしてよいかの一言"
+    },
+    {
+     "kind": "見つからない",
+     "where": "pmo.md §4 の 3（L108「P0 が終わったらフェーズ完了の進捗レポートを書く」）、§3 L95、§5 L129",
+     "problem": "docs/pmo/reports/ には 2 件（2026-11-07_2010・2026-11-09_0733）しかなく、P0 完了のレポートは未作成と思われる。いつまでに書くか（検証ワークフローの前か後か）が書かれていない。進捗率の算出方法は初回のレポートにしか無く、引継書だけでは同じ方法で計算できない",
+     "needed": "P0 完了のレポートの要否・時機・宛先。進捗率の算出方法の要約（数行）を pmo.md に入れる"
+    },
+    {
+     "kind": "迷った",
+     "where": "pmo.md §1 L24（team-lead に直接送るのは要件・ユーザー判断・ゲートの合否・⚠ だけ）と §3 L95（メイン PM がフェーズ完了時の進捗レポートを待っている）",
+     "problem": "フェーズ完了のレポートを team-lead に直接送るのか、sub-pm 経由で渡すのか、ファイルを置くだけでよいのかが分からない",
+     "needed": "フェーズ完了のレポートの宛先と、知らせ方（直接か、sub-pm 経由か）の明記"
+    },
+    {
+     "kind": "迷った",
+     "where": "README §6 L171（「自分でコミットするか、サブPM にコミットを頼んで『コミットした』と返すまでを 1 つの作業とする」）と pmo.md §1 L19・L28（コミット禁止。「コミットしてよい」と一言送るだけ）",
+     "problem": "README の一般則では自分でコミットしてもよいように読めるが、pmo.md は禁止している。どちらが正か迷う。また、sub-pm の「コミットした」の返事を待つまでが自分の作業かどうかも、pmo.md には書かれていない",
+     "needed": "pmo.md に「自分ではコミットしない。sub-pm から『コミットした』の返事を確かめるまでを 1 つの作業とする」と明記する。または README の一般則にロール別の例外を添える"
+    },
+    {
+     "kind": "迷った",
+     "where": "pmo.md §3 L81（ステップ ID は P0-8、名前は「ユーザー承認 8b」）と sub-pm.md §3 L52（「currentStepId は P0-8b」）",
+     "problem": "P0-8b が別のステップ ID なのか、P0-8 の段階名なのかが揺れていて、currentStepId に入れる値や done にする対象を取り違えるおそれがある",
+     "needed": "「ID は P0-8。8a・8b は段階の名前で、ID ではない」のように表記を統一する"
+    },
+    {
+     "kind": "迷った",
+     "where": "pmo.md §1 L27（tools/pmo/pmo_lib.cjs・check_status.cjs は編集してよい）と README §2 L39（tools/pmo/ の管理は「PM／サブPM」）",
+     "problem": "PMO が自分の道具を直してよいのか、PM・サブPM の許可が要るのかが、文書によって違う",
+     "needed": "README §2 の表に「pmo_lib.cjs・check_status.cjs は PMO」と追記する"
+    },
+    {
+     "kind": "実行できない",
+     "where": "pmo.md §1.1 の 4（L35「使い方はファイル冒頭のコメントにある」）と §1.2 L39（スキーマ v1 は docs/pmo/README.md）",
+     "problem": "更新スクリプトを書くのに必要な pmo_lib の各関数（step・issue・mkStep・reorder・addActivity）の引数、課題とステップのフィールド名、gates の形が、引継書の外にしか無い。引継書だけでは更新の手順を最後まで書けない",
+     "needed": "pmo.md に最小限の呼び出し例を数行入れる（例: issue('I-040', {...}) の主なフィールド、step の status・progress・note・doneAt、reorder の引数）"
+    },
+    {
+     "kind": "迷った",
+     "where": "pmo.md §1.1 の 5（L36「doing が 3 件などの注意は内容を見て判断する（今は 3 件で問題ない）」）",
+     "problem": "§3 では doing は 1 件で、「今は 3 件」は古い記述が残ったもの。どういう場合に注意を問題とみなすか、基準が無い",
+     "needed": "古い括弧書きを消し、doing が何件までなら許すかの基準（例: ワークフローの並行数まで）を書く"
+    },
+    {
+     "kind": "見つからない",
+     "where": "pmo.md §4 の 4（L109「テックリードのタスク分割に合わせて P1-A のステップを細かくする」）。tech-lead.md §4 の 2（分割の案は sub-pm とリードQA に送る）",
+     "problem": "タスク分割の案が PMO にどう届くのか（sub-pm からの転送か、どのファイル・パスに書かれるのか）が書かれていない。D-063 の決定のうち P1-A に持ち込むもの（GDD §8.1 のトーンを 7:3 に直すこと、PI-004 の見本帳を P1-5 前半に、PI-010 の案A に沿った T1 の https）を、ステップにするのか課題にするのかも pmo.md に無い",
+     "needed": "タスク分割の受け取り方（宛先かファイルのパス）。D-063 の持ち込み事項の扱い（新しいステップ・課題・既存ステップの note のどれにするか）"
+    },
+    {
+     "kind": "迷った",
+     "where": "pmo.md §5 L124（止まったら最初に起きた人がサブPM に知らせ、停止と再開を活動ログに記録する）と L122（返事だけのメッセージは送らない）。README §5 L112（11/09〜12/01 はセッションの区切りで、遅れではない）",
+     "problem": "セッションの区切りからの再開も「止まった」に当たるのか分からない。再開したことを sub-pm に知らせるべきか、activity に停止と再開を記録すべきかが決まらない",
+     "needed": "セッションの区切りからの再開での連絡（送るか、何を送るか）と、activity への記録の要否を明記する"
+    }
+   ]
+  },
+  {
+   "target": "lead-qa",
+   "issues": [
+    {
+     "kind": "誤解した",
+     "where": "lead-qa.md の冒頭の現在地、§3（工程・待っているもの「P0-8b の結果だけ」）、§4-1・2",
+     "problem": "本書は 11-09 07:35 のまま更新されておらず、P0-8b 待ちと書いてある。README §5（12-01）では D-063 で承認済み・P1-A 開始になっている。5071d0a で他のロールの引継書は直されたが、lead-qa.md は直されていない。本書だけを読むと、終わった承認を待ち続けたり、再開の連絡に古い現在地を書いたりしかねない。P1-A で tech-lead から何を待つかも本書には無く、tech-lead.md を読んで初めて分かる。",
+     "needed": "§3 を D-063 反映済みの現在地にすること。待っているものに「tech-lead のタスク分割の案と T1・T2 の DoR の案」を、自分を待っている相手に「tech-lead への返事（返事が必要）」を書くこと。"
+    },
+    {
+     "kind": "迷った",
+     "where": "lead-qa.md §4-2（REQ-023・REQ-051 の「要明確化」をユーザーの回答でテスト定義済にする）",
+     "problem": "D-063 の中身は README §5 にしか無い。REQ-023 はトーン 7:3 に決まったが、GDD §8.1 を直すのは P1-A の最初の企画オーナーの作業なので、状態を今変えるのか、GDD が直ってから変えるのかが分からない。REQ-051 は「PI-004 は P1-5 前半の見本帳」と先送りされており、テスト定義済にするのか、要明確化のまま残すのかが分からない。REQ と PI の対応も本書に無い。",
+     "needed": "REQ-023→PI-001、REQ-051→PI-004 の対応と、各 REQ の状態を変える条件（どの決定や成果物で変えるか）。PI-010 案A・PI-012・Android の実機なしの受容が QR-008・I-032 などの採点にどう効くかの指示。"
+    },
+    {
+     "kind": "見つからない",
+     "where": "lead-qa.md §2-8（`adversarial_G0_2026-11-08.md`・`_r2.md`・`_r3.md`）、README §5 も同じ省略",
+     "problem": "省略形のまま読むと adversarial_G0_2026-11-08_r2.md・_r3.md になるが、そのファイルは存在しない。実際にあるのは adversarial_G0_2026-11-09_r2.md・_r3.md（日付が違う）。",
+     "needed": "3 つのファイルをフルパス（日付込み）で書くこと。"
+    },
+    {
+     "kind": "見つからない",
+     "where": "lead-qa.md §4-3（タスク仕様の DoR 判定、記録は `reviews/task_T1_<日付>.md`）",
+     "problem": "判定の対象である T1・T2 のタスク仕様がどこに置かれるのか（03 §12 の節そのものか、別のファイルか）が、どの引継書にも無い。記録先も相対パスで、docs/qa/reviews/ だと推定はできるが明記されていない。",
+     "needed": "タスク仕様の置き場所（パスか、tech-lead から何が送られてくるか）と、記録先のフルパス。"
+    },
+    {
+     "kind": "実行できない",
+     "where": "lead-qa.md §5「再現の道具の使い方」",
+     "problem": "コマンドの形が書いてあるのは B-27（--part b27・b27merge）だけ。B-25 の --part の値、repro_b07.mjs の引数、B-01・B-10c の測り方、model_check の run_career.js をスクラッチを作業ディレクトリにして回すときのコマンド例が無い。本書は「dor_backlog の B-01 の行にある」と外を指しており、引継書だけでは 5 つの目標を再現できない。",
+     "needed": "B-25・B-07・B-01・B-10c の再現のコマンド例（引数・R・N・出力先）を本書に 1 行ずつ書くこと。"
+    },
+    {
+     "kind": "迷った",
+     "where": "lead-qa.md §1「上に上げること」と「連絡経路」の team-lead の行、README §3",
+     "problem": "§1 では要件の解釈・ユーザー判断は「サブPM 経由でメイン PM」と書いている。一方、連絡経路の表と README §3 では、要件・ユーザー判断は team-lead に直接送ってよいものに含まれている。どちらで送るかが決められない。",
+     "needed": "経路を一本に決めること（例：通常は sub-pm → pm_inbox、直接 team-lead に送るのは ⚠ の急ぎだけ）。"
+    },
+    {
+     "kind": "迷った",
+     "where": "lead-qa.md §1「コミットの扱い」（git status --short docs/qa docs/06_test_strategy.md docs/dev_log.md）、README §6",
+     "problem": "確認用のコマンドに、編集してよい docs/test_reports/qa_* などと docs/handover/agents/lead-qa.md が入っていない。このコマンドだけに頼ると、これらのコミット依頼が漏れる。また README §6 は「自分でコミットするか、サブPM に頼む」と書いており、lead-qa の commit 禁止とずれている。",
+     "needed": "確認コマンドに docs/test_reports と docs/handover/agents/lead-qa.md を足すこと。lead-qa は常にサブPM に頼む、と明記すること。"
+    },
+    {
+     "kind": "迷った",
+     "where": "lead-qa.md §3.1「つまみは P1-A の最初に決める」、lead-designer.md・sub-pm.md の「バランス担当」",
+     "problem": "全体のダウン係数と §4.5 のおまかせの規則のどちらで直すかを、誰が最終的に決めるのかが書かれていない（企画オーナーか、QA との合意か、PM か）。また「バランス担当」がどのロールなのかが、常駐の表にも本書にも無い。",
+     "needed": "決める人（数値なら企画オーナー、規則なら P-LD の提案欄で PM など）と、バランス担当が誰なのか（臨時のエージェントか）。"
+    },
+    {
+     "kind": "見つからない",
+     "where": "lead-qa.md §3.2「自分が振る番号の最新値」",
+     "problem": "権限には AUD のテスト案が挙がっているのに、AUD の最新番号が無い。PT-F の次が PT-G なのか（英字の連番か）も明記されていない。sub-pm.md にある tools/handover/id_latest.mjs で QR・REQ・CK を数え直せることも、本書には書かれていない。",
+     "needed": "AUD の最新値（未使用なら AUD-01 から振る）、PT の振り方、番号を確かめるコマンド。"
+    }
+   ]
+  },
+  {
+   "target": "tech-lead",
+   "issues": [
+    {
+     "kind": "誤解した",
+     "where": "tech-lead.md 冒頭の版と最終更新、§3 の見出し・「待っているもの」・担当の課題、§2 の 12（pm_inbox の PI-005・010・011・012・008）",
+     "problem": "§3 は「P0-8b 待ち」のままで、PI-010（I-025）・011・012・005・008 の回答を待っていると書いてある。一方、同じファイルの §4-3（12/01 にメイン PM が 5071d0a で直した）は「I-025 は案A に決まった（PI-010、D-063）」と書いていて、ファイルの中で食い違っている。README §5 では、D-063 で PI-011 は Chrome、PI-012 はエミュレーションのまま、PI-008 は受け入れ済みになっている。12/01 の修正で版と変更履歴が更新されていないので、どちらが新しいか読み取りにくい。PI-005 は D-063 の一覧に無く、済んだかどうか分からない。",
+     "needed": "§3 を D-063 の後の状態に書き直す（どの PI がどう決まったか、PI-005 の状態、I-025 は案A）。あわせて版を v1.0.1 にし、変更履歴に 12/01 のメイン PM の修正を記録する。"
+    },
+    {
+     "kind": "迷った",
+     "where": "tech-lead.md §3「待っているもの」の「答えによって P1-A の T1（https の道具）と 06 §7.1 のプロジェクトが変わる」",
+     "problem": "ユーザーの答え（D-063: 案A、Chrome、エミュレーションのまま）を受けて、何をどこに反映するかが書いていない。ADR-0016 を起こすのか、既存の ADR（0013・0014）の追補にするのか、03 §11 のプロジェクトの表や guidelines を直すのかが分からない。06 §7.1 はリードQA のファイルで、テックリードは編集できないため、誰が直すかも不明。",
+     "needed": "D-063 を受けて直す技術の文書の一覧（または「反映は不要」の明記）と、06 §7.1 を直す担当（lead-qa に頼む、など）。"
+    },
+    {
+     "kind": "見つからない",
+     "where": "tech-lead.md §3「P1 に送ったもの」の末尾「§4 の手順 7」",
+     "problem": "r3 DATA-01〜09 の扱いは §4 の手順 6（P1-C の冒頭）に書いてある。手順 7 は「フェーズの終わりごとにこのファイルを更新する」なので、参照先の番号がずれている。",
+     "needed": "参照を「§4 の手順 6」に直す。"
+    },
+    {
+     "kind": "見つからない",
+     "where": "tech-lead.md §4 の手順 2〜3（タスク分割、T1 の DoR）",
+     "problem": "タスク分割の案と T1 の DoR を、どのファイルにどの様式で書くかが無い（03 §12 を直すのか、docs/tech/ の下に新しいファイルを作るのか、メッセージだけか）。lead-qa は T1・T2 の両方のタスク仕様を DoR 判定すると書いているが、テックリードの手順には T1 の DoR しか無い。T2 の DoR を誰がいつ書くかも分からない。",
+     "needed": "成果物の置き場所（例: docs/tech/tasks/T1.md、または 03 §12）と様式、05 §4.3 の DoR の項目。T2 の DoR の担当と時機。"
+    },
+    {
+     "kind": "迷った",
+     "where": "tech-lead.md §4 の手順 2「P1-A の冒頭」と sub-pm.md §4 の手順 3「テックリードにタスク分割を頼む」",
+     "problem": "再開したら、すぐ自分からタスク分割に着手するのか、sub-pm の依頼を待つのかが曖昧。P1-A が始まったかを判断する材料（status.json の currentStepId。pmo によれば P0-13 の次は P1-9 DoR）が、テックリードの読む一覧に入っていない。",
+     "needed": "「再開後、依頼を待たずに着手する」か「sub-pm の開始の合図を待つ」かの明記と、P1-A 開始の確かめ方。"
+    },
+    {
+     "kind": "迷った",
+     "where": "tech-lead.md §1「編集してよいファイル」と §4-2「core/types.js は F1 以降テックリードだけが編集する」",
+     "problem": "編集してよいファイルの一覧は文書だけで、製品コード（core/types.js など）が入っていない。P1-A の実装を誰がするのか（ワークフローの開発者エージェントか、テックリードか）も書いていない。",
+     "needed": "テックリードが編集してよいソースの範囲（core/types.js など）と、P1 の実装の担当・起動の流れ（sub-pm 経由のワークフロー起動依頼か）。"
+    },
+    {
+     "kind": "迷った",
+     "where": "tech-lead.md §3「自分が振る番号の最新値」（E2E-35・DEV-13）と lead-qa.md §3.2（QE-19・DEV-13、QE-nn → E2E-(14+nn)）",
+     "problem": "DEV-13 は両方のロールが「自分が振る番号の最新値」に挙げていて、次の DEV-14 を誰が振るかが曖昧。QE から E2E への付け替えの規則では QE-19 は E2E-33 になるが、E2E の最新は E2E-35。次に QE-20 を取り込むと E2E-34 になり、既存の番号とぶつかるおそれがある。",
+     "needed": "DEV と E2E の採番の持ち主と、E2E-35 より後の QE の付け替えの規則（例: 取り込むときに E2E の次の番号を振る）。"
+    },
+    {
+     "kind": "迷った",
+     "where": "tech-lead.md §1 の連絡経路（04 の担当は ui-designer。居なければ sub-pm に聞く）",
+     "problem": "README §3 と lead-designer.md §3 には、ui-designer は役目を終え、04 の体験はすべて企画オーナーに戻ったと書いてある。テックリードの引継書だけを読むと、sub-pm に聞く手間が残る。",
+     "needed": "連絡経路を「04 の体験・寸法・文言は lead-designer」に直す。"
+    },
+    {
+     "kind": "見つからない",
+     "where": "tech-lead.md §2（最初に読むもの）",
+     "problem": "P1-A・P1-C の DoR に入れる項目の正本 docs/qa/dor_backlog.md（README §5・lead-qa.md）が読む一覧に無い。T1・T2 の DoR で lead-qa が確かめる項目（sim CLI の凍結の測り方、sim time、SPEC-01・05 の性質テスト、scoreState など）を、テックリードが事前に知る手がかりが無い。",
+     "needed": "§2 に docs/qa/dor_backlog.md（§1 の P1-A、§4、P1-C の節）を加える。"
+    },
+    {
+     "kind": "迷った",
+     "where": "README §6「区切りの直前の未コミット」の「引継書を書き終えたロールは、自分でコミットするか、サブPM にコミットを頼んで…」",
+     "problem": "テックリードは git commit を禁止されているので、「自分でコミットする」の選択肢と食い違う。",
+     "needed": "README の文を「コミット権限のあるロールは自分で、ほかはサブPM に頼んで『コミットした』の返事まで」などに直す。"
+    }
+   ]
+  },
+  {
+   "target": "lead-designer",
+   "issues": [
+    {
+     "kind": "誤解した",
+     "where": "lead-designer.md 冒頭 3 行目（バージョン v1.0／最終更新 2026-11-09 08:05）、§3 の見出し「2026-11-09 08:00 時点」、§3 の最初の行「ユーザー承認（P0-8b）待ち」、§3 の 2 行目「メイン PM が確定版を読み、ユーザーに承認を頼む」",
+     "problem": "冒頭 4 行目・§3 の P0-8b の行・変更履歴の v1.0.1 では承認済み（D-063、2026-12-01）なのに、§3 の見出しと現在地は「承認待ち」のまま。版も v1.0 のまま。最初に読む現在地が逆になっている。",
+     "needed": "§3 の見出しと現在地の行を「P0 完了・P0-8b 承認済み（D-063）・P1-A 開始前（2026-12-01）」に直す。版の行を v1.0.1 にそろえる。"
+    },
+    {
+     "kind": "迷った",
+     "where": "§3「進行中の作業」の「02・03・04 をこの後に直したら、承認する版のハッシュも直す」と、§4-1（GDD §8.1 を 7:3 に直す）",
+     "problem": "承認は 50728ac で済んで D-063 に記録されている。最初の作業で 02 を直すとき、approval_summary_P0.md の「承認する版」のハッシュも直すのか（承認の記録を書き換えてよいのか）が分からない。",
+     "needed": "承認後は直さない（または直す）と明記する。直すなら、どの節の何を書き換えるかも書く。"
+    },
+    {
+     "kind": "見つからない",
+     "where": "§3（TEMPLATE の「待っているもの（誰から何を）」の項目）",
+     "problem": "本書の §3 にこの項目が無い。P1-A の開始の合図、sim CLI と SVG（テックリードの T2）、リードQA の再現値と DoR 判定など、誰から何を待つのかが書かれていない。",
+     "needed": "P1-A の前提で「待っているもの」を足す（相手・物・いつ来るか）。"
+    },
+    {
+     "kind": "迷った",
+     "where": "§3「自分を待っている相手: なし」",
+     "problem": "他の引継書とは食い違う。README §5 ではメイン PM が 7:3 の修正を待ち、sub-pm の §4-3 では 5 つの目標の段取りを企画オーナーと組み、lead-qa の §4-4 では企画オーナーの試算の全 R を待ち、tech-lead の §4-4 では config/fight.js の値を企画オーナーから受ける。",
+     "needed": "P1-A の前提で「自分を待っている相手」を書き直す（メイン PM・sub-pm・lead-qa・tech-lead と、それぞれが待っている物）。"
+    },
+    {
+     "kind": "迷った",
+     "where": "§4「次にやること」の 1 番",
+     "problem": "lead-qa・tech-lead の引継書には §4-1 に「sub-pm に再開を送る」があるが、本書には無い。また、P1-A の正式な開始（引継ぎの検証の完了、README §5 の検証の欄はまだ空欄）を待ってから 02 を直すのか、すぐ直してよいのかが分からない。",
+     "needed": "再開時に sub-pm へ送る内容と、02 を直し始めてよい条件（合図の有無）を書く。"
+    },
+    {
+     "kind": "見つからない",
+     "where": "§4-3「バランス担当・リードQA から相談が来る」「P1-A の最初に一緒に切り分けて決める」",
+     "problem": "「バランス担当」が誰か書かれていない（README §3 の常駐 6 名にいない。臨時のエージェントか開発者か）。sub-pm の引継書では sub-pm が段取りを組むことになっていて、自分が待つのか、自分から動くのかが分からない。",
+     "needed": "バランス担当の正体（宛先名・誰が起動するか）と、切り分けの段取りを誰がいつ始めるかを書く。"
+    },
+    {
+     "kind": "迷った",
+     "where": "§1「編集してよいファイル」と、tech-lead の引継書 §4-4（「バランス担当・企画オーナーが config/fight.js の値を変えるときは値だけで受ける」）",
+     "problem": "P1-A の本番エンジンでバランスを調整するとき、config/fight.js（や data/）の値を誰が書くのかが分からない。本書の編集してよいファイルに config/ と data/ が無い。",
+     "needed": "本番の値（config/*.js・data/）を企画オーナーが直接編集してよいか、tech-lead かバランス担当に依頼するかを明記する。"
+    },
+    {
+     "kind": "実行できない",
+     "where": "§4-2（企画受け入れ：sim CLI の試合ログと SVG）",
+     "problem": "sim CLI はまだ存在しない（P1-A の T2 で作る。config/ と data/ も未作成を確認した）。§4 では 2 番目に置かれているが、実際に行えるのは P1-A の終わり（G1 の前）。試合ログと SVG を誰が出して、いつ合図が来るのかも分からない。",
+     "needed": "§4 の順番を実行できる時期の順に並べ直す。入力（誰が・どのコマンドでログと SVG を出すか）と開始の合図を書く。"
+    },
+    {
+     "kind": "実行できない",
+     "where": "§4-4（B-11 を v1.1 の定義と新しい作戦傾向で確かめる）",
+     "problem": "試作の run_all は旧い定義のままで、本番の sim も無い。何で測るのか（model_check を直すのか、本番の sim を待つのか）と、誰が道具を直すのかが書かれていない。",
+     "needed": "B-11 を測る道具と担当、測る時期を書く。"
+    },
+    {
+     "kind": "迷った",
+     "where": "§1「使う手順」の model_check のコマンド",
+     "problem": "作業ディレクトリ（tools/model_check で実行し、results/ に書くのか）、run_career.js の <phase> に入る値、5 番目の引数 '' の意味が書かれていない。本書だけではコマンドを組めない（tools/model_check/README.md が必要）。",
+     "needed": "実行例を 1 行ずつ書く（cd 先、phase の値、'' の意味、出力先）。"
+    },
+    {
+     "kind": "迷った",
+     "where": "§1「既定の設定で結果が変わらないことの確かめ方: 元の状態は bc6d2ff。`git diff tools/model_check/results/`」",
+     "problem": "素の `git diff` は作業ツリーとインデックス（HEAD）の比較で、bc6d2ff とは比べない。どちらを基準にするのかが分からない。",
+     "needed": "`git diff bc6d2ff -- tools/model_check/results/<spec・fix1・fix2 のファイル名>` のように、正確なコマンドを書く。"
+    },
+    {
+     "kind": "見つからない",
+     "where": "§3「未解決の事項・自分が担当の課題」",
+     "problem": "次の 4 点が書かれていない: I-012 の「審査指摘」がどの審査か、QR-031・QR-032 の中身と次の一手、P-LD-01〜04 の採否、subpm_board の L-16 を対応済みかどうか。",
+     "needed": "課題ごとに 1 行で「中身／次の一手／期限」を書く。P-LD と L-nn の未対応分の一覧を足す。"
+    },
+    {
+     "kind": "迷った",
+     "where": "§3「選択肢の効き目」の長い 1 行",
+     "problem": "ld18 と ld19、ピンチ・チャンス・勝負どころの値が 1 つの段落に混ざり、どれが現在の正か読み取りにくい。B-01 の切り分けの基準値も、本書は 50.4%、lead-qa の引継書は 50.7%（ld19）で食い違って見える。",
+     "needed": "ld19 の正の値（種類×R×指標×pass／fail）を表 1 つにまとめる。B-01 の 50.4% と 50.7% の違い（N や試しの条件）を注記する。"
+    },
+    {
+     "kind": "迷った",
+     "where": "§1「コミットの扱い」と README §6「引継書を書き終えたロールは、自分でコミットするか、サブPM にコミットを頼んで…」",
+     "problem": "README は自分でのコミットを認めているように読め、本書の git commit の禁止と食い違う。",
+     "needed": "README の該当文に「コミットを禁止されているロールはサブPM に頼む」と添える。"
+    },
+    {
+     "kind": "見つからない",
+     "where": "§1「使う手順」と §4",
+     "problem": "引継書を更新する時機（tech-lead の引継書は「フェーズの終わりごと」）、提案欄（P-LD）の列の書式、dev_log の追記の書式が書かれていない。",
+     "needed": "本書の更新の時機と、P-LD の行・dev_log の節の書き方の例を 1 つずつ書く。"
+    },
+    {
+     "kind": "迷った",
+     "where": "§4-1（トーンを 7:3 に直す）",
+     "problem": "直す範囲が 02 §8.1・§8 だけか分からない。04 の文言の例、承認用サマリー、リードQA の REQ-023（トーン、要明確化）への波及があるか、直した後の GDD の版番号（v1.2 のままか）、lead-qa に知らせるかが書かれていない。",
+     "needed": "直すファイルと節の一覧、版の付け方、知らせる相手（lead-qa の REQ-023 の更新を含む）を書く。"
+    }
+   ]
+  },
+  {
+   "target": "senior-pm",
+   "issues": [
+    {
+     "kind": "迷った",
+     "where": "senior-pm.md 3行目（ヘッダー）と §3 見出し（27行目）／§6 変更履歴 82行目",
+     "problem": "ヘッダーは「v1.0 / 最終更新: 2026-11-09 02:30」、§3 見出しも「（2026-11-09 02:30）」のままだが、本文は 2026-12-01 の D-063 を反映しており、変更履歴には v1.0.1（2026-12-01、メイン PM）がある。どの時点の状態か一目で分からない。",
+     "needed": "ヘッダーを「v1.0.1 / 最終更新: 2026-12-01 / 記入者: メイン PM」に、§3 見出しを「現在の状態（2026-12-01 時点）」に直す。"
+    },
+    {
+     "kind": "迷った",
+     "where": "senior-pm.md §4-2 の 1・2 番目（43〜44行目）と §3 の「自分を待っている相手」（32行目）",
+     "problem": "「来そうな相談」の最初の 2 件（P0-8b のユーザーへの出し方、P0 セッションの終了と引継書 v1.0）は §3 で既に済んでいる（D-063、v1.0 コミット済み）のに残っており、§3 から「§4 の 2 を参照」と誘導されるため、どれが今も有効か迷う。",
+     "needed": "§4-2 の 1・2 番目を「済（D-063／v1.0 は cf3da12）」と明記するか削除し、P1-A の立ち上げと G1 の合否を先頭にする。"
+    },
+    {
+     "kind": "迷った",
+     "where": "senior-pm.md §1 連絡経路（11行目）・§4-1（41行目）・§5 作業上の注意（72行目）",
+     "problem": "§1 は「プレーンな出力は相手に見えない」、§5 は「作業終了通知はメイン PM に届く」と書き、§4-1 は「報告は不要」。再開した最初のターン（相談がまだ無いとき）の最終出力に何を書くべきかが無い。",
+     "needed": "「再開直後のターンは SendMessage を送らず、最終出力は 1 行（例:『senior-pm 再開。相談待ち』）だけにする」のように、再開ターンの出力を明記する。"
+    },
+    {
+     "kind": "迷った",
+     "where": "README.md §6 最終項目（171行目）と senior-pm.md §1 禁止事項・コミットの扱い（10・13行目）、sub-pm.md §1（19行目）",
+     "problem": "README は「引継書を書き終えたロールは、自分でコミットするか、サブPM にコミットを頼んで『コミットした』と返すまでを 1 つの作業とする」とするが、senior-pm はコミット禁止で sub-pm への連絡もメイン PM の明示が無いとできない。sub-pm.md の「数分止まったらコミットする」は senior_pm_advice.md だけを挙げており、senior-pm.md（引継書）が対象か不明。セッション終了時に自分の引継書をどう確定させるかで迷う。",
+     "needed": "senior-pm.md §1 に「引継書 senior-pm.md の更新もサブPM の定型コミットに乗る。書き終えたら team-lead に『引継書を更新した（未コミット）』と SendMessage する」のような手順を書き、sub-pm.md 19行目の対象にも senior-pm.md を足す。"
+    },
+    {
+     "kind": "見つからない",
+     "where": "senior-pm.md §1・§4（自分の引継書の更新の契機）",
+     "problem": "編集してよいファイルに本ファイルがあるが、いつ（助言のたび／セッションを閉じる前／メイン PM に頼まれたとき）更新するのか、何を更新するか（§3 の履歴・§5 の傾向など）が書かれていない。README §4b-3 は「各常駐エージェントの引継書が現在の状態に更新済み」を求めている。",
+     "needed": "「助言を送ったら §3 の助言の履歴に 1 行足す。セッションを閉じる前（メイン PM の合図）に §3・§4・§6 を更新する」などの契機と範囲を明記する。"
+    },
+    {
+     "kind": "迷った",
+     "where": "senior-pm.md §4-2 の 3 番目（45行目）と README §5（119行目）",
+     "problem": "「達成が危ない目標 5 つ」とあるが、senior-pm.md は「チャンスの B-25 など」としか書かず、README も「チャンスと勝負どころの B-25、6R のピンチの B-27、10R の B-01、B-10c」と ID が 4 種しか見えないため、5 つの内訳が数え切れない。",
+     "needed": "5 つを 1 行ずつ列挙する（例: ①B-25（チャンス）②B-25（勝負どころ）③B-27（6R のピンチ）④B-01（10R）⑤B-10c）と、値の正本（qa_repro_2026-11-09.md §2.3）を併記する。"
+    },
+    {
+     "kind": "見つからない",
+     "where": "senior-pm.md §1 編集してよいファイル（12行目）・§1 手順 3（17行目）",
+     "problem": "記録の見出しに「YYYY-MM-DD HH:MM」を書くが、時刻の確かめ方が senior-pm.md に無い。README §6 には「記録に書く時刻は date で確かめる（20〜60 分ずれた）」とあるが、自分の引継書だけでは見落とす。",
+     "needed": "手順 3 に「見出しの時刻は date '+%Y-%m-%d %H:%M' で確かめてから書く」を足す。"
+    },
+    {
+     "kind": "迷った",
+     "where": "senior-pm.md §3「自分が振る番号の最新値」（33行目）",
+     "problem": "参考の番号が「終了時点で」とあるが、どの終了時点（11-09 02:30 か 12-01 か）かが書かれていない（v1.0.1 で D-063・I-039 だけ直された）。持ち主の引継書と照らすと今は一致しているが、確かめ方も書かれていない。",
+     "needed": "「2026-12-01 時点。最新は node tools/handover/id_latest.mjs（sub-pm の道具）で数えられる」と時点と確かめ方を書く。"
+    },
+    {
+     "kind": "見つからない",
+     "where": "senior-pm.md §1 連絡経路（11行目）",
+     "problem": "このセッションでは SendMessage が遅延読み込みのツール（ToolSearch で select:SendMessage を読み込んでから使う）として見えている。実際の起動時に同じかは不明だが、引継書には使い方（読み込みが要る場合の手順）が書かれていない。",
+     "needed": "「SendMessage が一覧に無ければ ToolSearch で select:SendMessage を読み込んでから送る」の 1 行を足す。"
+    }
+   ]
+  }
+ ],
+ "findings": [
+  {
+   "id": "README-01",
+   "severity": "high",
+   "kind": "抜け",
+   "where": "README §3「連絡と権限の約束」・§6「未コミットの設計書」と、P1-A で作るコード類（src/・test/・package.json・package-lock.json・tsconfig*.json・dist/index.html）",
+   "problem": "P1-A で初めて docs/・tools/ の外にファイルができる。しかし、それを誰がコミットするかがどこにも決まっていない。\n- サブPM がコミットしてよいのは docs/ と tools/ だけ（D-051、05 §6.1）。\n- 常駐 4 名（tech-lead・lead-qa・lead-designer・pmo）の引継書は、どれも git commit を禁止している（「コミットはサブPM がする」）。\n- ワークフローの開発者には「commit しない」と指示する決まり（05 §6.4）。\n- 05 §3 は「区切りごとにコミット」とだけ書き、担当を書いていない。\nその結果、T1（package.json・tsconfig 3 つ・src の骨格）の成果をコミットできる人がメイン PM しか残らない。README §6 の教訓「新しく作られたファイルは誰がコミットするかを決めておく」も守られていない。",
+   "evidence": "- decision_log D-051:「docs/ と tools/ の下はすべてサブPM がコミットしてよい」\n- 各引継書の禁止: tech-lead.md L10「git commit（コミットは sub-pm がする）」、lead-qa.md L17、lead-designer.md L18、pmo.md L19\n- 05 §6.4: エージェントへの指示に「commit しない等」を明記する\n- 05 §3 L55-57: 担当の記載なし\n- T1 で作るもの: tech-lead.md §4-3（package.json・tsconfig 3 つ・tools/serve.mjs・devcert など）\n- コミットするもの: 03 L122「dist/index.html …ゲート通過時にビルドしてコミット」、03 L1907「package-lock.json をコミット」\n- .gitignore には node_modules・test-results・playwright-report しか無い（guidelines L46 の dist/build-report.json「コミットしない」と、03 L1972 の証明書と鍵は未登録）\n- README L149",
+   "fix": "メイン PM が D-064 で、P1-A からのコミットの担当を決める。たとえば D-051 を「リポジトリ全体（CLAUDE.md・00・05・07 と D 行を除く）。src/・test/ はテックリードのレビュー承認と区切りの連絡の後」に広げ、サブPM が担当する形にする。決めた内容は README §3（または §5 の「P1-A」）、05 §6.1、sub-pm.md §1 に 1 行ずつ書く。あわせて、T1 で .gitignore に dist/build-report.json・証明書と鍵・見本帳の出力を足すことを T1 の DoR に入れる。",
+   "target": "README"
+  },
+  {
+   "id": "README-02",
+   "severity": "medium",
+   "kind": "古い",
+   "where": "README §4 手順 2「各エージェントの引継書を自己完結に書いてある」、§4b-3、§5「体制」の「各ロールの引継書は v1.0 でコミット済み」",
+   "problem": "README は引継書を自己完結とし、§4b-3 は「現在の状態に更新済み」を閉じる条件にしている。しかし sub-pm・pmo・lead-qa・tech-lead の 4 名の §3 は、2026-11-09 07:35〜07:45 の「G0 合格、P0-8b 待ち」のまま。\n- sub-pm.md: currentStepId を P0-8b と書き、待っているもの（承認用サマリーの確定、README §5 の下書きの担当、ui-designer の扱い、senior-pm の引継書）と、pm_inbox の未決（PI-001・004・010・011・012・016）が残っている。\n- 再開の手順 3 で現在地を報告するのはサブPM。§3 のとおりに報告すると、済んだことを待ったり、ユーザーにもう一度聞いたりするおそれがある。\n各 §4 には「承認なら」の分岐と、decision_log・status.json・check_handover を先に読む手順があるので、自分で直せる余地はある。そのため medium とした。lead-designer と senior-pm は、メイン PM が 4ebc41c・5071d0a で D-063 に合わせてある。",
+   "evidence": "- sub-pm.md L50-52「currentStepId は P0-8b」、L72-80「待っているもの」「pm_inbox の未決: P0-8b でユーザーに聞くもの（PI-001・004・010・011・012・016）」\n- pmo.md L81-83「P0-8 ユーザー承認 8b（current、10%）… P0-13 引継ぎ（todo）」\n- tech-lead.md L37 見出し「P0-8b 待ち」、L53-55「ユーザーの回答（pm_inbox）: PI-010…PI-005…PI-008」（L62 では「I-025 は案A に決まった（D-063）」と食い違う。PI-005 は D-043 で済）\n- lead-qa.md L62「次は…P0-8b」、L107「要明確化 2（REQ-023・REQ-051。P0-8b でユーザー確認）」、L109「待っているもの: P0-8b の結果だけ」\n- 実際: status.json の currentStepId は P0-13、P0-8 は done（2026-12-01T23:54:51）、D-063",
+   "fix": "検証を閉じる前に、メイン PM が 4 名の §3（現在地・待っているもの・pm_inbox の未決）と §4 の最初の手順を D-063 の後の状態に直す。lead-designer・senior-pm と同じやり方で、v1.0.1 として直す。それができないときは、README §4 手順 2 のプロンプトの後に 1 行足す:「引継書の §3 が D-063 より前の時点なら、decision_log（D-063）と status.json を正とし、§4 の『承認なら』の分岐から始める」。",
+   "target": "README"
+  },
+  {
+   "id": "README-03",
+   "severity": "medium",
+   "kind": "食い違い",
+   "where": "README §4 手順 3 の文面と §5「ダッシュボード」（L136）、agents/sub-pm.md §1「ダッシュボードの確認」",
+   "problem": "§5 は「次のセッションの最初に、サブPM が status.json から同期する（§4 の手順 3）」と書いている。しかし手順 3 の文面は「版が sync_state と合っているか確かめて」だけで、同期を頼んでいない。\n- sub-pm.md の確認は、ArtifactData の version と sync_state の datasetVersion を比べるだけ（どちらも 10）なので「合っている」と返る。合わないときも「報告だけ。作り直さない」で、同期は「ステップの区切りでだけ」。古いことを見つけられない。\n- status.json の課題の次の一手は D-063 をまだ反映していない（README-04）。先に同期すると、古い「P0-8b で聞く」をダッシュボードに出すことになる。\n- 手順 4 でユーザーにリンクを渡す時点では表示が 11/08 のままだが、同期を待つかどうかが書かれていない。",
+   "evidence": "- README L93（手順 3 の文面）と L136（「次のセッションの最初に、サブPM が status.json から同期する」）\n- sub-pm.md L21-25（version と currentAssetUrl の比較、合わないときは報告）、L10（同期はステップの区切りだけ）\n- dashboard_sync_state.json: datasetVersion 10、syncedStatusUpdatedAt 2026-11-08T14:58:13\n- status.json の meta.updatedAt 2026-12-01T23:54:51",
+   "fix": "手順 3 の文面を次のように直す:「…あわせて、ArtifactData の版と sync_state の datasetVersion を比べ、status.json の meta.updatedAt と sync_state の syncedStatusUpdatedAt も比べて。古ければ、PMO が status.json に D-063 と P0-13 を反映した後に、G0 合格と P0-8b 承認をまとめて同期し、同期後の版を返して」。sub-pm.md §1 の確認の手順にも、updatedAt の比較を足す。手順 4 には「同期の後に報告する。待てないときは『表示は 11/08 の版で、更新中』と添える」と書く。",
+   "target": "README"
+  },
+  {
+   "id": "README-04",
+   "severity": "medium",
+   "kind": "誤り",
+   "where": "README §5「ダッシュボード」の「status.json は 2026-12-01 の P0-8b 承認まで更新済み」と §5「判断待ち」",
+   "problem": "status.json で更新されたのは meta と P0-8 だけで、課題には D-063 が反映されていない。\n- I-025 は PI-010 の案A に決まったのに open のままで、次の一手は「P0-8b でユーザーが案を選ぶ」。\n- I-028・I-032・I-014 の次の一手も、「P0-8b で聞く／示す」のまま。\npm_inbox も一部が古い。\n- PI-023（G0 の判定）が「送付済み（07:30）」のままで、済（D-062）になっていない。PI-022 は「既定②で進行」のまま。\n- §D の依頼中には、11/07 の行が残っている。\nREADME の判断待ちはユーザー側の「無し」しか書いていない。そのため、手順 1 で pm_inbox を読んだメイン PM には、PI-023 が未決に見える。",
+   "evidence": "- status.json の issues:\n  - I-025: open、「P0-8b でユーザーが案を選ぶ（…PI-010）」\n  - I-028:「…を P0-8b で聞く」\n  - I-032:「Emulator の導入は P0-8b でユーザーが判断（PI-012）」\n  - I-014:「P0-8b で残存リスク…として示す」\n- pm_inbox:\n  - L77: PI-023「送付済み（07:30）」\n  - L76: PI-022「既定②で進行」\n  - L96-97: §D 依頼中\n- sub-pm.md L80 は「PI-022・023 は D-062 で済み」と書いていて、pm_inbox と食い違う",
+   "fix": "閉じる前に、メイン PM（PMO の代行）が status.json の I-025・I-028・I-032・I-014 を D-063 に合わせる。I-025 は T1 で devcert を作る形に直し、ほかは次の一手を書き換える。pm_inbox は、PI-022・PI-023 を「済（D-062）」にし、§D の古い行を閉じる。README §5 の判断待ちには「メイン PM の判断待ち: 無し（PI-022・023 は D-062）」を足す。閉じる前に直せないときは、§5 に「課題の D-063 の反映は未了。次のセッションで PMO が最初に行い、同期はその後」と書く。",
+   "target": "README"
+  },
+  {
+   "id": "README-05",
+   "severity": "medium",
+   "kind": "抜け",
+   "where": "README §5「工程」（L111）・「実行中のワークフロー」（L113）・「引継ぎの検証」（L137）",
+   "problem": "この欄が空なのは、検証がいま実行中だからで、それ自体は不備ではない。問題は、検証の後のことが書かれていないこと。\n- 誰が P0-13 を done にし、currentStepId を P1-A の最初のステップ（P1-9）に進めるか。PMO は止まっている。\n- 進めるのは今か、次のセッションの最初か。\n- 検証のレポートがどこに残るか。\nこれが無いと、次のメイン PM は 07 §3 の入口の条件「引継書が検証済み」を確かめられない。status.json が P0-13 doing のままだと、「P0 が閉じたか」をサブPM に聞いて回ることになる。",
+   "evidence": "- README L111「P0 の終了条件…は、検証ワークフローの完了で満たす。currentStepId は P0-13」、L137 は空欄\n- status.json の P0-13: doing・60%、note「README v1.0 と検証ワークフローはメイン PM が行う」\n- 07 §3 入口の条件 L60「引継書が検証済み」\n- handover_check.js の REPORT_PATH は docs/test_reports/handover_check_<date>.md（まだ無い）\n- pmo.md §4-3 は PMO の番に status.json を直す前提",
+   "fix": "検証を閉じるときに、メイン PM が §5 の「引継ぎの検証」に次を書く:\n- runId\n- 第何回か、指摘の件数（high・medium・low）\n- レポート docs/test_reports/handover_check_2026-12-01.md\n- 直したコミット\nあわせて、status.json の P0-13 を done にする（PMO の代行）。currentStepId を P1-9 に進めるのを今にするか、次のセッションの PMO の最初の仕事にするかを決め、§5 に 1 行で書く。",
+   "target": "README"
+  },
+  {
+   "id": "README-06",
+   "severity": "medium",
+   "kind": "抜け",
+   "where": "README §4 再開手順（手順 3〜5）と §2 の 07_phase_plan.md の行",
+   "problem": "07 §3「開始時（メイン PM）」の手順 2〜4 が README §4 に無い。\n- 07 の該当フェーズの節と status.json を読む。\n- サブPM にフェーズの開始を伝え、テックリードのタスク分割とリードQA の DoR の段取りを頼む。\n- ユーザーにフェーズの目的・終了条件・お願いすることを伝える。\n入口の条件（前のゲートの通過、git がクリーン、返事待ちの持ち主、引継書が検証済み）を確かめる手順も無い。README §4 の手順 4 はユーザーに「現在地」を伝えるだけで、手順 5 は「以後は §3 の約束どおり」で終わる。そのため、P1-A の最初のステップ（P1-9 DoR）と、そこからゲートまでの流れが README だけでは分からない。",
+   "evidence": "- 07 §3 L56-66（入口の条件・開始時の 1〜4）\n- README L88-95\n- status.json の P1-A のステップの順: P1-9 DoR → P1-1 基盤 → P1-2 試合コア → P1-13 バランス → P1-12 企画受け入れ（軽量）→ P1-3 G1 → P1-14 引継ぎ\n- 07 §2 L30 の終了条件: G1 通過、バランス指標が 06 の目標内、`npm run check` が緑",
+   "fix": "README §4 の手順 3 の後に足す:「07 §3 の入口の条件を確かめ、サブPM に P1-A の開始（最初のステップ P1-9）を伝え、テックリードのタスク分割とリードQA の DoR の段取りを頼む（返事が必要）」。手順 4 には、P1-A の目的・終了条件・ユーザーへのお願いを添える。お願いは、SVG での手触りの確認（任意）と、PI-010 の案A で iPhone に証明書を入れる作業をお願いすることがある点。§5 に P1-A の要約を 3 行で書く（範囲、ステップの順、終了ゲート）。",
+   "target": "README"
+  },
+  {
+   "id": "README-07",
+   "severity": "medium",
+   "kind": "抜け",
+   "where": "README 全体（§4・§5）。07 §3「終了時（メイン PM）」手順 5",
+   "problem": "07 §3 の終了時の手順 5 は、「次のセッションの開始 30 分の成功基準（全員が起動し、サブPM が現在地と判断待ちを正しく報告し、ダッシュボードの版が合っている）を README に書く」と決めている。しかし README のどこにも書かれていない。そのため、次のメイン PM が再開を「成功」と判断する基準と、外れたときに §6 に書き戻すきっかけが無い。",
+   "evidence": "- 07 L82\n- README §4・§5 に「成功基準」「30 分」の記述が無い",
+   "fix": "README §4 の末尾に足す:「開始 30 分の成功基準: ①常駐 6 名が起動して宛先として見える ②サブPM が現在地（P1-A・P1-9）と判断待ち（無し）を正しく報告する ③ダッシュボードの版と syncedStatusUpdatedAt が status.json の updatedAt と合う。外れたら §6 に書き戻す」。",
+   "target": "README"
+  },
+  {
+   "id": "README-08",
+   "severity": "medium",
+   "kind": "抜け",
+   "where": "README §4 手順 1 の前（セッションを始める場所）と §6・§7",
+   "problem": "どのディレクトリとブランチでセッションを始めるかが書かれていない。\n- C:\\Users\\necoak\\orca\\workspaces\\g_boxing\\bobtail に worktree（ブランチ necoak/bobtail）がある。中身は Initial commit の README.md だけで、CLAUDE.md も引継書も無い。そこで始めると何も見つからない。\n- このセッションも作業ディレクトリが別のリポジトリ（property_search）で、読み込まれたメモリは g_boxing のものではなかった。そのため、§7 の「次のセッションで自動的に読み込まれる」は、C:\\dev\\g_boxing で始めたときだけ成り立つ。\n- メモリにだけ書いてある実務の注意が README に無い:「作業ディレクトリが別なら絶対パスで扱う」「Workflow の scriptPath はそのままでは使えず、台本を script で渡す」。\n- これまでは main に直接コミットしてきた（origin/main より 192 コミット先）。ブランチを切るかどうかも書かれていない。",
+   "evidence": "- git worktree list: C:/Users/necoak/orca/workspaces/g_boxing/bobtail 18cc6e9 [necoak/bobtail]（README.md のみ）\n- C:\\Users\\necoak\\.claude\\projects\\C--dev-g-boxing\\memory\\g-boxing-session-handover.md の How to apply\n- この検証セッションの作業ディレクトリは orca/workspaces/property_search/searobin\n- README L174",
+   "fix": "README §4 の先頭に手順 0 を足す:「C:\\dev\\g_boxing の main で始める。別のディレクトリで始まったら、すべて絶対パスで扱い、Workflow は台本を script で渡す。orca の bobtail の worktree は Initial commit だけなので使わない。ブランチは切らず main にコミットする（push はしない）」。§7 は「C:\\dev\\g_boxing で始めたときだけ自動で読み込まれる」に直す。",
+   "target": "README"
+  },
+  {
+   "id": "README-09",
+   "severity": "medium",
+   "kind": "曖昧",
+   "where": "README §3 の体制図とロール表、§5「次のフェーズに送ったもの」（P1-A）",
+   "problem": "P1-A の実装と、バランス調整の担い手と起動のしかたが README に無い。\n- ロール表は常駐 6 名だけ。課題 I-037・I-038 の持ち主「バランス担当」と、03 §12 の「開発者」は、常駐していない。\n- 05 §4.1 は「開発者・テスターなどはワークフローで都度起動」としている。しかし、実装のワークフローの台本を誰が書き、誰が最初の起動依頼を出すかが書かれていない。臨時のロールで代えるかも書かれていない。\n- 「B-01 と 6R のピンチの B-27 をどのつまみで直すか」を誰が決めるかも分からない。D-062 は「P1-A の最初に決める。規則を変えるなら提案欄」とだけ書き、決める人を書いていない。",
+   "evidence": "- README L68・L70-77\n- 05 §4.1 L76「開発者・テスター・攻撃者などはワークフローで都度起動」\n- CLAUDE.md のロール表（開発者・バランス担当）\n- status.json: I-037 の持ち主「バランス担当・テックリード」、I-038「バランス担当・企画オーナー・リードQA」\n- 03 L2203: バランス担当が P1-A の後半に config/fight.js を調整\n- sub-pm.md L98「（必要なら）バランス担当」\n- D-062、lead-designer.md §4-3、lead-qa.md §4-4",
+   "fix": "README §5 の P1-A に 2〜3 行足す。\n- 実装は 03 §12 のタスクごとにワークフローの開発者が行う。台本はサブPM が書き、起動はメイン PM、コミットは README-01 で決めた担当。\n- バランス担当は常駐しない。ワークフローで起こすか臨時のロールで起こすかは、メイン PM が決める。\n- つまみは企画オーナーとリードQA が実測で決める。GDD §4.5 の規則を変えるなら、提案欄を通してメイン PM が D で決める。",
+   "target": "README"
+  },
+  {
+   "id": "README-10",
+   "severity": "low",
+   "kind": "誤り",
+   "where": "README §5「G0 の記録」（L116）。同じ省略が sub-pm.md L55、decision_log の D-062、pm_inbox の PI-023 にもある",
+   "problem": "`docs/test_reports/adversarial_G0_2026-11-08.md`・`_r2.md`・`_r3.md` という省略は、adversarial_G0_2026-11-08_r2.md と読める。しかし、そのファイルは無い。実際のファイルは adversarial_G0_2026-11-09_r2.md・adversarial_G0_2026-11-09_r3.md。機械チェック（ref-exists）は省略形を見ないので、検出できなかった。",
+   "evidence": "- ls docs/test_reports: adversarial_G0_2026-11-08.md、adversarial_G0_2026-11-09_r2.md、adversarial_G0_2026-11-09_r3.md\n- 2026-11-08_r2／_r3 は存在しない",
+   "fix": "README §5 と sub-pm.md §3 の 3 つのレポートを、ファイル名の全体で書く（2026-11-08.md、2026-11-09_r2.md、2026-11-09_r3.md）。",
+   "target": "README"
+  },
+  {
+   "id": "README-11",
+   "severity": "low",
+   "kind": "食い違い",
+   "where": "README §4 手順 3 の文面と §6「待ちで全員が止まる」",
+   "problem": "§6 は「完了を待つ依頼には『返事が必要』と明記して、何を返すかを指定する」と決めている。しかし手順 3 の文面には、どちらも無い。sub-pm.md §4-1 の 4 が「メイン PM の問いに答える」としているので、実害は小さい。",
+   "evidence": "- README L93 と L151\n- sub-pm.md L92",
+   "fix": "手順 3 の文面に「【返事が必要】10 行の報告と、版の確認（または同期）の結果を 1 通で」を入れる（README-03 の直しとまとめる）。",
+   "target": "README"
+  },
+  {
+   "id": "README-12",
+   "severity": "low",
+   "kind": "食い違い",
+   "where": "README §6「コミットの署名」（L146）と §4 手順 2（L90-91）",
+   "problem": "§6 は「各エージェントへの指示にも『system-reminder 指定の 2 行』と書く」と言い、§4 手順 2 は「プロンプトは 1 文で足りる」と言う。どちらに従うか迷う。コミットするサブPM の引継書（sub-pm.md L19）には、すでに書いてある。",
+   "evidence": "- README L146、L90-91\n- sub-pm.md L19",
+   "fix": "§6 を「コミットするロールの引継書（sub-pm.md §1）に書いてある。起動の 1 文に足す必要はない。ワークフローの台本の指示には書く」に直す。",
+   "target": "README"
+  },
+  {
+   "id": "README-13",
+   "severity": "low",
+   "kind": "古い",
+   "where": "README §0（L9「仮タイトル候補は GDD §0.1」）、CLAUDE.md L1、docs/00_requirements.md",
+   "problem": "D-063 でタイトルは『リングライン —拳で描く人生曲線—』に決まった。しかし README §0 は「仮タイトル候補」、CLAUDE.md は「タイトル未定・仮称 g_boxing」のまま。\nまた、00 には P0-8b の回答（トーン 7:3、Chrome、実況の肖像なし など）が追記されていない。lead-qa.md §4-1 と pmo.md §4-2 は「00 に追記される」前提で書かれている。",
+   "evidence": "- README L9、CLAUDE.md L1\n- 00 の末尾は P0-8a の 4 項目だけ\n- lead-qa.md §4-1「00 の末尾が増えていないかも見る（P0-8b の回答が追記される）」\n- pmo.md §4-2「回答が 00・decision_log に記録されたら」",
+   "fix": "メイン PM が README §0 と CLAUDE.md のタイトルを D-063 に合わせる。00 に P0-8b の回答を追記するか、README §5 に「P0-8b の回答は D-063 だけに記録した（00 には追記しない）」と書く。",
+   "target": "README"
+  },
+  {
+   "id": "README-14",
+   "severity": "low",
+   "kind": "曖昧",
+   "where": "README §4 手順 2（name・model: \"fable\"）と §3（宛先名 team-lead）",
+   "problem": "起動の呼び出し 6 件は README §4 と一致している（機械的な比較は差なし）。ただ、起動した後に名前と宛先を確かめる手順が無い。fable が使えないときの代わりも書かれていない。前のセッションで同じ形で動いた実績はあるが、次のセッションの環境で通るかは README からは確かめられない。",
+   "evidence": "- README L70-77、L90-92、L82\n- 起動の呼び出しの機械的な比較: []",
+   "fix": "手順 2 に足す:「起動した後、ListAgents で 6 名が宛先として見えることを確かめる。fable が受け付けられないときは既定のモデルで起動し、シニアPM として扱う（決定に記録する）」。",
+   "target": "README"
+  },
+  {
+   "id": "README-15",
+   "severity": "low",
+   "kind": "古い",
+   "where": "agents/lead-designer.md の冒頭・§3 の見出しと最初の行、agents/senior-pm.md の冒頭・§3 の見出し・§4-2",
+   "problem": "lead-designer.md は、冒頭が「v1.0 / 最終更新 2026-11-09 08:05」なのに、変更履歴の最後は v1.0.1（2026-12-01）。§3 も、見出しが「2026-11-09 08:00 時点」で、最初の行が「ユーザー承認（P0-8b）待ち」なのに、後の行では承認済みになっている。\nsenior-pm.md も、冒頭と §3 の見出しは 11-09 02:30 なのに、中身は D-063 の後。§4-2 の「来そうな相談」の最初は、済んだ「P0-8b のユーザーへの出し方」のまま。",
+   "evidence": "- lead-designer.md L3・L49-50・L111\n- senior-pm.md L3・L27-28・L42-43・L82",
+   "fix": "両方の冒頭の版と日時、§3 の見出しを v1.0.1（2026-12-01）にそろえる。lead-designer の §3 の最初の行を承認済みに直す。senior-pm の §4-2 の最初の項目を P1-A の立ち上げに入れ替える。",
+   "target": "README"
+  },
+  {
+   "id": "sub-pm-01",
+   "severity": "medium",
+   "kind": "古い",
+   "where": "docs/handover/agents/sub-pm.md 冒頭（v1.0／2026-11-09 07:45）・§3 全体・§4-1〜4-2",
+   "problem": "sub-pm.md に D-063（12/01 のユーザー承認）が入っていない。冒頭の版、§3 の見出し「G0 合格、P0-8b 待ち」、currentStepId P0-8b、待っているもの 4 点（承認用サマリーの確定、PMO の P0-8b 更新、常駐 4 名の引継書、メイン PM の答え 3 つ）、pm_inbox の未決（PI-001・004・010・011・012・016 と周知）、ui-designer の存廃が「メイン PM の判断」のまま。どれも実際には済んでいる。メイン PM は lead-designer.md と senior-pm.md を v1.0.1 に更新した（4ebc41c・5071d0a）が、sub-pm.md は de4005d（11/09 07:33）から変わっていない。冒頭に「このファイルだけを読めば再開できる」とあるのに、それが成り立たない。読み手は §2 の 4 番の README §5 で気づいて正しく直したので high にはしない。ただし、sub-pm.md だけで動くと「P0-8b 待ち」とメイン PM に報告してしまう（07 §3 終了時 5 の成功基準「サブPM が現在地と判断待ちを正しく報告」に外れる）。",
+   "evidence": "git log -- docs/handover/agents/sub-pm.md の最新は de4005d（2026-11-09 07:33:38）、git diff de4005d HEAD は空。status.json の meta: currentStepId P0-13、updatedAt 2026-12-01T23:54:51、waitingOnUser「なし」。pm_inbox の PI-001・004・010・011・012・016 と周知は「済（D-063）」。decision_log の D-063 は 94 行目。lead-designer.md の変更履歴に「2026-12-01 v1.0.1」、senior-pm.md も同じ。承認用サマリーの確定は f753c70・50728ac、ui-designer の終了は README §3・§5 と lead-designer.md §3 に書かれている。",
+   "fix": "sub-pm は止まっているので、メイン PM が 5071d0a と同じやり方で sub-pm.md を v1.0.1 にする。①冒頭に「現在地: G0 合格（D-062）、P0-8b はユーザーが承認（D-063、承認した版 50728ac、説明は f753c70）。currentStepId は P0-13、次のセッションは P1-A。現在地は README §5 を正とする」の 1 行を入れる。②§3 の『待っているもの』『自分を待っている相手』『pm_inbox の未決』を D-063 の後の内容に書き直す（未決なし、残存リスクは受け入れ済み、ui-designer は終了）。③§4-2 の分岐を「承認済み」の 1 本にする。④変更履歴に v1.0.1 を足す。",
+   "target": "sub-pm"
+  },
+  {
+   "id": "sub-pm-02",
+   "severity": "medium",
+   "kind": "抜け",
+   "where": "sub-pm.md §1「ダッシュボードの確認」手順 2〜4／README §5「ダッシュボード」",
+   "problem": "確認の手順は、meta の version と sync_state の datasetVersion、source.url と currentAssetUrl の一致しか見ない。今は誰も同期していないのでどちらも一致し、3 週間前の status.json を表示していても「合っている」と判定される。さらに手順 4 の「合わないときは報告し、勝手に版を作り直さない」は、README §5 の「次のセッションの最初に、サブPM が status.json から同期する」と方針がぶつかる。05 §6.1 は「PMO の更新を受けて同期」としているが、今回の status.json はメイン PM が代わりに更新した（PMO 不在）。この場合に同期してよいかも書かれていない。",
+   "evidence": "ArtifactData の list（datasets）で 5 文書とも version 10。meta の source.url は /_blob/b0bbd00beaa130d3e752d383dcd2e45a で sync_state の currentAssetUrl と同じ。meta の updated.at は 2026-11-08T14:58:13+09:00、status.json の meta.updatedAt は 2026-12-01T23:54:51+09:00、updatedBy は「メイン PM（PMO 不在のため代行）」。README §5 は「同期できていない（版 10…）。次のセッションの最初に、サブPM が status.json から同期する」と書いている。",
+   "fix": "sub-pm.md の確認の手順 2 に、datasets/meta の updated.at（sync-prep.mjs が status.json の meta.updatedAt を書く欄）と、sync_state の syncedStatusUpdatedAt と、status.json の meta.updatedAt の 3 つの比較を足す。手順 4 は「版や URL が合わないときは報告する。status.json の方が新しいだけなら、セッションをまたいだ区切り（今回は G0 合格と P0-8b 承認）として再開時に同期してよい（D-024 の区切りに当たる。status.json をメイン PM が代わりに更新した場合も同じ）」に直す。順番は、PMO の P0-13 完了・P1-9 開始の更新を待って 1 回で同期するか、最初に 1 回同期するかを 1 つに決めて書く。",
+   "target": "sub-pm"
+  },
+  {
+   "id": "sub-pm-03",
+   "severity": "medium",
+   "kind": "抜け",
+   "where": "sub-pm.md §4-3「P1-A の開始」と §1「ワークフローの起動依頼」の参考の台本",
+   "problem": "P1-A の中心は実装（タスクごと、必要なら worktree 分離）とバランス調整で、開発者とバランス担当はワークフローで都度起動する（05 §4、CLAUDE.md のロール表）。その台本を作るのはサブPM（D-021）だが、§4-3 にはタスク分割と DoR の依頼、バランスの段取り、G1 の台本しか書かれていない。実装とバランス調整のワークフローの台本を作ることも、その元にする型（planning.js・g0.js・handover_check.js はどれも文書の検証用）も書かれていない。課題 I-037・I-038 の担当は「バランス担当」だが、常駐していない。誰がどう起動するのか分からない（読み手の issue ⑩）。",
+   "evidence": "07 §2 P1-A の主なワークフロー: 「タスク仕様の DoR 確認（QA・TL）→ 実装（タスクごと、必要なら worktree 分離）→ コードレビュー → npm run check → バランス調整 → 企画受け入れ（軽量）→ G1」。05 の 76 行目: 「開発者・テスター・攻撃者などはワークフローで都度起動」。tools/workflows/ にあるのは export_agent_results.mjs・g0.js・g0_report.mjs・handover_check.js・planning.js だけ。status.json の I-037・I-038 の owner に「バランス担当」がある。",
+   "fix": "sub-pm.md §4-3 に次を足す。「P1-A の実装（T1・T2）とバランス調整（P1-13）は、サブPM がワークフローの台本（例: tools/workflows/impl_<タスク>.js・balance.js）を書いてメイン PM に起動を頼む。台本の入力は、テックリードのタスク分割と DoR に通ったタスク仕様。開発者・バランス担当への指示に、git commit しないこと、編集してよい範囲（タスクの持ち主のファイル。03 §12）、npm run check を書く。バランス担当は常駐ではなく、ワークフローのエージェントとして起動する（体制の変更ではない）。」",
+   "target": "sub-pm"
+  },
+  {
+   "id": "sub-pm-04",
+   "severity": "medium",
+   "kind": "抜け",
+   "where": "sub-pm.md §1「コミットの扱い」（D-051）／プロジェクト全体",
+   "problem": "P1-A から作られる src/・test/・package.json・package-lock.json・config/*.js・dist/index.html を誰がコミットするかが、どこにも決まっていない。サブPM の範囲は docs/ と tools/ だけ（D-051）で、テックリード・リードQA・企画オーナー・PMO の引継書は自分でのコミットを禁止している。ワークフローの開発者にも「git commit しない」と指示する決まりがある。このままでは、最初の実装ワークフローが終わった時点でコードが未コミットのまま残るか、サブPM が範囲の外をコミットするかのどちらかになる。再開そのものは止まらず、実装が始まるまでに表に出る問題で、決めるのはメイン PM。名前の挙がった例（コミットの担当が分からない）に近いが、黙って誤ったコミットをするのではなく問いとして表に出る形なので、medium とした。",
+   "evidence": "decision_log D-051: 「docs/ と tools/ の下はすべてサブPM がコミットしてよい」。05 §3（55〜57 行）と §6.1（162 行）にもコード側の担当は無い。03 の 122 行目「dist/index.html … ゲート通過時にビルドしてコミット」、guidelines の 565 行目「package-lock.json をコミット」は、どちらも担当が書かれていない。tech-lead.md の 10 行目は「git commit（コミットは sub-pm がする）」を禁止事項にしている。",
+   "fix": "sub-pm.md §4-3 に「P1-A の最初の実装ワークフローの前に、src/・test/・package.json・package-lock.json・config/・dist/ のコミットの担当をメイン PM に PI で上げる（推奨は、サブPM の範囲に加えて、npm run check が緑で、テックリードのコードレビューが承認になった後にパス指定でコミット）」と書く。メイン PM は D で決めて、05 §6.1 に反映する。",
+   "target": "sub-pm"
+  },
+  {
+   "id": "sub-pm-05",
+   "severity": "medium",
+   "kind": "古い",
+   "where": "docs/pmo/subpm_board.md（ヘッダー・§0b・§1・§3）と docs/pmo/pm_inbox.md の PI-022・PI-023（sub-pm.md §2 の 6・7 で「読む」としているファイル）",
+   "problem": "sub-pm.md は再開時に subpm_board.md の『依頼中』と pm_inbox.md を読ませるが、どちらも古い。subpm_board は最終更新が 11-09 00:48 のままで、§1『依頼中（返事待ち）』には 11-07 21:58〜22:08 の依頼が残っている（team-lead への PI-013 は D-049 で済み、lead-designer の v1.1 完了待ちなども済み）。§0b の「08:30 の後に企画オーナーへ諮るもの」と §3 の段取り（企画ワークフロー → G0 → P0-8b）も済んでいる。pm_inbox の PI-023 は「送付済み（07:30）」のまま、済（D-062）になっていない。PI-022 も「自動選択の規則が原因かの答えは未」のままで、実際は 36f0067・50728ac で決着している。読み手はここを読まずに答えたので指摘していないが、読めば『返事待ち』『判断待ち』を取り違える。",
+   "evidence": "subpm_board.md の 3 行目「最終更新: 2026-11-09 00:48（サブPM）」、§1 の表は 11-07 の 7 行。pm_inbox.md の 77 行目、PI-023 の最後の列「送付済み（07:30）」。decision_log の D-062 は「PI-023、サブPM の判定案を採用」。",
+   "fix": "sub-pm は止まっているので、メイン PM が直すか、sub-pm.md v1.0.1 の §4-1 に「最初に subpm_board §1 を空にし、§0・§0b・§3 を P0 の記録として折りたたんで P1-A の段取りに置き換える。pm_inbox の PI-022・PI-023 を済（D-062）にする」と書く。少なくとも pm_inbox の PI-023 の状態は今直す。",
+   "target": "sub-pm"
+  },
+  {
+   "id": "sub-pm-06",
+   "severity": "medium",
+   "kind": "抜け",
+   "where": "sub-pm.md §1「ワークフローの結果をリポジトリに残す」・§4／README §5「引継ぎの検証」（空欄）",
+   "problem": "引継書の検証ワークフローの結果を誰がリポジトリに書くかが、sub-pm.md に無い。台本 handover_check.js の meta は「レポートは返り値からサブPM が書く」とし、出力先を docs/test_reports/handover_check_<日付>.md に決めている。一方、README §5 の『引継ぎの検証』は空欄で、今回の実行の記録（runId）はリポジトリの外にしか無い。フェーズの終わりの順序（各エージェント → サブPM → PMO → README §5 → 機械チェック → 検証ワークフロー → 修正 → コミット）も、sub-pm.md には無く、07 §3 と pmo.md §4 にしかない。読み手の issue ⑧ は正しい。",
+   "evidence": "tools/workflows/handover_check.js の meta.description に「レポートは返り値からサブPM が書く」、REPORT_PATH は docs/test_reports/handover_check_${DATE}.md。docs/test_reports/ に handover_check_* は無い。ワークフローの記録のフォルダに wf_9fcec2e2-665（今回の実行とみられる）がある。README §5 の 137 行目は「（検証ワークフローの runId と結果をここに書く）」のまま。",
+   "fix": "sub-pm.md §4 に「フェーズの終わり（07 §3 終了時 3〜6）でサブPM がすること」を足す。中身は、自分の引継書の更新、他のロールの引継書を区切りの連絡の後にコミット、check_handover.mjs を --json で回して args.machine に渡す、handover_check の起動依頼、結果を docs/test_reports/handover_check_<日付>.md に書いてコミット、runId と結果をメイン PM に渡して README §5 に書いてもらう。今回の分（wf_9fcec2e2-665 とみられる）は、次のセッションでサブPM が書き出すのか、このセッションでメイン PM が書くのかを README §5 に明記する。",
+   "target": "sub-pm"
+  },
+  {
+   "id": "sub-pm-07",
+   "severity": "medium",
+   "kind": "曖昧",
+   "where": "sub-pm.md §1「引継書の機械チェック」／tools/handover/check_handover.mjs の 4（currentStepId）",
+   "problem": "sub-pm.md は機械チェックが「currentStepId」を確かめると書くが、実際に見ているのは README が currentStepId に触れているかだけで、各エージェントの引継書は見ていない。そのため sub-pm.md・pmo.md・lead-qa.md・tech-lead.md がまだ『P0-8b 待ち』でも、チェックは OK になる。読み手は「P0-8b のままなので、ずれが出る見込み」と予想したが、実際は OK と出た。この道具の持ち主はサブPM（編集してよい範囲の tools/handover/*）で、フェーズの終わりの確認に穴がある。",
+   "evidence": "node tools/handover/check_handover.mjs の出力: 「引継書の機械チェック: OK … current-step: P0-13（…doing、60%）」。スクリプトの 4 は `readme.includes(cur)` だけで agents/*.md を見ていない。pmo.md の 4 行目「v1.0 は G0 合格の時点（P0-8b 待ち）で書いた」、lead-qa.md の 129 行目「P0-8b の結果待ち（または P1-A 開始）」、tech-lead.md の 92 行目「P0-8b 待ちの状態に全面更新」。",
+   "fix": "sub-pm.md の説明に「currentStepId の照合は README だけ。各エージェントの引継書の現在地は検証ワークフローで見る」と書く。あわせて check_handover.mjs に、agents/*.md の現在地の行が最新の D 番号（id_latest の D）か currentStepId に触れていなければ medium にする検査を足す（次のセッションでサブPM が直す）。",
+   "target": "sub-pm"
+  },
+  {
+   "id": "sub-pm-08",
+   "severity": "low",
+   "kind": "曖昧",
+   "where": "sub-pm.md §1「ダッシュボード同期」手順 1〜3",
+   "problem": "手順の細部が足りない。①sync-prep.mjs は docs/pmo/status.json を相対パスで読むので、リポジトリのルートで実行する必要がある（書いていない）。②出力は <outDir>/meta.json・steps.json・issues.json・gates.json・activity.json の 5 つだが、名前が挙がっているのは meta.json だけ。③例の `<作業用フォルダ>\\sync` は、Git Bash で引用符なしに書くとバックスラッシュが消え、リポジトリの中に別名のフォルダができうる。④if_version を 1 つにしてよいかは sub-pm.md からは分からない（ただし sync_state の note に「5 つは同じ版で進む」とあり、実際に 5 文書とも version 10 なので、実害は無い）。⑤新しいセッションで最初に Artifact publish（asset:true）するとき、事前の read が要るかは確かめていない。Artifact ツールの説明には「read も publish もしていない artifact への publish は拒否される」とある。",
+   "evidence": "tools/pmo/sync-prep.mjs: `JSON.parse(fs.readFileSync('docs/pmo/status.json'…))`、`path.join(outDir, `${id}.json`)`（id は meta・steps・issues・gates・activity）。dashboard_sync_state.json の note に「datasets/meta・steps・issues・gates・activity の5つは同じ版で進む」。ArtifactData の list で 5 文書とも version 10。⑤は検証していない（ダッシュボードへの書き込みは行わなかった）。",
+   "fix": "手順 2 を `cd /c/dev/g_boxing && node tools/pmo/sync-prep.mjs /_blob/<新id> \"C:/…/scratchpad/sync\"`（スラッシュか引用符）の形にし、出力の 5 ファイル名を挙げる。手順 3 に「5 文書は同じ版（sync_state の datasetVersion）。合わなければ ArtifactData list で各文書の version を見る」と書く。手順 1 の前に「そのセッションで初めてなら、Artifact read（同じ url）を 1 回行う」を足す（確認の手順 3 を「必要なら」から必須にする）。",
+   "target": "sub-pm"
+  },
+  {
+   "id": "sub-pm-09",
+   "severity": "low",
+   "kind": "誤り",
+   "where": "sub-pm.md §3「G0 の経緯」・README §5「G0 の記録」のレポート名",
+   "problem": "「adversarial_G0_2026-11-08.md・_r2.md・_r3.md」と書いてあり、adversarial_G0_2026-11-08_r2.md と読めるが、そのファイルは無い。実在するのは adversarial_G0_2026-11-09_r2.md・_r3.md。",
+   "evidence": "ls docs/test_reports/: adversarial_G0_2026-11-08.md・adversarial_G0_2026-11-09_r2.md・adversarial_G0_2026-11-09_r3.md。lead-designer.md の 43 行目は正しい名前（adversarial_G0_2026-11-09_r2.md）で書いている。",
+   "fix": "sub-pm.md §3 と README §5 を、`docs/test_reports/adversarial_G0_2026-11-08.md`・`adversarial_G0_2026-11-09_r2.md`・`adversarial_G0_2026-11-09_r3.md` の完全な名前に直す。",
+   "target": "sub-pm"
+  },
+  {
+   "id": "sub-pm-10",
+   "severity": "low",
+   "kind": "食い違い",
+   "where": "sub-pm.md §2 の 6 と §3「自分が振る番号の最新値」",
+   "problem": "§2 は「企画オーナーへの申し送り L-1〜L-15」、§3 は「L-16（次は L-17）」と書いていて、食い違う。",
+   "evidence": "subpm_board.md §2 の表に L-16 がある（tech-lead の P0-10 完了、11/08）。id_latest.mjs の L は L-16（次は L-17）。",
+   "fix": "§2 の 6 を「申し送り（L-nn。最新は §3）」にして、範囲を書かない。",
+   "target": "sub-pm"
+  },
+  {
+   "id": "sub-pm-11",
+   "severity": "low",
+   "kind": "食い違い",
+   "where": "sub-pm.md §1 の連絡経路・§3「体制」／tech-lead.md の 15 行目",
+   "problem": "tech-lead.md は「ui-designer が居なければ、04 の体験は企画オーナー、担当が誰かは sub-pm に聞く」と書くが、sub-pm.md は ui-designer の存続を「メイン PM の判断」のままにしていて、答えを持っていない。答え（役目を終え、04 の体験・UI は企画オーナー、技術はテックリード、D-026）は README §3・§5 と lead-designer.md にしかない。",
+   "evidence": "tech-lead.md の 15 行目。sub-pm.md の 71 行目「次のセッションに残すかはメイン PM の判断」。README の 79 行目「G0 の修正ラウンドの後で役目を終えた」、lead-designer.md の 56 行目「今後はすべて企画オーナーの担当に戻る」。",
+   "fix": "sub-pm.md の連絡経路に「ui-designer は役目を終えた（README §3）。04 の体験・UI は lead-designer、技術は tech-lead（D-026）。tech-lead に聞かれたらこう答える」と書く（sub-pm-01 の書き直しの中でよい）。",
+   "target": "sub-pm"
+  },
+  {
+   "id": "sub-pm-12",
+   "severity": "low",
+   "kind": "食い違い",
+   "where": "README §6「区切りの直前の未コミット」（171 行）と各エージェントの引継書のコミットの扱い",
+   "problem": "README は「引継書を書き終えたロールは、自分でコミットするか、サブPM にコミットを頼んで…」と書くが、pmo・lead-qa・tech-lead・lead-designer・senior-pm の引継書はどれも git commit を禁止している。サブPM がコミットを待つべきか、他のロールが自分でコミットしてくることがあるのかで迷う（読み手の issue ⑫）。",
+   "evidence": "README の 171 行目。pmo.md の 19 行目、lead-qa.md の 17 行目、tech-lead.md の 10 行目、lead-designer.md の 18 行目、senior-pm.md の 10 行目は、いずれも git commit を禁止している。",
+   "fix": "README の文言を「引継書を書き終えたロールはサブPM にコミットを頼み、サブPM が『コミットした』と返すまでを 1 つの作業とする（メイン PM は自分でコミットしてよい）」に直す（README の持ち主はメイン PM）。",
+   "target": "sub-pm"
+  },
+  {
+   "id": "sub-pm-13",
+   "severity": "low",
+   "kind": "抜け",
+   "where": "sub-pm.md §1「decision_log への TL 決定（ADR）の転記」",
+   "problem": "T の転記に、行の見本と手順が無い。書式（`| T-xxx | 日付 | TL 決定（ADR-xxxx…）: 決定 | 理由・詳細の参照（D-028 によりサブPM が転記） | TL |`）と置き場所（本表の末尾、『## 提案』の前）は、decision_log の冒頭と既存の行を読めば分かる。そのため影響は小さい（読み手の issue ⑦ は一部だけ当たっている）。",
+   "evidence": "decision_log.md の 3 行目「形式: `D-番号 | 日付 | 決定 | 理由 | 決定者`」。T-001〜T-018（54〜92 行目）の決定者は「TL」。本表は 94 行目（D-063）で終わり、96 行目が『## 提案』。tech-lead.md の 19 行目に、区切りの連絡には「転記してほしい決定」が入るとある。",
+   "fix": "sub-pm.md §1 に 1 行の見本と手順を足す。手順は、区切りの連絡で転記を頼まれる → 本表の最後の行と最新の T を確かめる → 『## 提案』の前に追記 → 重複の grep → パス指定でコミット → tech-lead に T 番号を返す。",
+   "target": "sub-pm"
+  },
+  {
+   "id": "sub-pm-14",
+   "severity": "low",
+   "kind": "曖昧",
+   "where": "sub-pm.md §1「ワークフローの結果をリポジトリに残す」の記録のフォルダ",
+   "problem": "`~/.claude/projects/<プロジェクト>/<セッション>/subagents/workflows/<runId>/` の <プロジェクト> が C--dev-g-boxing であることと、セッション ID の探し方（ls -t）は pmo.md にしか書かれていない（読み手の issue ⑬）。",
+   "evidence": "pmo.md の 63 行目に `ls -t /c/Users/necoak/.claude/projects/C--dev-g-boxing/*/subagents/workflows/*/journal.jsonl`。実際のフォルダには wf_556a2aa7-131・wf_c1fe03ec-703・wf_cd55c307-1c9・wf_bfacf482-6e1・wf_9fcec2e2-665 がある。",
+   "fix": "sub-pm.md に「<プロジェクト>=C--dev-g-boxing。runId から `ls -d ~/.claude/projects/C--dev-g-boxing/*/subagents/workflows/<runId>` で探す」の 1 行を足す。check_handover の no-scratch に引っかからないよう、~ の形で書く。",
+   "target": "sub-pm"
+  },
+  {
+   "id": "sub-pm-15",
+   "severity": "low",
+   "kind": "誤り",
+   "where": "sub-pm.md 3 行目「最終更新: 2026-11-09 07:45」・§3 見出し「07:45 時点」・§3「待っているもの（07:45 時点）」",
+   "problem": "sub-pm.md の最後のコミットは 07:33:38（de4005d）で、その後に差分は無い。変更履歴の v1.0 も 07:33。07:45 は、実際より先の時刻を書いたことになる。§1 の「時刻は date +%H:%M で確かめる」という自分の教訓とも合わない。",
+   "evidence": "git log -- docs/handover/agents/sub-pm.md の最新は de4005d（2026-11-09 07:33:38）。git diff de4005d HEAD は空。§6 の変更履歴の最後の行は「2026-11-09 07:33 | v1.0」。",
+   "fix": "v1.0.1 にするときに、版の見出しと §3 の時刻を、実際の更新時刻（date で取ったもの）にそろえる。",
+   "target": "sub-pm"
+  },
+  {
+   "id": "sub-pm-16",
+   "severity": "low",
+   "kind": "古い",
+   "where": "sub-pm.md §4-2「PMO に P0 の完了と P1-A への移行を頼む」と docs/pmo/status.json の未完了の課題",
+   "problem": "status.json の未完了の課題に、P0-8b で済んだ次の一手が残っている。I-014「P0-8b で残存リスクとして示す」、I-025「P0-8b でユーザーが案を選ぶ」（D-063 で案A）、I-028「P0-8b で聞く」、I-032「Emulator の導入は P0-8b でユーザーが判断」（D-063 で入れない）。I-016・I-017 は次の一手が「解決済み」なのに状態が open。sub-pm.md の PMO への依頼は「P0 の完了と P1-A への移行」だけで、これらの片付けは入っていない。status.json を直すのは PMO（または代わりのメイン PM）なので、依頼の文面に入れないと残る。",
+   "evidence": "status.json の issues: 39 件のうち 21 件が未完了。I-014・I-025・I-028・I-032 の次の一手に「P0-8b」、I-016・I-017 は「解決済み（D-027…）」なのに status は open。meta.updatedBy は「メイン PM（PMO 不在のため代行）」。",
+   "fix": "sub-pm.md §4-2 の PMO への依頼文を「P0-13 を完了にして P1-9 を開始、P0-8b で済んだ課題（I-014・I-025・I-028・I-032）の次の一手を D-063 に合わせる、I-016・I-017 を閉じる」にする。",
+   "target": "sub-pm"
+  },
+  {
+   "id": "pmo-01",
+   "severity": "medium",
+   "kind": "古い",
+   "where": "docs/handover/agents/pmo.md L3〜L4（v1.0 / 2026-11-09 07:36）、§1.3 L54、§3 L78〜L99、§4 の 2（L107）。あわせて docs/handover/README.md §5 L135",
+   "problem": "pmo.md は 11/09 07:35 の状態（G0 合格・P0-8b 待ち）のまま直されていない。§3 は現在のステップを「P0-8 ユーザー承認 8b（doing 10%）」としており、§4 の 2 は「メイン PM が聞き始めたら waitingOnUser に書く」とまだ来ていないユーザー承認を待たせる。§1.3 の pm_inbox の行も「P0-8b で聞くもの」のまま。L4 には「承認が取れたら差分を直す」とあるが直されていない。README §5 L135 は「各ロールの引継書は v1.0 でコミット済み」とだけ書いており、pmo.md が古いままだとは分からない（lead-designer.md・senior-pm.md は 12/01 に直された）。§2 の読む順で README と status.json の meta を読み、§4 の 1 で情報源を確かめれば正しい現在地にたどり着けるので、high にはしない",
+   "evidence": "`grep -c D-063 docs/handover/agents/pmo.md` は 0。status.json（HEAD 5071d0a）の実際の値: updatedAt 2026-12-01T23:54:51+09:00、updatedBy「メイン PM（PMO 不在のため代行）」、currentStepId P0-13、waitingOnUser「なし」、done 12・doing 1（P0-13、60%）・todo 41、全体 23.3%・P0 96.9%、I-001 は done、未完了の課題 21 件（high 5／medium 13／low 3。open 18・doing 1・hold 2）。pmo.md §3 の値は done 11、doing P0-8、21%、P0 85%、未完了 22。読み手の issue ①に当たり、引継書の不備による",
+   "fix": "pmo.md §3・§4 を 12/01 時点に書き直す。P0-8 は done（D-063、50728ac／f753c70）、currentStepId は P0-13（doing 60%）、updatedAt 2026-12-01T23:54:51（メイン PM の代行）、全体 23.3%・P0 96.9%、未完了 21（5／13／3）、waitingOnUser は「なし」。§4 の 2 は「D-063 で決着した課題を整理する」に書き換え、§1.3 の pm_inbox の行から「P0-8b で聞くもの」を外す。最低でも §3 の冒頭に「README §5（12/01）の方が新しい。P0-8b は D-063 で承認済み」と入れる。README §5 にも「pmo.md・sub-pm.md の §3 は 11/09 時点」と 1 行足す",
+   "target": "pmo"
+  },
+  {
+   "id": "pmo-02",
+   "severity": "medium",
+   "kind": "食い違い",
+   "where": "docs/handover/README.md §5 L136（「status.json は 2026-12-01 の P0-8b 承認まで更新済み」）。docs/pmo/status.json と docs/pmo/issues.md（HEAD）",
+   "problem": "12/01 の status.json の更新は、メイン PM が PMO の手順（addActivity と check_status.cjs）を通さずに代行した。その結果、status.json は検証で NG になり、issues.md も作り直されていない。どの引継書にも、代行で更新したことと、何を変えて何を残したかが書かれていない。「更新済み」とあるので、PMO は自分の正本が検証を通る前提で動いてしまう。issues.md を読む sub-pm（sub-pm.md L47）と tech-lead（tech-lead.md L34）は古い課題表を読む。機械チェック（check_handover.mjs）は OK を返すが、ここは調べていない",
+   "evidence": "status.json の写しを scratchpad に置き、`node tools/pmo/check_status.cjs <写しのフォルダ>` を実行した（リポジトリでは実行していない）。結果は「NG / activity 30 件超」、exit 1。activity は 31 件。`git show 4ebc41c --stat` で変わったのは status.json（meta・P0-8・P0-13・I-001・activity 1 件）だけで、issues.md は変わっていない。issues.md の見出しは「最終更新: 2026-11-09 07:33」のままで、I-001 は open と表示される。読み手の issue ②に当たり、引継書の不備による",
+   "fix": "README §5（と pmo.md §3）に次を書く: 12/01 23:54 にメイン PM が代行で更新し、変えたのは P0-8 の done、P0-13 の doing 60%、I-001 の done、meta、activity 1 件。check_status.cjs は実行しておらず、activity は 31 件で NG、issues.md も作り直していない。PMO は再開したら最初に addActivity で 30 件に切り（次の addActivity で自動で切られる）、check_status.cjs を通して issues.md を作り直す。今のセッションのうちにメイン PM が check_status まで通してコミットできるなら、それでもよい",
+   "target": "pmo"
+  },
+  {
+   "id": "pmo-03",
+   "severity": "medium",
+   "kind": "抜け",
+   "where": "pmo.md §4 の 2（L107「関係する課題（I-001・I-014・I-025・I-028・I-032 など）を閉じるか次の一手を直し」）、§1.2 L44（high の件数は登録簿と課題表で一致させる）",
+   "problem": "D-063 で決着したのに、課題表の action が「P0-8b で…」のまま残っている課題が 5 件ある。どの引継書にも未反映の一覧として書かれていない。特に I-014 は high で、QR-009（risk_register では high・対処中）とつながっている。D-063 は残存リスクとして受け入れただけなので、PMO が I-014 を閉じると、登録簿と課題表の high の件数が合わなくなる。受け入れた high を「閉じる／保留にする／open のまま次の一手を直す」のどれにするか、リードQA に採点し直してもらう必要があるかが書かれていない",
+   "evidence": "status.json の action に「P0-8b」が残る未完了の課題は I-014（high）・I-020・I-025・I-028・I-032（node で抽出）。D-063 は PI-008 の 7 日削除・Android の実機なし・未達 5 つを「残存リスクの受け入れ」とし、PI-010 を案A に、PI-012 をエミュレーションのままと決めた。risk_register の QR-009 の行は high（60）・対処中で、I-014 とつながっている。読み手の issue ①・② の一部と firstActions の 2 番目に関わる",
+   "fix": "pmo.md §4 に、D-063 で直す課題の一覧と扱いの案を書く。例: I-025 は「解決済み（D-063 案A）」とし、T1 で https の道具を作ることを P1-1 か P1-2 の note に入れる。I-032 は解決済みにするか、R の前の再判断として hold にする。I-028 は残りの基準を 06 に載せたら閉じる。I-020 は action の「P0-8b で周知」を外す。I-014（high）は、リードQA が QR-009 を採点し直してから閉じるか下げる（依頼は sub-pm 経由）。それまでは open のまま action を P1-C の I-035 の対策に直す。どれも決めるのは持ち主で、ここに書いたのは案",
+   "target": "pmo"
+  },
+  {
+   "id": "pmo-04",
+   "severity": "medium",
+   "kind": "抜け",
+   "where": "pmo.md §4 の 3（L108）、§3 L95、§1 L24。README §5 L111・L137。docs/pmo/README.md L32",
+   "problem": "P0-13（引継ぎ）を誰がいつ done にし、P0 をどう閉じるかが書かれていない。check_status.cjs は doing が 0 件のときと currentStepId が doing でないときに NG を出すので、P0-13 を done にする更新では、同時に P1-9（DoR）を doing にする必要がある。フェーズ完了の進捗レポートは必須（docs/pmo/README.md L32）だが、P0 の分はまだ無い。いつ書くか（このセッション中か、次のセッションの PMO が後から書くか）、宛先はどこか（§3 L95 ではメイン PM が待っているのに、§1 L24 の team-lead への直送の 4 種類に入っていない）も書かれていない。README §5 L137 の検証の runId が空欄なのは、検証が実行中なので今は当然",
+   "evidence": "docs/pmo/reports/ には 2026-11-07_2010.md と 2026-11-09_0733.md の 2 件だけある。P0-13 の owner は「PM・常駐エージェント全員」で、note には「README v1.0 と検証ワークフローはメイン PM が行う」とある。最新の journal wf_9fcec2e2-665 は label が reader:*／checker:* なので、この引継書の検証の run にあたる。check_status.cjs L39〜L43 で doing の件数と currentStepId を検査している。読み手の issue ④・⑤（前半）・⑥ に当たる。⑤の後半（算出方法が無い）は読み手の見落とし（pmo.md L43 に「全ステップの progress の単純平均」とある）",
+   "fix": "README §5 L137 に runId wf_9fcec2e2-665 と結果を書く。pmo.md §4 に次の 3 点を書く。①P0-13 を done にする人と条件（検証の指摘を直してコミットした後。同じ更新で P1-9 を doing、currentStepId を P1-9 にする）。②P0 完了のレポートの時機（例: 次のセッションの最初の status 更新の後）。③レポートの知らせ方（ファイルを置いて sub-pm に知らせ、sub-pm がメイン PM への節目の報告に含める。または team-lead に直接送る）",
+   "target": "pmo"
+  },
+  {
+   "id": "pmo-05",
+   "severity": "medium",
+   "kind": "曖昧",
+   "where": "pmo.md §3 L91（「サブPM: 同期とコミット（07:33 版を連絡済み）」）、sub-pm.md §3 L74・§4 の 2（L94）、README §5 L136・§4 の手順 3",
+   "problem": "pmo.md L91 は古い。07:33 版のコミットは 12/01 にメイン PM が済ませており（cf3da12）、残っているのは同期だけ。次のセッションの冒頭で、PMO が status.json を整える（pmo-02・pmo-03）のと、sub-pm がダッシュボードを同期する（README §5）のと、どちらが先かが書かれていない。sub-pm が先に同期すると、検証を通っていない status.json（activity 31 件、古い action）がダッシュボードに載る。読み手の言う「お互いに相手を待つ」形にはならないが、順序は決まっていない",
+   "evidence": "dashboard_sync_state.json の値は datasetVersion 10、syncedStatusUpdatedAt 2026-11-08T14:58:13+09:00。sub-pm.md L74 は「PMO: status.json の更新…が来たら同期」、L94 は「承認なら…PMO に P0 の完了と P1-A への移行を頼み、ダッシュボードを同期」としている。README §5 L136 は「次のセッションの最初に、サブPM が status.json から同期する」としている。読み手の issue ③ に当たる（引継書の不備だが、待ち合わせで止まるわけではない）",
+   "fix": "README §5（と pmo.md §4 の 1）に順序を書く。PMO が status.json を整えて check_status を通す → 版（updatedAt）を sub-pm に送る → sub-pm が同期とコミットをする。pmo.md L91 は「07:33 版は cf3da12 でコミット済み。同期は未実施」に直す",
+   "target": "pmo"
+  },
+  {
+   "id": "pmo-06",
+   "severity": "low",
+   "kind": "曖昧",
+   "where": "README §6 L171、CLAUDE.md L14（絶対ルール 2「区切りごとのコミットは可」）、pmo.md L19・L28",
+   "problem": "全体のルール（CLAUDE.md・README）は「自分でコミットしてよい」と読める。pmo.md はコミットを禁止している。ロールごとの禁止の方が優先だと書かれていない。また pmo.md には、sub-pm の「コミットした」を確かめるまでを 1 つの作業とする、という README L171 の約束が無い",
+   "evidence": "README L171 は「自分でコミットするか、サブPM にコミットを頼んで『コミットした』と返すまでを 1 つの作業とする」。pmo.md L28 は「自分ではしない。更新が落ち着いたら sub-pm に『コミットしてよい』と一言送る」。読み手の issue ⑦ に当たる（読み手の解釈は正しい）",
+   "fix": "README L171 に「コミットが禁止のロール（PMO・テックリードなど）はサブPM に頼む」と添える。pmo.md L28 に「sub-pm から『コミットした』が返るまでを 1 つの作業とする」を足す",
+   "target": "pmo"
+  },
+  {
+   "id": "pmo-07",
+   "severity": "low",
+   "kind": "食い違い",
+   "where": "README §2 L39（tools/pmo/ の管理は「PM／サブPM」）",
+   "problem": "tools/pmo/ を管理するロールが、文書によって違う。PMO が自分の道具（pmo_lib.cjs・check_status.cjs）を直してよいかで迷う",
+   "evidence": "CLAUDE.md L44 は「pmo/ …status.json の検証（PMO／サブPM）」、pmo.md L27 は pmo_lib.cjs・check_status.cjs を「編集してよい」としている。古いのは README の方。読み手の issue ⑨ に当たる",
+   "fix": "README §2 の tools/pmo/ の行を「PMO（pmo_lib.cjs・check_status.cjs）／サブPM（dashboard_page.html・sync-prep.mjs）」に直す",
+   "target": "pmo"
+  },
+  {
+   "id": "pmo-08",
+   "severity": "low",
+   "kind": "古い",
+   "where": "pmo.md §1.1 の 5（L36「今は 3 件で問題ない」）",
+   "problem": "括弧書きが古い。今の doing は 1 件（P0-13）。何件までなら問題ないかの基準も書かれていない",
+   "evidence": "check_status.cjs L40 は doing が 2 件を超えると「原則 1〜2 件」と警告する。現在の doing は P0-13 の 1 件。読み手の issue ⑪ に当たる",
+   "fix": "括弧書きを消し、「原則 1〜2 件（check_status の警告）。ワークフローとユーザー判断が並行するときだけ 3 件を許す」のように基準を書く",
+   "target": "pmo"
+  },
+  {
+   "id": "pmo-09",
+   "severity": "low",
+   "kind": "食い違い",
+   "where": "sub-pm.md §3 L52（「currentStepId は P0-8b」）",
+   "problem": "「8b」は P0-8 というステップの名前の一部で、ステップ ID は P0-8。sub-pm.md は、存在しない ID を currentStepId として書いている。PMO はこの表記を見て、ステップ ID と段階の名前を取り違えるおそれがある",
+   "evidence": "status.json の該当ステップは id P0-8、name「ユーザー承認 8b（G0 後: …）」。P0-8b という ID は無い。pmo.md の表記（P0-8）は正しい。読み手の issue ⑧ に当たる",
+   "fix": "sub-pm.md L52 を「currentStepId は P0-8（ユーザー承認 8b）」に直す（今は P0-13）。pmo.md §1.2 に「8a・8b は段階の名前で、ID は P0-8」と 1 行足す",
+   "target": "pmo"
+  },
+  {
+   "id": "pmo-10",
+   "severity": "low",
+   "kind": "抜け",
+   "where": "pmo.md §3 L85（未完了の課題数）、§1.2 L44（閉じた課題の action は「解決済み」）",
+   "problem": "I-016・I-017 は action が「解決済み（D-027 …）」なのに、status は open のまま。そのため未完了の medium と low の数が 1 件ずつ多く数えられ、sub-pm やダッシュボードへの報告の数がずれる。どの引継書もこれに触れていない",
+   "evidence": "status.json では I-016 が open・medium、I-017 が open・low で、action はどちらも「解決済み（D-027 で付録 C-x を採用）」。D-027 は 11/07 の決定。未完了 21 件のうち 2 件がこれにあたる",
+   "fix": "pmo.md §4 の最初の更新で行うことに「I-016・I-017 を done にする（根拠 D-027）」を足す。課題を閉じるのは PMO の権限内",
+   "target": "pmo"
+  },
+  {
+   "id": "pmo-11",
+   "severity": "low",
+   "kind": "抜け",
+   "where": "pmo.md §4 の 4（L109）、tech-lead.md §4（タスク分割の送り先は sub-pm とリードQA）",
+   "problem": "テックリードのタスク分割が、どこから（sub-pm の転送か、docs/tech のどのファイルか）PMO に届くのかが書かれていない。D-063 から P1-A に持ち込むもの（GDD §8.1 のトーンを 7:3 に直す、PI-010 の案A による T1 の https、PI-004 の見本帳を P1-5 前半に）を、ステップと課題と note のどれに入れるかも書かれていない",
+   "evidence": "lead-designer.md には 12/01 に「P1-A の最初のトーンの直し」が足された（4ebc41c）。pmo.md には D-063 が 0 件。読み手の issue ⑫ に当たる",
+   "fix": "pmo.md §4 の 4 に、タスク分割の受け取り方（例: sub-pm から転送、または docs/tech/ のファイル名）と、D-063 の持ち込み事項の置き場（例: 関連ステップの note。追跡が要るものは課題にする）を書く",
+   "target": "pmo"
+  },
+  {
+   "id": "pmo-12",
+   "severity": "low",
+   "kind": "抜け",
+   "where": "pmo.md §3 L96〜L100（自分が振る番号の最新値）",
+   "problem": "番号を正本で確かめる道具 `node tools/handover/id_latest.mjs` が pmo.md に載っていない（sub-pm.md L76 には載っている）",
+   "evidence": "`grep -c id_latest docs/handover/agents/pmo.md` は 0。id_latest.mjs の I の最新は I-039（次は I-040）で、pmo.md の値と一致する。ステップの最大 ID（P0-13・P1-22・P2-8・P3-8・R-3）も status.json と一致する",
+   "fix": "§3 の番号の行に「確かめるときは `node tools/handover/id_latest.mjs`（課題）と status.json の steps（ステップ）」と足す",
+   "target": "pmo"
+  },
+  {
+   "id": "pmo-13",
+   "severity": "low",
+   "kind": "曖昧",
+   "where": "pmo.md §5 L124（止まったら最初に起きた人がサブPM に知らせ、停止と再開を活動ログに記録）、README §4 の手順 2〜3、§5 L112",
+   "problem": "利用上限で止まったときの約束が、セッションの区切りからの再開にも当てはまるかが書かれていない。README §4 では sub-pm が最初に起動され、メイン PM が sub-pm に連絡するので、PMO から知らせる必要は無いはず。しかし activity に区切りを記録するかどうかは決まっていない。12/01 の代行更新では、区切りは P0-8 の note にだけ書かれ、activity には入っていない",
+   "evidence": "activity の最新は「2026-12-01T23:54:51 メイン PM: P0-8b でユーザーが企画を承認…」で、11/09 07:55〜12/01 の区切りについては書かれていない。P0-8 の note には「11/09 07:33 から 12/01 まではセッションの区切りで止まっていた」とある。読み手の issue ⑬ に当たる",
+   "fix": "pmo.md §5 に「セッションの区切りからの再開は README §4 の手順で起動される。sub-pm への別の連絡は不要で、最初の status 更新の連絡で兼ねる。activity に区切りと再開を 1 件入れる」と書く（入れるかどうかは持ち主が決める）",
+   "target": "pmo"
+  },
+  {
+   "id": "lead-qa-01",
+   "severity": "medium",
+   "kind": "古い",
+   "where": "docs/handover/agents/lead-qa.md 冒頭（4 行目の現在地）、§3 見出しと §3 工程、§3.2「待っているもの」、§4-1・§4-2",
+   "problem": "本書は 2026-11-09 07:35 の「G0 合格、P0-8b 待ち」のまま更新されていない。実際は D-063（2026-12-01）で P0-8b が承認済みで、currentStepId は P0-13（引継ぎ）、次のセッションは P1-A（最初のステップは P1-9 の DoR）になっている。§4-1 の「decision_log の差分を読む」と「（または P1-A 開始）」があるので立て直すことはできるが、§3.2 の「待っているもの: P0-8b の結果だけ」をそのまま信じると、終わった承認を待ったり、sub-pm への再開の連絡に古い現在地を書いたりする。README §4b-3 は、閉じる前に各エージェントの引継書を現在の状態に直すことを求めている。",
+   "evidence": "lead-qa.md の最後のコミットは cf3da12（git log -- docs/handover/agents/lead-qa.md）。4ebc41c・5071d0a で lead-designer.md・tech-lead.md・senior-pm.md は D-063 に合わせて直されたが、lead-qa.md は直されていない。decision_log の D-063 行。status.json の meta.currentStepId は P0-13、steps の P1-9 は「タスク仕様の QA 机上レビュー（DoR）リードQA・テックリード」。README §5「P0-8b は 2026-12-01 にユーザーが承認した（D-063）」。",
+   "fix": "冒頭・§3・§3.2・§4-1・§4-2 を「G0 合格（D-062）、P0-8b 承認（D-063、承認した版は 50728ac）、次は P1-A（最初は P1-9 の DoR）」に書き直す。§4-1 の再開の連絡の文面を確定した現在地にする。変更履歴に 1 行足す（エージェントが止まっているので、メイン PM が直してサブPM がコミットする）。",
+   "target": "lead-qa"
+  },
+  {
+   "id": "lead-qa-02",
+   "severity": "medium",
+   "kind": "抜け",
+   "where": "lead-qa.md §3.2「待っているもの」「自分を待っている相手」、§4-3",
+   "problem": "P1-A の冒頭のテックリードとのやり取りが、向きも中身も足りない。本書は「テックリード・企画オーナーが T1・T2 の DoR 判定を待つ」とだけ書いている。tech-lead.md ではテックリードがまずタスク分割の案を sub-pm とリードQA に送り（返事が必要）、T1 の DoR を書いてリードQA と確かめる。つまり、リードQA が先にテックリードからの分割の案と DoR の案を待ち、受け取ったら返事をする。また、判定の対象のタスク仕様がどこに置かれるか（03 §12.2 の節か、別のファイルか）が、どの引継書にも無い。記録先も `reviews/task_T1_<日付>.md` という相対パスだけ。",
+   "evidence": "tech-lead.md §4-2「分割の案を sub-pm とリードQA に送る（返事が必要）」、§4-3「基盤（T1）の DoR を書く…DoR はリードQA と確かめる」、§3「P1-A が始まると、sub-pm・リードQA が タスク分割と T1 の DoR を待つ」。sub-pm.md §4「テックリードにタスク分割を、リードQA に DoR の確認を頼む」。docs/qa/README.md §1 は記録を `docs/qa/reviews/<対象>_<日付>.md`、§3.1 は `reviews/task_T2_<日付>.md` としている。",
+   "fix": "§3.2 の待っているものに「tech-lead からのタスク分割の案（返事が必要）と T1・T2 の DoR の案・タスク仕様」を、自分を待っている相手に「tech-lead への分割の案の返事と DoR の判定」を書く。タスク仕様の置き場（tech-lead と決める。決まるまでは送られてきたものを対象にする）と、記録先のフルパス `docs/qa/reviews/task_T1_<日付>.md`・`task_T2_<日付>.md` を §4-3 に明記する。",
+   "target": "lead-qa"
+  },
+  {
+   "id": "lead-qa-03",
+   "severity": "medium",
+   "kind": "抜け",
+   "where": "lead-qa.md §4-2（P0-8b の結果を反映する）",
+   "problem": "D-063 を QA 文書に反映するときの対象が「REQ-023・051 をテスト定義済に」と「PI-008 など」しか書かれていない。リポジトリには P0-8b を待つと書いたままの箇所がほかにもあり、状態を変える条件も書かれていない。REQ-023 は、traceability §3 の案①が GDD §8.1 の 6:4 を基準にしているが、GDD の 7:3 への修正は P1-A の最初に企画オーナーがする。そのため、いつ、何を基準に「テスト定義済」にするかが決まらない。REQ-051 は P1-5 前半の見本帳に送られたので、段取りが決まっただけで判定はまだ。D-063 ③ でリードQA に新しい役目（公開の前に Android Emulator が要るかを判断して上げる）も増えたが、本書に無い。",
+   "evidence": "06 §15.2 の 491 行目「未確定（ユーザー確認待ち。P0-8b）: REQ-023・REQ-051」。06 §17 の D-3（https、PI-010）・D-4（REQ-023・051）・D-5（PI-008）が未決のまま。§18 の v1.0 の条件に D-3・D-4 が入っている。06 §7.2 Android の行「導入はユーザー判断として P0-8b で選」、§7.3 DR-5「I-025 の案A が用意されたら DR-1・DR-2 に前倒し」。dor_backlog の REQ-01「PI-010 の回答で決める」。risk_register §1 の I-032 の行「Emulator の導入は P0-8b でユーザー判断」、I-028 の行「PM の判断待ち」。traceability §3 の REQ-023 の案①「シリアス:ユーモア＝6:4」。status.json の I-028 の action「確定した基準は lead-qa が 06 に載せる」。D-063 ③「公開の前にリードQA が要ると判断したら改めてユーザーに聞く」。",
+   "fix": "§4-2 を、直す箇所の一覧にする。REQ-023→PI-001（GDD §8.1 を 7:3 に直したことを企画オーナーから聞いたら、案①を 7:3 にして 06 §15.2 に移し、テスト定義済にする）。REQ-051→PI-004（段取りは確定。06 §15.2 に載せ、判定は P1-5 前半の見本帳でする）。06 §15.2 の 491 行目、§17 の D-3・D-4・D-5、§7.2・§7.3（案A で DR-5 の項目を DR-1・DR-2 に前倒し）、dor_backlog REQ-01、risk_register の I-028・I-032 の行と QR-008・QR-009・QR-048 の採点の見直し、I-028 の 06 への記載。D-063 ③ の Android Emulator の要否の判断は R の前に QA が上げる、と §4 に足す。",
+   "target": "lead-qa"
+  },
+  {
+   "id": "lead-qa-04",
+   "severity": "medium",
+   "kind": "抜け",
+   "where": "docs/qa/dor_backlog.md の REQ-09 の行（lead-qa.md §4-2 に記載なし）",
+   "problem": "REQ-09（G0 の low。トランクスの色がかぶったときの「代わりの色」の規則が、00 のキャラ絵 4 から外れる）は、「00 からの逸脱として decision_log に記録し、P0-8b でユーザーに確かめる」という道筋になっていた。ところが P0-8b（D-063）でも承認用サマリーでも扱われていない。本書はこの件に触れていないので、ユーザー要件から外れたまま P1-B（T6）の DoR に進むおそれがある。",
+   "evidence": "dor_backlog.md の 35 行目 REQ-09「規則を外すか、00 からの逸脱として decision_log に記録し P0-8b でユーザーに確かめるか（企画オーナー・PM）」。approval_summary_P0.md・decision_log.md・pm_inbox.md を grep しても「トランクス」「代わりの色」「UI-R2」は見つからない。00 の 48 行目「トランクス色を肖像の設定に合わせる」。",
+   "fix": "§4-2 か §4-7 に「REQ-09 は P0-8b で聞かれなかった。企画オーナーが規則を外すか、sub-pm 経由で PI にする（P1-B の T6 の DoR の前に決着）」と書き、dor_backlog の行も直す。",
+   "target": "lead-qa"
+  },
+  {
+   "id": "lead-qa-05",
+   "severity": "medium",
+   "kind": "食い違い",
+   "where": "lead-qa.md §1「上に上げること」と「連絡経路」の team-lead の行。README §3、docs/qa/README.md §7",
+   "problem": "要件の解釈とユーザー判断の上げ方が 2 通りに読める。§1 では「サブPM 経由でメイン PM（sub-pm が pm_inbox に入れる）」。一方、連絡経路の表と README §3（CLAUDE.md の絶対ルール 4 も同じ）では、要件・ユーザー判断・ゲート合否・⚠ は team-lead に直接送ってよい。docs/qa/README.md §7 は「メイン PM へは、サブPM を通して重要判断だけを上げる」と書いている。",
+   "evidence": "lead-qa.md 13 行目と 29 行目。README §3「メイン PM に直接来るのは、要件・ユーザー判断・ゲート合否・⚠ エスカレーション・体制提案だけ」。docs/qa/README.md §7 の 1 項目目。05 §6.1・§6.2（判断事項はサブPM が pm_inbox にまとめる）。",
+   "fix": "本書の中で 1 本に決める。例: 「通常は sub-pm へ（sub-pm が pm_inbox に PI として入れる）。team-lead に直接送るのは、期限が迫った ⚠ のエスカレーションだけで、同じ内容を sub-pm にも送る」。表の team-lead の行と §1 をこれにそろえる。",
+   "target": "lead-qa"
+  },
+  {
+   "id": "lead-qa-06",
+   "severity": "medium",
+   "kind": "抜け",
+   "where": "lead-qa.md §1「コミットの扱い」。README §6 の最後の項目",
+   "problem": "未コミットを確かめるコマンド `git status --short docs/qa docs/06_test_strategy.md docs/dev_log.md` に、編集してよい docs/test_reports/ の QA のレポートと docs/handover/agents/lead-qa.md（本書）が入っていない。前のセッションの区切りでは、まさに本書が未コミットのまま残った。また、README §6 は「引継書を書き終えたロールは、自分でコミットするか、サブPM に頼む」と書いており、コミットを禁じられている lead-qa には「自分でコミット」が当てはまらない。「コミットした」の返事を受けるまでが作業だ、という README の決まりも本書には無い。",
+   "evidence": "lead-qa.md 32 行目。cf3da12 のメッセージ「前のセッションで未コミットだった分をメイン PM がまとめてコミット」（docs/handover/agents/lead-qa.md と 06 を含む）。README §6「区切りの直前の未コミット…自分でコミットするか、サブPM にコミットを頼んで『コミットした』と返すまでを 1 つの作業とする」。",
+   "fix": "確認のコマンドを `git status --short docs/qa docs/06_test_strategy.md docs/dev_log.md docs/test_reports docs/handover/agents/lead-qa.md` にする。「lead-qa は常に sub-pm にコミットを頼み、sub-pm の『コミットした』の返事を受けて完了とする（README §6 の『自分でコミット』は lead-qa には当てはまらない）」と明記する。",
+   "target": "lead-qa"
+  },
+  {
+   "id": "lead-qa-07",
+   "severity": "medium",
+   "kind": "曖昧",
+   "where": "lead-qa.md §3.1 の最後の項目（つまみは P1-A の最初に決める）、§4-4（どちらで直すかを決める）。lead-designer.md §4-3、sub-pm.md §4",
+   "problem": "B-01 と 6R のピンチの B-27 をどのつまみ（全体のダウン係数か、GDD §4.5 のおまかせの規則か）で直すかを、最終的に誰が決めるのかが引継書ごとに違う。本書 §4-4 は QA が決めるように読める。lead-designer.md は自分を「相談役」とし、「一緒に切り分けて決める」と書く。sub-pm.md は「企画オーナー・リードQA・（必要なら）バランス担当で段取り」と書く。D-026 では GDD の数値は企画オーナー、規則の変更は提案欄。合否の正は QA の値（D-062）で、QA は自分が作ったものを合格にしない（05 §4.1）ので、調整も QA が担うと独立性が崩れる。さらに、調整を実際に行う「バランス担当」が誰か（常駐ではない）が、どこにも書かれていない。",
+   "evidence": "lead-qa.md 87 行目・137 行目。lead-designer.md 71〜72 行目「相談役（バランス担当・リードQA から相談が来る）…P1-A の最初に一緒に切り分けて決める」。sub-pm.md 98 行目。status.json の P1-13 の担当「バランス担当・テックリード」、I-038 の担当「バランス担当・企画オーナー・リードQA」。05 §4.1「自分が作った物を自分で合格にしない」。README §3 の常駐の表にバランス担当は無い。",
+   "fix": "本書に役割を分けて書く。リードQA は原因の切り分けの実測と合否の判定（全 R の再現）。つまみの選択と係数は企画オーナーが決める（規則を変えるなら P-LD の提案欄で PM が判断）。調整の作業は、バランス担当（臨時のエージェントやワークフローなど、誰が担うかを sub-pm が決める）。§4-4 の「決める」の主語を直す。",
+   "target": "lead-qa"
+  },
+  {
+   "id": "lead-qa-08",
+   "severity": "medium",
+   "kind": "抜け",
+   "where": "lead-qa.md §5「再現の道具の使い方」",
+   "problem": "コマンドの形が書いてあるのは B-27（--part b27・b27merge）だけ。5 つの目標のうち、B-25（--part b25）、B-07 と B-01（repro_b07.mjs。B-01 の合否は GDD §13 の N=2,000 で、20,000 は参考）、B-10c（model_check の `run_all.js ld18n tactic`。選択なしの ld18n で、作業ディレクトリに results/ を書く）の回し方が本書に無い。どちらの道具も --params を省くと既定値の ld15 になるので、組の名前を書き忘れると古い組を測ってしまう。",
+   "evidence": "docs/qa/tools/repro_choice.mjs・repro_b07.mjs の先頭のコメント（使い方。`const name = args.params || 'ld15'`）。qa_repro_2026-11-09.md §2 の「実行」（B-25: `--part b25`、B-07: `repro_b07.mjs --params ld18 --N 20000 [--choice 0]`、B-10・B-11: `run_all.js ld18n tactic` をスクラッチで）、§2.3 の B-01 の表（N=2,000 が合否、各 R 20,000 は参考）。tools/model_check/README.md 31 行目「run_all.js: P.noChoiceTactic で B-10・B-11 を選択なしで測る（ld18n）」。",
+   "fix": "§5 に、目標ごとに 1 行ずつコマンドを書く（例: B-25 `node docs/qa/tools/repro_choice.mjs --params ld19 --R 10 --part b25 --out …`、6R も同じ／B-07・B-01 `node docs/qa/tools/repro_b07.mjs --params ld19 --N 20000`、B-01 の合否は `--N 2000`／B-10c はスクラッチを作業ディレクトリにして `node C:/dev/g_boxing/tools/model_check/run_all.js ld18n tactic`）。「--params は必ず指定する（既定は ld15）」と注意を足す。",
+   "target": "lead-qa"
+  },
+  {
+   "id": "lead-qa-09",
+   "severity": "low",
+   "kind": "抜け",
+   "where": "lead-qa.md §3.2「担当の課題」。risk_register.md §1 の PMO 課題との対応表",
+   "problem": "本書の担当の課題は I-010・I-020・I-032・I-035 だけになっている。status.json でリードQA が担当に入っている I-038（P1-A の達成が危ない目標 5 つ）と I-039（r3 DATA-01 と low 8 件）が漏れている。逆に I-020 の担当は status.json では「ユーザー」（QA はチェックリストを用意する側）。登録簿の PMO 対応表にも I-031・I-037・I-038・I-039 が無い。",
+   "evidence": "status.json の issues: I-038 の担当「バランス担当・企画オーナー・リードQA」、I-039 の担当「テックリード・リードQA」、I-020 の担当「ユーザー」。risk_register.md §1 の対応表には I-004〜I-035 しか無い。",
+   "fix": "担当の課題に I-038・I-039 を足し、I-020 は「チェックリストの用意（担当はユーザー）」と書く。§4 に「登録簿の PMO 対応表に I-031・I-037・I-038・I-039 の行を足すか確かめる（QR との紐付けは pmo へ）」を足す。",
+   "target": "lead-qa"
+  },
+  {
+   "id": "lead-qa-10",
+   "severity": "low",
+   "kind": "誤り",
+   "where": "lead-qa.md §2-8（README §5 も同じ書き方）",
+   "problem": "`docs/test_reports/adversarial_G0_2026-11-08.md`・`_r2.md`・`_r3.md` と省略して書いている。省略の通りに読むと adversarial_G0_2026-11-08_r2.md・_r3.md になるが、そのファイルは存在しない。実在するのは日付が 11-09 のファイル。",
+   "evidence": "ls docs/test_reports: adversarial_G0_2026-11-08.md、adversarial_G0_2026-11-09_r2.md、adversarial_G0_2026-11-09_r3.md。tech-lead.md の 31 行目は正しいフルパスで書いている。",
+   "fix": "3 つのファイルを日付込みのフルパスで書く。",
+   "target": "lead-qa"
+  },
+  {
+   "id": "lead-qa-11",
+   "severity": "low",
+   "kind": "抜け",
+   "where": "lead-qa.md §3.2「自分が振る番号の最新値」",
+   "problem": "権限に挙がっている AUD の番号の付け方と最新値が無い。実際の AUD は連番ではなく名前（AUD-DOC・AUD-ORIG・AUD-PROC・AUD-TEXT）で振っている。PT は英字（PT-A〜PT-F）なので次は PT-G だが、そのことが書かれていない。番号を数え直すコマンド（`node tools/handover/id_latest.mjs`。REQ・QR・CK だけを数える）も書かれていない。QE・QU は 03 に取り込まれると付け替わると書いてあるが、SC が LINT-nn に付け替わること（tech-lead.md）は書かれていない。",
+   "evidence": "06 と docs/qa の grep: AUD-DOC・AUD-ORIG・AUD-PROC・AUD-TEXT、PT-A〜PT-F。docs/qa/README.md §2 は `AUD-nn`（例 AUD-ORIG）、`PT-nn`（例 PT-A）。tech-lead.md の 83 行目「QE-nn → E2E-(14+nn)、SC → LINT-nn」。id_latest.mjs の出力（QR-049・REQ-071・CK-21 は本書と一致）。",
+   "fix": "「AUD は対象の名前で振る（AUD-<対象>、既存 4 つ）」「PT は英字の連番、次は PT-G」「SC は 03 に取り込まれると LINT-nn」「REQ・QR・CK は `node tools/handover/id_latest.mjs` で確かめ、それ以外は 06・docs/qa を grep で確かめる」を足す。",
+   "target": "lead-qa"
+  },
+  {
+   "id": "lead-qa-12",
+   "severity": "low",
+   "kind": "古い",
+   "where": "lead-qa.md §1 の 7 行目（『リングライン』〔仮〕）",
+   "problem": "タイトルが仮のままになっている。D-063 で『リングライン —拳で描く人生曲線—』に決まった（正式な商標調査は R の前にユーザーが判断）。",
+   "evidence": "decision_log の D-063 ①。README §0。",
+   "fix": "『リングライン —拳で描く人生曲線—』（D-063。正式な商標調査は R の前、PI-019）に直す。",
+   "target": "lead-qa"
+  },
+  {
+   "id": "lead-qa-13",
+   "severity": "low",
+   "kind": "食い違い",
+   "where": "docs/pmo/pm_inbox.md §D「依頼中」の lead-qa の行（lead-qa.md §4-1 で読む対象）",
+   "problem": "pm_inbox の §D に、lead-qa への依頼「D-023 の確定 6 件の異議確認と 06 への記載、ADR-0013 の 3 件の 06 への記載」が「依頼済み（21:46）」のまま残っている。実際には 06 §15.2 に載っていて済んでいる。再開して §4-1 のとおり pm_inbox を読むと、自分の未完了の作業だと誤解するおそれがある。",
+   "evidence": "pm_inbox.md の 96 行目。06 §15.2 に REQ-002・003・004・029・031・045・056 が確定として載っている。subpm_board.md §1「済: …lead-qa の 06 §15.2」。",
+   "fix": "pm_inbox の該当行を「済」にするよう sub-pm に頼む（pm_inbox は lead-qa には編集禁止）。または本書 §3 に「pm_inbox §D の lead-qa の行は 06 §15.2 で済」と書く。",
+   "target": "lead-qa"
+  },
+  {
+   "id": "tech-lead-01",
+   "severity": "medium",
+   "kind": "食い違い",
+   "where": "tech-lead.md 3行目（版・最終更新）、§2 の 12（34行目）、§3 の見出し（37行目）・「待っているもの」（51〜53行目）・担当の課題（54行目）、§6 変更履歴",
+   "problem": "§3 は「P0-8b 待ち」のままで、PI-010・011・012・005・008 の回答を待ち、I-025 は「PI-010 の答え待ち」と書いてある。一方、同じファイルの §4-3（62行目）は 12/01 にメイン PM が 5071d0a で直していて、「I-025 は案A に決まった（PI-010、D-063）」と書いてある。ファイルの中で食い違っている。12/01 の修正で、版・最終更新・§6 は更新されていない。さらに PI-005 と PI-008 は、v1.0 を書いた 11/09 07:35 の時点ですでに済んでいた。つまり D-063 とは関係なく、最初から誤りだった。ただし、工程を取り違えるまでには至らない。§2-8 の decision_log の最後の 30 行と README §5、§4-1 の条件文（承認が取れていれば直す）から D-063 にたどり着けるので、medium とする。",
+   "evidence": "pm_inbox.md 20行目 PI-005「済（D-043）: iPhone は iOS 16.4 以上…」（変更履歴 109行目は 11/07 21:57）、61行目 PI-008「済（D-059）」（121行目は 11/09 00:48）、28・30・31行目 PI-010・011・012「済（D-063）」。`git show 5071d0a -- docs/handover/agents/tech-lead.md` で変わったのは 62行目だけ。status.json の meta: currentStepId=P0-13、headline「ユーザーが企画を承認した（P0-8b、D-063）…次のセッションは P1-A」。",
+   "fix": "§3 を D-063 の後の状態に書き直す。見出しは「P0 完了・次は P1-A」にする。待っているものは、PI-010 が案A（D-063）、PI-011 が Chrome（D-063）、PI-012 がエミュレーションのまま（D-063）、PI-005 が D-043 で済、PI-008 が D-059 で受け入れ済み・D-063 でユーザーに提示済み、と書いて外す。I-025 は案A に決定とする。§2-12 の「自分に関わる PI」も、残りが無いことに直す。版を v1.0.1、最終更新を 2026-12-01 にし、§6 に 12/01 のメイン PM の修正（§4-3）と今回の修正を行として足す。",
+   "target": "tech-lead"
+  },
+  {
+   "id": "tech-lead-02",
+   "severity": "medium",
+   "kind": "抜け",
+   "where": "tech-lead.md §3「待っているもの」（53行目「答えによって P1-A の T1（https の道具）と 06 §7.1 のプロジェクトが変わる」）、§4（D-063 を反映する手順が無い）",
+   "problem": "ユーザーの答え（D-063）を、技術の文書のどこに反映するかが書いていない。実際には、03 と guidelines に「ユーザー判断待ち」「確認待ち」の記述が残っている。ADR-0016 を起こすのか、追補で済ませるのか、反映は不要なのかも書いていない。06 §7.1・DR-5 はリードQA の持ち物なので、テックリードは編集できない。誰に頼むかも書いていない。",
+   "evidence": "03 の 1972行目 §10.4「ローカル https（I-025 の案A が選ばれた場合。PI-010 のユーザー判断待ち）」、2269行目 §15 Q-17「ユーザー判断待ち（I-025、PI-010…）」、2191行目 T1 の完了条件「I-025 が案A なら」。guidelines §11.3 の U-3「I-025…推奨を提出」、U-5「ブラウザは確認待ち」、U-7「導入はユーザー判断（P0-8b、PI-012）」。ADR-0013 の 26・41行目「PC の既定のブラウザを P0-8 で聞いてほしい」。06 の 207行目 DR-5（I-025 の案A を前提）はリードQA の文書。",
+   "fix": "§4 の最初の方に「D-063 の反映」の手順を足す。中身は次のとおり。03 §10.4・§12.2 T1・§15 Q-17 を「決定（D-063。案A）」に直し、03 の変更履歴に記録する。guidelines §11.3 の U-3・U-5・U-7 を決定済みにし、変更履歴に記録する。ADR-0013 は、状態の 1 行か追補で PC の既定のブラウザ＝Chrome（範囲は変えない）を書く。すべて推奨どおりの決定なので ADR-0016 は不要だと明記する。06 §7.1・DR-5 は、変更が要るかを lead-qa に直接確かめてもらう。T 番号の転記は、新しい技術の決定が無いので不要だと書く。",
+   "target": "tech-lead"
+  },
+  {
+   "id": "tech-lead-03",
+   "severity": "medium",
+   "kind": "抜け",
+   "where": "tech-lead.md §4 の手順 2〜3（61〜62行目「基盤（T1）の DoR を書く」）",
+   "problem": "05 では、タスク仕様を書くのがテックリード（R）、DoR を判定するのがリードQA と分かれている。§4-3 はこれを「T1 の DoR を書く」とひとまとめにしている。タスク分割の案とタスク仕様をどのファイルにどの様式で書くかは、リポジトリのどこにも書いていない。さらに、lead-qa は T1・T2 の両方のタスク仕様の DoR を判定する前提だが、テックリードの手順には T2（と T3a）の仕様を書く工程・時機が無い。",
+   "evidence": "05 §4.2 の 85行目「タスク仕様（実装前）| A | C | C（DoR判定）| R（テックリード）」。05 §4.3 の 100行目「DoR: タスク仕様に『受け入れ基準』『関連リスクと対処』『テスト観点の概要』『テスト用フック』が書かれ、リードQAの机上レビューが済んでいること」。`grep -rn タスク仕様 docs` で見つかる置き場は、リードQA の判定記録 docs/qa/reviews/task_T1_*.md（06 の 461行目、qa/README の 54行目）だけ。lead-qa.md の 112・131行目「P1-A の冒頭の T1・T2 のタスク仕様の DoR 判定」。",
+   "fix": "タスク分割の案とタスク仕様の置き場所を決めて書く（例: docs/tech/tasks/P1-A_split.md と docs/tech/tasks/T1.md・T2.md・T3a.md。docs/tech/** なので自分で編集できる）。様式は 05 §4.3 の 4 項目に、03 §12.2 の範囲と完了条件を足したもの。手順は「T1 の仕様 → lead-qa の DoR 判定」「T2・T3a の仕様は T1 の実装中に書き、着手の前に DoR 判定を受ける」と書く。",
+   "target": "tech-lead"
+  },
+  {
+   "id": "tech-lead-04",
+   "severity": "medium",
+   "kind": "抜け",
+   "where": "tech-lead.md §2（最初に読むもの）、§4 の手順 2〜3",
+   "problem": "P1 の各タスクの DoR に入れる項目の正本は docs/qa/dor_backlog.md だが、読む一覧に無い。T1 の仕様に入れるべき DATA-12（lint の禁止リストの追加）や、T2 に入れるべき SPEC-01・05 の性質テストと scoreState、SPEC-09、REQ-07・08、BAL-09（sim time の測り方の凍結）を、テックリードは事前に知る手がかりが無い。このままだと DoR で差し戻され、遠回りになる。",
+   "evidence": "dor_backlog.md の 5〜7行目「各フェーズの開始時に…タスク仕様を机上レビューするとき」「テックリードのタスク分割で変わったら、この表のタスクの欄を直す」。§1（9〜25行目）に DATA-12 の行（T1（lint））と SPEC-01・05、SPEC-09、REQ-07・08 の行（T2）、§4（67行目〜）に SPEC-02 の行（P1-U5、T2）。README §5 の 124行目と lead-qa.md の 47行目は、dor_backlog を正本として挙げている。",
+   "fix": "§2 に docs/qa/dor_backlog.md（§1 P1-A・§3 P1-C・§4）を足す。§4-2・3 には「dor_backlog の該当行を、各タスク仕様の受け入れ基準・テスト観点に入れる」と書く。",
+   "target": "tech-lead"
+  },
+  {
+   "id": "tech-lead-05",
+   "severity": "medium",
+   "kind": "抜け",
+   "where": "tech-lead.md §4 の手順 2（61行目「画面・肖像・育成は作らない」）、手順 4（63行目）、§3 担当の課題",
+   "problem": "P1-A のバランス調整（status.json の P1-13。持ち主はバランス担当とテックリード）で、テックリードが何をするかが書いていない。とくに次の食い違いに触れていない。D-060 は BAL-07（B-30＝キャリアのスタイル差）と BAL-06（B-28・B-17＝キャリアの到達・試合数）を P1-A で本番のエンジンで測るとし、BAL-07 は G1 の条件にしている。dor_backlog も BAL-06 を「T3 の一部を P1-A で使う」としている。ところが 03 §12.2 では、キャリアの bot と `sim careers` は T3b（P1-C の前半）にある。手順 2 の「育成は作らない」のまま分割すると、G1 の条件を測る手段が P1-A に無くなる。I-038 の「P1-A の最初につまみを決める」（全体のダウン係数か、§4.5 のおまかせの規則か）にテックリードがどう関わるかも書いていない。",
+   "evidence": "decision_log の 85行目 D-060「BAL-07…P1-A で本番の測り方で確かめる（G1 の条件）」「BAL-06…B-28・B-17…本番のエンジンで測り直す（P1-A）」。dor_backlog.md の BAL-06 の行「バランス調整（キャリアの sim。T3 の一部を P1-A で使う）」。03 §12.2 の T3b「core/career/*（…bots）…tools/sim の careers」は P1-C の前半。status.json: P1-13 の owner は「バランス担当・テックリード」、I-037 の owner は「バランス担当・テックリード」（stepId P1-13）、I-038 の action は「P1-A の最初に…つまみ…を決め」。",
+   "fix": "§4-2 に足す。タスクを分けるとき、B-28・B-17・B-30 を P1-A で測る手段を決める。T3b のうち bot と `sim careers` の一部を P1-A に前倒しするか、model_check を本番のエンジンにつなぐかを選び、決めたら ADR か 03 §12 に書く。あわせて、P1-13・I-037・I-038 でのテックリードの役目も書く。役目は、つまみの置き場所（config/fight.js の値か core/fight の auto の規則か）を技術の面で裁くこと、sim で測れるようにすること、値だけを受けること。",
+   "target": "tech-lead"
+  },
+  {
+   "id": "tech-lead-06",
+   "severity": "medium",
+   "kind": "曖昧",
+   "where": "tech-lead.md §3「自分を待っている相手」（55行目「P1-A が始まると」）、§4 の手順 2（61行目「P1-A の冒頭」）、§2（status.json が無い）",
+   "problem": "再開した後、自分からタスク分割に取りかかるのか、sub-pm の依頼を待つのかが書いていない。P1-A が始まったかどうかを確かめる手段（status.json の currentStepId）も、読む一覧に入っていない。読み手もこの点で迷った。",
+   "evidence": "07 §3「開始時（メイン PM）」の手順 3「サブPM にフェーズの開始を伝え、タスク分割（TL）と DoR 確認（QA）の段取りを頼む」。sub-pm.md の 97行目「テックリードにタスク分割を、リードQA に DoR の確認を頼む」。status.json: currentStepId=P0-13（doing）、次は P1-9（タスク仕様の QA 机上レビュー〔DoR〕、リードQA・テックリード）。pmo.md の 82行目「P1-A（最初は P1-9 DoR）」。",
+   "fix": "§4-1・2 に書く。再開の連絡の後は、sub-pm から P1-A を始める依頼が来たらタスク分割に取りかかる。待つ間は D-063 の反映（02 の指摘）と §2 の読み込みを進める。依頼が来ないときは、status.json の meta.currentStepId（P1-9 になっているか）を確かめ、sub-pm に聞く。あわせて §2 に `docs/pmo/status.json`（meta と、P1-A のステップ P1-9・P1-1・P1-2・P1-13）を足す。",
+   "target": "tech-lead"
+  },
+  {
+   "id": "tech-lead-07",
+   "severity": "medium",
+   "kind": "抜け",
+   "where": "tech-lead.md §1「編集してよいファイル」（18行目）・「コミットの扱い」（19行目）、§4 の手順 2〜3（61〜62行目）",
+   "problem": "編集してよいファイルは文書だけで、製品コードが入っていない。それなのに §4-2 は「core/types.js は F1 以降テックリードだけが編集する」、§4-3 は「devcert.ps1 と serve.mjs --https も作る（ここに挙げたファイルはどれも T1 で作る）」と書いている。テックリードが自分でコードを書くのか、開発者のエージェントが書くのかが読み取れない。開発者のエージェントが書くなら、その起動の流れ（sub-pm の台本 → メイン PM が起動）も書いていない。スパイクの結果の置き場（docs/test_reports/spike_P1-A.md）も一覧に無い。さらに、サブPM がコミットしてよいのは docs/ と tools/ の下だけ（D-051）なので、src/（core/types.js を含む）・package.json・test/ などを誰がコミットするかが、リポジトリのどこにも決まっていない。",
+   "evidence": "05 §4.2「実装・ユニットテスト | PM I | … | テックリード A | 開発者 R」。07 §2 P1-A「実装（タスクごと、必要なら worktree 分離）」。README §3 の 85行目（ワークフローはサブPM が台本を書き、メイン PM が起動する）。03 §12.1 の共有ファイルの扱い「core/types.js は F1 以降テックリードだけが編集」。03 §12.2 の T1 の完了条件と §14「結果は docs/test_reports/spike_P1-A.md」。decision_log の 64行目 D-051「docs/ と tools/ の下はすべてサブPM がコミットしてよい」。05 §6.1 も同じ。src/・package.json はまだ無い（ls で確認）。",
+   "fix": "§1 に書く。①P1 の実装は、開発者のエージェント（sub-pm の台本で起動）が担当する。テックリードの役目は、タスク仕様・コードレビュー・充足判定で、自分ではコードを書かない。テックリードが直接書くのなら、その範囲を書く。②テックリードが編集してよい製品コードの範囲（F1 以降の src/core/types.js、config/ の式・型など）。③docs/test_reports/spike_P1-A.md の担当。④src/・test/・package.json などのコミットの担当。D-051 の範囲の外なので、メイン PM の D か、サブPM の S で決めるよう、sub-pm を通して上げる。",
+   "target": "tech-lead"
+  },
+  {
+   "id": "tech-lead-08",
+   "severity": "medium",
+   "kind": "曖昧",
+   "where": "tech-lead.md §3「自分が振る番号の最新値」（56行目の E2E-35・LINT-06・DEV-13）と lead-qa.md §3.2（119行目の QE-19・SC-06・DEV-13）",
+   "problem": "DEV-13 は、テックリードとリードQA の両方が「自分が振る番号」に挙げている。DEV は 06 §13.4（リードQA の文書）で定めている番号なので、テックリードの持ち物ではない。E2E と LINT は付け替えの式がぶつかる。QE-nn → E2E-(14+nn) の式では、次の QE-20 が E2E-34 になるが、E2E-34・35 はテックリードがすでに使っている。SC-nn → LINT-nn の式でも、SC-07 とテックリードの次の LINT-07 がぶつかる。",
+   "evidence": "06 の 345行目「### 13.4 実機（DEV。ユーザーに依頼）」、360行目 DEV-13。03 の 1978行目「QE-nn → E2E-(14+nn)（QE-01 → E2E-15 … QE-19 → E2E-33）、SC-nn → LINT-nn」。ADR-0012 の 22行目も同じ規則。03 の 2130〜2131行目 E2E-34・E2E-35（テックリードが独自に足したもの）。",
+   "fix": "§3 の番号の行を直す。DEV はリードQA が振り、03 は引用するだけにする（テックリードの一覧から外すか「参照」と書く）。QE-20 以降と SC-07 以降を取り込むときは、式でなく、その時点の E2E・LINT の次の番号を振り、旧番号を traceability に書くことにする。03 §11 の 1978行目にも同じ規則を足す。決めたら lead-qa に知らせる。",
+   "target": "tech-lead"
+  },
+  {
+   "id": "tech-lead-09",
+   "severity": "low",
+   "kind": "抜け",
+   "where": "tech-lead.md §3「担当の課題」（54行目）",
+   "problem": "テックリードが持ち主（共同を含む）の課題のうち、I-032（Android の実機なし）、I-037（BAL-06、P1-13）、I-039（r3 DATA-01 と low 8 件。P1-C の必須項目を追う ID）が抜けている。逆に I-025 は status.json では持ち主が「PM・ユーザー」で、D-063 の後も open のままになっている。I-014 の action も「P0-8b で示す」のまま。誰が閉じるのかが分からない。",
+   "evidence": "status.json の issues: I-032 の owner は「lead-designer・テックリード・リードQA」、I-037 は「バランス担当・テックリード」、I-039 は「テックリード・リードQA」（raisedAt は 11/09 07:33 で、引継書の 07:35 より前）、I-025 は「PM・ユーザー」で status=open、I-014 の action は「P0-8b で残存リスク…としてユーザーに示す」。",
+   "fix": "担当の課題に I-032・I-037・I-039 を足す（I-039 は §4-6 の r3 DATA-01 と結びつける）。I-025・I-014 は D-063 で決着したので、閉じるか action を更新するよう、sub-pm を通して pmo に頼むと書く。",
+   "target": "tech-lead"
+  },
+  {
+   "id": "tech-lead-10",
+   "severity": "low",
+   "kind": "誤り",
+   "where": "tech-lead.md §3「P1 に送ったもの」（49行目「§4 の手順 7」）",
+   "problem": "r3 DATA-01〜09 の扱いは §4 の手順 6（P1-C の冒頭）に書いてある。手順 7 は「フェーズの終わりごとにこのファイルを更新する」なので、参照先がずれている。",
+   "evidence": "tech-lead.md の 65行目が手順 6（P1-C の冒頭、r3 DATA-01）、66行目が手順 7（フェーズの終わりごと）。",
+   "fix": "「§4 の手順 6」に直す。",
+   "target": "tech-lead"
+  },
+  {
+   "id": "tech-lead-11",
+   "severity": "low",
+   "kind": "誤り",
+   "where": "tech-lead.md §1 の ADR の手順③（20行目）、§2 の 7（29行目）、§3（39行目）「03 §16 の変更履歴」",
+   "problem": "03 の §16 は「主なリスク」で、変更履歴は §16 の後にある番号の無い節。「§16 の変更履歴」と書くと、主なリスクの表を直しに行くおそれがある。",
+   "evidence": "03 の 2283行目「## 16. 主なリスク」、2297行目「## 変更履歴」（番号なし）。「v1.2（G0 の修正）」「v1.2（G0 の修正 2）」の行は変更履歴の中にある。",
+   "fix": "「03 の末尾の変更履歴（§16 の後の番号なしの節）」と書き直す。",
+   "target": "tech-lead"
+  },
+  {
+   "id": "tech-lead-12",
+   "severity": "low",
+   "kind": "古い",
+   "where": "tech-lead.md §1 の連絡経路（15行目「04（UI）の寸法・文言 → … ui-designer … 居なければ…担当が誰かは sub-pm に聞く」）",
+   "problem": "ui-designer は役目を終え、04 の体験・UI はすべて企画オーナーが受け持つことが README と lead-designer.md で決まっている。それなのに「sub-pm に聞く」の手間が残っている。",
+   "evidence": "README の 79行目「ui-designer…G0 の修正ラウンドの後で役目を終えた」、135行目「臨時の ui-designer は役目を終えた」。lead-designer.md の 9行目「04 の体験・UI の部分は企画オーナーが直す」。sub-pm.md の 108行目「04 の体験側は企画オーナーが直す」。",
+   "fix": "「04 の体験・寸法・文言 → lead-designer（直接。D-026）」に直し、ui-designer の記述は経緯として短くする。",
+   "target": "tech-lead"
+  },
+  {
+   "id": "tech-lead-13",
+   "severity": "low",
+   "kind": "古い",
+   "where": "tech-lead.md §1 ロールとミッション（7行目「仮タイトル「リングライン」」）",
+   "problem": "タイトルは D-063 で決まっているのに、「仮タイトル」のままになっている。",
+   "evidence": "decision_log の 94行目 D-063「①タイトル『リングライン —拳で描く人生曲線—』」。README の 10行目も同じ。",
+   "fix": "「タイトル『リングライン —拳で描く人生曲線—』（D-063）」に直す。",
+   "target": "tech-lead"
+  },
+  {
+   "id": "tech-lead-14",
+   "severity": "low",
+   "kind": "食い違い",
+   "where": "docs/handover/README.md §6「区切りの直前の未コミット」（171行目）",
+   "problem": "「引継書を書き終えたロールは、自分でコミットするか、サブPM にコミットを頼んで…」と書いてある。テックリード（とリードQA）は git commit を禁止されているので、「自分でコミットする」の選択肢と食い違う。各ロールの引継書の禁止事項が優先されるので事故にはならないが、読み手は迷った。",
+   "evidence": "tech-lead.md の 10行目「git commit（コミットは sub-pm がする）」。lead-qa.md の 17行目も同じ。",
+   "fix": "README §6 を「コミットしてよいロール（メイン PM・サブPM）は自分で、ほかのロールはサブPM に頼み、『コミットした』の返事を受けるまでを 1 つの作業とする」に直す。",
+   "target": "tech-lead"
+  },
+  {
+   "id": "lead-designer-01",
+   "severity": "high",
+   "kind": "古い",
+   "where": "lead-designer.md §3「進行中の作業」（51 行目）の「02・03・04 をこの後に直したら、承認する版のハッシュも直す」と、§1「編集してよいファイル」の docs/pm/approval_summary_P0.md",
+   "problem": "ユーザーは 2026-12-01 に 50728ac を承認済み（D-063）。なのに、承認前の決まりがそのまま残っている。§4-1 の最初の作業は 02（§8.1 を 7:3 に）の修正なので、書かれたとおりに動くと、承認用サマリーの「承認していただくもの: コミット 50728ac」が新しいハッシュに書き換わる。そうなると、ユーザーが見ていない版を承認したように記録が改ざんされ、D-063 とも食い違う。読み手は「sub-pm に確かめる」で止まったが、引継書だけを読むと、書き換えが正しい手順に見える。",
+   "evidence": "lead-designer.md L51（承認用サマリーの確定版の行。末尾が「承認する版のハッシュも直す」）。メイン PM のコミット 4ebc41c では、§4-1 の「（承認する版のハッシュも直す）」は消したが、§3 の同じ指示は残っている（git show 4ebc41c）。docs/pm/approval_summary_P0.md L4 に「コミット 50728ac の版」。decision_log D-063（L94）に「承認した版: … コミット 50728ac」。",
+   "fix": "§3 のこの文を消す。代わりに次を書く。「承認用サマリー（approval_summary_P0.md）は P0-8b の承認の記録として凍結する。L4 の承認する版 50728ac と §5 の『今は 6:4』は書き換えない。D-063 の後の 02・04 の修正は、各文書の改訂履歴に D 番号を書くだけにする」。§1 の編集してよいファイルの approval_summary_P0.md には「P0 で凍結。編集しない」と書き添える。",
+   "target": "lead-designer"
+  },
+  {
+   "id": "lead-designer-02",
+   "severity": "medium",
+   "kind": "古い",
+   "where": "冒頭 3 行目（v1.0 / 最終更新 2026-11-09 08:05）、§3 の見出し（49 行目「2026-11-09 08:00 時点」）、§3 の 1 行目（50 行目「現在地: …ユーザー承認（P0-8b）待ち」）、51 行目「メイン PM が確定版を読み、ユーザーに承認を頼む」、§1 の 7 行目「仮タイトル『リングライン』」、9 行目「臨時の担当がいる間は…」、25 行目の sub-pm 宛ての「v1.2 の完了」",
+   "problem": "§3 の太字の「現在地」は「P0-8b 待ち」のまま。ところが同じ書の冒頭 4 行目・§3 の 62 行目・変更履歴 v1.0.1 では承認済みになっていて、最初に読む現在地が食い違う。版と更新日時の行も v1.0／11-09 のままで、変更履歴の v1.0.1／12-01 と合わない。タイトルは D-063 で『リングライン —拳で描く人生曲線—』に決まり、臨時の ui-designer は役目を終え、v1.2 は完了しているが、どれも古い書き方が残っている。",
+   "evidence": "lead-designer.md の L3・L4・L49〜51・L62・L111。docs/pmo/status.json の meta（currentStepId P0-13、headline「ユーザーが企画を承認した（P0-8b、D-063…）。次のセッションは P1-A」）。decision_log D-063 ①（タイトル）。README §3 L79（ui-designer は役目を終えた）。",
+   "fix": "§3 の見出しを「2026-12-01 時点」に、現在地を「P0 完了（G0 合格 D-062、P0-8b 承認 D-063）。次は P1-A（未着手）」に直す。51 行目は lead-designer-01 のとおり差し替える。版の行を v1.0.1／2026-12-01 にそろえる。§1 のタイトルを確定名に、ui-designer の分担の文を「役目を終えた。担当していた節はすべて企画オーナーに戻った」に、sub-pm 宛ての「v1.2 の完了」を P1-A の区切りに直す。",
+   "target": "lead-designer"
+  },
+  {
+   "id": "lead-designer-03",
+   "severity": "medium",
+   "kind": "抜け",
+   "where": "§3「現在の状態」（TEMPLATE の「待っているもの（誰から何を）」の項目）",
+   "problem": "TEMPLATE で必須の項目が無い。4ebc41c でメイン PM が P0-8b 待ちの行を消し、代わりの行を足していない。P1-A で企画オーナーが待つものは次の 5 つ: ①sub-pm からの P1-A 開始の連絡と段取り ②リードQA による T1・T2 の DoR 判定 ③T2 の sim CLI（sim one --svg・sim accept） ④企画受け入れの入力になる QA の受け入れ資料（qa_pack_P1-A） ⑤リードQA による本番エンジンでの再現値。どれも本書に無く、読み手は他の引継書から 4 つまでは拾ったが、④は見落とした。",
+   "evidence": "docs/handover/agents/TEMPLATE.md §3「待っているもの（誰から何を）」。git show 4ebc41c で「待っているもの: ユーザー承認（P0-8b）の結果…」の行が削除されている。docs/06_test_strategy.md L257（企画受け入れの開始条件＝QA の受け入れ資料 §15）と L453（qa_pack_<フェーズ>_<日付>.md）。lead-qa.md L112（T1・T2 の DoR を企画オーナーが待つ）。03 L2043〜2050（sim one --svg）。",
+   "fix": "§3 に「待っているもの」を足す。sub-pm から P1-A 開始と最初のバランス調整の段取り（07 §3 開始時 3）。lead-qa から T1・T2 の DoR 判定と、P1-A の終わりの qa_pack_P1-A_<日付>.md。tech-lead・開発者（T2）から sim CLI の sim one --svg と sim accept。lead-qa から 5 つの目標の本番エンジンでの再現値。それぞれに、来る時期の目安（07 §2 の P1-A の流れの順）も書く。",
+   "target": "lead-designer"
+  },
+  {
+   "id": "lead-designer-04",
+   "severity": "medium",
+   "kind": "食い違い",
+   "where": "§3「自分を待っている相手: なし」（64 行目）",
+   "problem": "他の文書と食い違う。README §5 では、メイン PM が「GDD §8.1 の 6:4 を P1-A の最初に企画オーナーが 7:3 に直す」のを待っている。sub-pm は 5 つの目標の段取りを企画オーナーと組む。lead-qa は企画オーナーの試算の全 R を確かめる。tech-lead は config/fight.js の値を企画オーナーから受ける。06 §15 では、設計段階の観点のレビューを企画オーナーに頼むことになっている。カッコ内の理由（承認用サマリーの §7 のコミットを依頼済み）も P0 の時点のもの。",
+   "evidence": "README L109。sub-pm.md L98。lead-qa.md L138。tech-lead.md L63（「バランス担当・企画オーナーが config/fight.js の値を変えるときは、値だけで受ける」）。06 L443・L454（設計段階の観点のレビュー）。",
+   "fix": "P1-A の前提で書き直す。メイン PM: 02 §8.1 の 7:3（D-063）。sub-pm: 区切りのコミットの連絡と、5 つの目標の段取りへの参加。lead-qa: 全 R の試算の報告、06 §13・§14 と traceability の観点のレビューの意見、B-10・B-11 の判定。tech-lead: 調整した値（config/data の受け口）と、02 の体験の裁定。",
+   "target": "lead-designer"
+  },
+  {
+   "id": "lead-designer-05",
+   "severity": "medium",
+   "kind": "誤り",
+   "where": "§3「未解決の事項・自分が担当の課題」（63 行目）",
+   "problem": "status.json と合っていない。I-012 は done（解決済み。D-062 で確認）、I-030 も done（残りのキャリアの指標は I-037 に移り、持ち主はバランス担当・テックリード）。それなのに未解決として載っていて、読み手もそのまま担当の課題に挙げた。逆に、企画オーナーが持ち主の未完了の課題が抜けている。I-010（doing、企画オーナー・リードQA。QR-031。P1-C の P1-T3 ① で判定）、I-032（open、企画オーナー・テックリード・リードQA。P1-M5・P1-P1 の書き換えは v1.2 で済み、PI-012 も D-063 で決着＝閉じる候補）、I-038（open、5 つの目標そのもの。持ち主にバランス担当・企画オーナー・リードQA）。QR-031・QR-032 も中身と次の一手が書かれていない。",
+   "evidence": "docs/pmo/status.json の I-012（L947、status done、action「解決済み（P0-9 の机上レビューと G0 の合格で確認。D-062）」）。I-030（L1147、status done）。I-010（L925、doing）。I-032（L1167、open）。I-038（L1235、open）。02 L1448・L1454（P1-M5・P1-P1 は D-046 の形に書き換え済み）。risk_register の QR-031＝I-010、QR-032＝I-007、QR-036＝REQ-023（トーン）。",
+   "fix": "課題ごとに「ID／中身／状態（status.json）／次の一手／時期」を 1 行で書く表にする。I-012・I-030 は「済」として外す。I-010・I-032（閉じる提案を sub-pm 経由で PMO へ）・I-038 を足す。QR-031（P1-C）、QR-032（P1-A の I-038 と同じ）、トーンに関わる QR-036 も 1 行ずつ足す。",
+   "target": "lead-designer"
+  },
+  {
+   "id": "lead-designer-06",
+   "severity": "medium",
+   "kind": "抜け",
+   "where": "§4「次にやること」の 1 番（69 行目）",
+   "problem": "lead-qa（§4-1）と tech-lead（§4-1）には「再開したら sub-pm に再開を送る」があるが、本書には無い。そのため sub-pm は企画オーナーが起動したかどうかを知らない（README §6: 常駐エージェントはメッセージが来ないと動かない）。また、02 §8.1 を直し始めてよい条件（sub-pm からの P1-A 開始の連絡を待つのか、起動したらすぐ直してよいのか）も書かれていない。",
+   "evidence": "lead-qa.md L129（sub-pm に「lead-qa 再開…」）。tech-lead.md L60（sub-pm に「tech-lead 再開しました」）。07 §3 開始時 3（メイン PM がサブPM にフェーズの開始を伝え、サブPM が段取りを組む）。README L151（待ちで全員が止まった事例）。",
+   "fix": "§4 の先頭に「0. 再開したら sub-pm に『lead-designer 再開。現在: P0 完了、P1-A。最初の作業は 02 §8.1 の 7:3』と送る（返事は不要）」を足す。02 の直しは「起動したらすぐ着手してよい（ほかの作業に依存しない）」か「sub-pm の P1-A 開始の連絡の後」かを、はっきり書く。",
+   "target": "lead-designer"
+  },
+  {
+   "id": "lead-designer-07",
+   "severity": "medium",
+   "kind": "曖昧",
+   "where": "§4-3「バランス担当・リードQA から相談が来る」「P1-A の最初に一緒に切り分けて決める」（71〜72 行目）",
+   "problem": "「バランス担当」が誰なのか書かれていない。README §3 の常駐 6 名にはおらず、ワークフローで都度起動する使い捨てのロールと読める。status.json では P1-13 の持ち主が「バランス担当・テックリード」、I-038 の持ち主が「バランス担当・企画オーナー・リードQA」。sub-pm の引継書では、sub-pm が段取りを組む。本書は「相談が来る」という受け身の書き方なので、自分で試算を回すのか、相談を待つのか、誰がいつ始めるのかが分からない。ld1〜ld19 を回してきたのは企画オーナーなので、実際の分担とも合わない。",
+   "evidence": "README L64〜68（常駐 6 名＋都度起動のエージェント）。CLAUDE.md のロール表のバランス担当（常駐の印が無い）。status.json の P1-13（L255、owner「バランス担当・テックリード」）と I-038。sub-pm.md L98。06 L463（T2 の行の担当「開発者（T2）／バランス担当／QA」）。",
+   "fix": "「バランス担当は常駐ではない。必要ならサブPM がワークフローの台本を書き、メイン PM が起動する（居なければ企画オーナーとリードQA が担う）」と書く。5 つの目標の最初の調整は、sub-pm の段取りの連絡で始まること、企画オーナーが自分で model_check／本番の sim を回してつまみの案を出すこと（報告は全 R、合否はリードQA）も書く。",
+   "target": "lead-designer"
+  },
+  {
+   "id": "lead-designer-08",
+   "severity": "medium",
+   "kind": "食い違い",
+   "where": "§1「編集してよいファイル」（30 行目）と §5 の 97 行目（作戦ごとの好みの表は data/ に置く）",
+   "problem": "tech-lead の引継書には「バランス担当・企画オーナーが config/fight.js の値を変えるときは値だけで受ける」とあり、企画オーナーが config の値を直接変える前提になっている。ところが本書の編集してよいファイルには config/ も data/ も無い。P1-A のバランス調整で本番の値（config/fight.js、T2 が作る data/styles・tactics・choices・traits）を誰が書くのかが決まらない。さらに、サブPM のコミット範囲は docs/ と tools/ だけ（D-051）なので、config/ を直したときに誰がコミットするのかも分からない。",
+   "evidence": "tech-lead.md L63。03 L2192（T2 の持ち物: core/fight/*、data/styles・tactics・choices・traits）。lead-designer.md L30・L97。decision_log D-051（L64「docs/ と tools/ の下はすべてサブPM がコミットしてよい」）。",
+   "fix": "本番の値の扱いを明記する。例: 「config/fight.js・data/ の値は、受け口ができた後は企画オーナーが値だけを編集してよい（式・型・キーは変えない。変えるなら tech-lead に依頼）。コミットはサブPM（範囲外なら tech-lead／メイン PM と確認）」。編集させないなら「値は tech-lead（T2）に依頼する」と書く。tech-lead の引継書と同じ書き方にそろえる。",
+   "target": "lead-designer"
+  },
+  {
+   "id": "lead-designer-09",
+   "severity": "medium",
+   "kind": "抜け",
+   "where": "§4-2「P1-A の企画受け入れ（軽量）」（70 行目）",
+   "problem": "順番・入力・合図が足りない。①§4 では 2 番目に置かれているが、07 §2・06 §15.1 では P1-A の最後（バランス調整の後、G1 の前）。②06 §11・§15 では、企画受け入れの入力（開始の条件）は、リードQA の受け入れ資料（docs/test_reports/qa_pack_P1-A_<日付>.md）。本書は sim CLI の試合ログと SVG しか挙げておらず、読み手もこれを見落とした。③試合ログと SVG を誰がどのコマンドで出すのか（sim one --seed … --svg <path>、sim accept）が書かれていない。",
+   "evidence": "07 §2 P1-A の「主なワークフロー」（…→ バランス調整 → 企画受け入れ（軽量）→ G1）。06 L257・L453（qa_pack）・L464（終わり: sim CLI の SVG で軽量の企画受け入れ）。03 L2043〜2050（sim one --svg）。status.json の P1-12（企画受け入れ、成果物 acceptance_*.md）。",
+   "fix": "§4 を P1-A の流れの順（開始時 → T2 → バランス → 終わり）に並べ直す。企画受け入れの項は次の形にする。「開始の合図は、lead-qa の qa_pack_P1-A が出たという sub-pm の連絡。入力は qa_pack と、自分で回す `npm run sim -- one --seed <n> --R 10 --svg <path>`（T2 の完成後）。結果は docs/test_reports/acceptance_P1-A_<日付>.md」。",
+   "target": "lead-designer"
+  },
+  {
+   "id": "lead-designer-10",
+   "severity": "medium",
+   "kind": "抜け",
+   "where": "§4（P1-A の開始時の作業）と §1 のミッション（10 行目「設計段階では、リードQA のテスト観点が企画意図を網羅しているかをレビューする」）",
+   "problem": "ミッションには設計段階の観点のレビューがあるのに、§4 のどこにも P1-A でいつ行うのかが書かれていない。06 §15 では、06 §13・§14 と traceability を企画オーナーに見てもらうことになっていて（PM 経由で依頼）、P1-A の開始時は T1・T2 の DoR 判定の時期にあたる。依頼がいつ来るのか、何を返すのかも分からない。",
+   "evidence": "05 §4.5（設計段階のレビュー）。06 L443（設計段階: QA のテスト観点一覧 → 企画オーナーがレビュー）と L454（PM 経由で依頼）。06 L461（P1-A の開始時: T1・T2 のタスク仕様の机上レビューと DoR 判定）。lead-qa.md L131〜136（T2 の DoR で sim CLI の凍結の測り方・B-08〜B-11・B-26 の測り直しを確かめる）。",
+   "fix": "§4 に「P1-A の開始時: lead-qa の T2 の DoR（task_T2_<日付>.md）と 06 §13・§14 の観点が、企画意図（線が動く理由が読める・選択の得失・テンポ・トーン 7:3）を網羅しているかをレビューし、lead-qa に直接返す」を足す。依頼の経路（sub-pm 経由）も書く。",
+   "target": "lead-designer"
+  },
+  {
+   "id": "lead-designer-11",
+   "severity": "medium",
+   "kind": "曖昧",
+   "where": "§4-4「B-11 を v1.1 の定義と新しい作戦傾向で確かめる」（77 行目）と §5 の 85 行目",
+   "problem": "試作の run_all は旧い定義のままで使えないと書いてあるのに、何で測るのか（model_check を直すのか、本番の sim accept を待つのか）、誰が測るのか、いつなのかが書かれていない。qa_repro では「B-10・B-11 の合否は GDD §13 の目標で企画オーナーが判定する」となっていて、本書の役割（自分で測るのか、判定だけするのか）とつながっていない。",
+   "evidence": "lead-designer.md L77・L85。qa_repro_2026-11-09.md L106（B-10a〜b・B-11 は「合否は GDD §13 の目標で企画オーナーが判定する」）。06 L463（T2: sim accept の B-01〜B-14 を開発者／バランス担当／QA）。lead-qa.md L135（T2 の DoR で B-08〜B-11 の測り直し）。",
+   "fix": "「B-11 は本番エンジンの sim accept（T2 の完成後）で、リードQA かバランス担当が測る。企画オーナーは GDD §13 の目標（v1.2 の定義、作戦傾向 65／25／10）で判定する。model_check の run_all の B-11 は直さず、使わない」と、道具・担当・時期を書く。",
+   "target": "lead-designer"
+  },
+  {
+   "id": "lead-designer-12",
+   "severity": "medium",
+   "kind": "曖昧",
+   "where": "§1「使う手順」のバランスの試算（33 行目）と「既定の設定で結果が変わらないことの確かめ方」（34 行目）",
+   "problem": "run_all.js・run_career.js は、結果を作業ディレクトリから見た results/ に書く。リポジトリの直下から `node tools/model_check/run_all.js spec` と実行すると、結果は C:\\dev\\g_boxing\\results\\ に出て、`git diff tools/model_check/results/` は空になる。その結果、変わっていないことの確認が誤って通る。本書には、tools/model_check に cd して実行することも、確かめる前に既定の組（spec・fix1・fix2）を回し直すことも書かれていない。run_career.js の 5 つ目の引数 '' の意味（sigmaMode）も本書に無い。なお、spec・fix1 などの結果のファイルは bc6d2ff の後に一度も変わっていないので、作業ツリーと HEAD を比べる素の git diff で bc6d2ff と比べたのと同じになる（読み手の心配は半分だけ当たっている）。",
+   "evidence": "tools/model_check/run_all.js L209〜210、run_career.js L54〜55（fs.mkdirSync('results')、results/ への書き込み）。run_career.js L1（`node run_career.js <params> <phase> <bot> [N] [sigmaMode]`）・L7（6 つ目が restAt）。`git log -- tools/model_check/results/spec.json fix1.json` は bc6d2ff の 1 件だけ。tools/model_check/README.md L9（fix1 の試合指標・spec と fix2 のキャリア結果）。",
+   "fix": "次のように 1 行ずつ例を書く。`cd /c/dev/g_boxing/tools/model_check && node run_all.js ld19 std`（出力 results/ld19_std.json）。`node run_career.js ld16 1 good 1000 '' 40`（phase は 1 か 2、'' は sigmaMode＝空なら固定のσ）。確かめ方は「同じ cd 先で node run_all.js fix1、node run_career.js spec 1 good、node run_career.js fix2 1 good などを回し直し、`git diff --stat -- results/` が空であること（結果のファイルは bc6d2ff から変わっていないので、HEAD との比較でよい）」。",
+   "target": "lead-designer"
+  },
+  {
+   "id": "lead-designer-13",
+   "severity": "medium",
+   "kind": "曖昧",
+   "where": "§3「選択肢の効き目」の段落（54 行目）",
+   "problem": "ld18 と ld19、ピンチ・チャンス・勝負どころ、N の違う値が 1 つの段落に混ざっている。B-01 の 50.4% は、ld18 の各 R 20,000 の値でもあり、ld19 の N=2,000（GDD §13 の測り方）の値でもある。一方、−8.7pt の起点は ld19 の各 R 20,000 の 50.7%（→ 42.0%）。本書はこの区別を書いておらず、lead-qa の引継書の「ld19 は 50.7%」と食い違って見える。P1-A の調整の起点になる値なので迷いやすい。",
+   "evidence": "qa_repro_2026-11-09.md L103（ld18、各 R 20,000 で 10R 50.4%）、L134（ld19、N=2,000 で 10R 50.4% fail）、L135・L145（ld19、各 R 20,000 で 50.7%）、L146（規則を戻すと 42.0%）。lead-qa.md L81・L85。",
+   "fix": "ld19 の正の値を、qa_repro §2.3 から写した表 1 つにまとめる（種類×R×指標×値×pass／fail×N）。B-01 には「合否は N=2,000 の 50.4%（GDD §13 の測り方）。切り分けの試しは各 R 20,000 で、ld19 は 50.7%、規則を戻すと 42.0%（−8.7pt）」と注を付ける。ld18 の値は経緯として dev_log か qa_repro を指すだけにする。",
+   "target": "lead-designer"
+  },
+  {
+   "id": "lead-designer-14",
+   "severity": "low",
+   "kind": "曖昧",
+   "where": "§4-1「GDD §8.1 のトーンの比率を 7:3 に直す」（69 行目）",
+   "problem": "直す範囲・版の付け方・知らせる相手が書かれていない。02 の中で 6:4 は §8.1 の 1 か所だけ。ほかに 6:4 を持っているのは traceability の REQ-023（lead-qa のもの）と QR-036、承認用サマリー §5（承認の記録なので直さない）。直した後の GDD の版（v1.2 のままか v1.2.1 か）と、lead-qa に知らせるかも書かれていない。",
+   "evidence": "02 L961（「シリアスとユーモアは6:4」）と L3（バージョン v1.2）。docs/qa/traceability.md L62・L122（§8.1、6:4）。approval_summary_P0.md L65。lead-qa.md L130（REQ-023 を P0-8b の回答でテスト定義済にする）。",
+   "fix": "「直すのは 02 §8.1 の文章の規約の 1 行（と §8.3 の例の量の配分）。04 と承認用サマリーは直さない。版は v1.2.1 とし、改訂履歴に D-063。直したら lead-qa に REQ-023・QR-036 の更新のため直接知らせ、sub-pm にコミットしてよいファイルを送る」と書く。",
+   "target": "lead-designer"
+  },
+  {
+   "id": "lead-designer-15",
+   "severity": "low",
+   "kind": "古い",
+   "where": "§5 の 89 行目「ユーザーの回答は 00 にまとめて記録される（P0-8a は 00 の末尾）」と §2 の 2 番目（00 の末尾）",
+   "problem": "P0-8b の回答（トーン 7:3・タイトルなど）は 00 に追記されておらず、decision_log の D-063 にだけある。本書のとおりに 00 の末尾を探すと見つからない。",
+   "evidence": "docs/00_requirements.md の最後の節は「前提確認 P0-8a」（L53〜）。`git log -- docs/00_requirements.md` の最新は 11427fc（P0-8a）。decision_log D-063（L94）。",
+   "fix": "「P0-8b の回答は decision_log D-063（00 には追記されていない）」と書き添える。§2 の 2 番目にも D-063 を並べる。",
+   "target": "lead-designer"
+  },
+  {
+   "id": "lead-designer-16",
+   "severity": "low",
+   "kind": "抜け",
+   "where": "§2「最初に読むもの」の 6・6b・7 番目（42〜44 行目）と §3",
+   "problem": "decision_log の範囲が「D-017・D-023〜D-062」で、最新の D-063 が入っていない。G0 のレポートに第 3 回（_r3）が無い。subpm_board §2 の見出しは「最新版を 21:58 に送付」のままで状態の列も無いが、L-1〜L-16 がすべて対応済み（L-16 は 04 の L22〜27 と dev_log の 2026-11-08）であることが本書の §3 に書かれていない。",
+   "evidence": "lead-designer.md L42〜44。docs/test_reports/adversarial_G0_2026-11-09_r3.md（存在する）。subpm_board.md L51。04 L22〜27（L-16 の①〜⑦の反映）。dev_log L142・L147。",
+   "fix": "§2 の範囲を「D-017・D-023〜D-063」にし、_r3.md を足す（DATA のみなので参考でよい）。§3 に「申し送り L-1〜L-16 はすべて対応済み（L-16 は 04 v1.2）。新しい L が来たら subpm_board §2 を見る」と 1 行足す。",
+   "target": "lead-designer"
+  },
+  {
+   "id": "lead-designer-17",
+   "severity": "low",
+   "kind": "食い違い",
+   "where": "README §6 の 171 行目「引継書を書き終えたロールは、自分でコミットするか、サブPM にコミットを頼んで…」と、本書 §1 の 18・31 行目（git commit 禁止）",
+   "problem": "README は自分でコミットしてよいように読める。本書（と D-051 のサブPM の定型コミット）とは食い違う。読み手は本書を優先して正しく判断したが、迷う元になる。",
+   "evidence": "README L171。lead-designer.md L18・L31。decision_log D-051（L64）。",
+   "fix": "README の該当の文に「コミットを禁止されているロール（企画オーナーなど）はサブPM に頼む」と添える（README の持ち主はメイン PM）。",
+   "target": "lead-designer"
+  },
+  {
+   "id": "lead-designer-18",
+   "severity": "low",
+   "kind": "抜け",
+   "where": "§1「使う手順」と §4（本書の更新、提案欄・dev_log の書き方）",
+   "problem": "本書をいつ更新するかが書かれていない（tech-lead は「フェーズの終わりごと」、07 §3 の終了時の手順 3）。提案欄の P-LD の行の列（ID・日付・提案者・内容・PM判断）と、dev_log の節の見出しの書き方の例も無い。",
+   "evidence": "tech-lead.md L66（フェーズの終わりごとに更新）。07 §3 の終了時 3（各エージェントの agents/<名前>.md → …）。decision_log の提案欄の表の見出し（ID・日付・提案者・内容・PM判断）。dev_log の見出しの形「## 2026-11-09 08:05 企画オーナー（lead-designer）— …」。",
+   "fix": "§4 の最後に「P1-A の終わり（P1-14）で本書を更新し、sub-pm にコミットを頼む」と書く。§1 に、P-LD の行の例を 1 行、dev_log の見出しの例を 1 行（時刻は `date '+%Y-%m-%d %H:%M'` で確かめる）足す。",
+   "target": "lead-designer"
+  },
+  {
+   "id": "senior-pm-01",
+   "severity": "medium",
+   "kind": "古い",
+   "where": "docs/handover/agents/senior-pm.md §5 作業上の注意（74行目）",
+   "problem": "「S は 3 用途ある（06 §7.3 の実機の回 S0〜S5、03 §14 のスパイク S-1〜S-8、decision_log の S-xxx）」と書いてあるが、06 §7.3 の実機の回はすでに DR-0〜DR-5 に改名されている。いまの S の用途は、03 §14 のスパイク S-1〜S-8、decision_log の S-xxx、欠陥の重大度 S1〜S4 の 3 つ。一方で、旧称の「S2」は pm_inbox などに残っている。相談文の「S2」を読み違える元になる（読み手もこの記述をそのまま覚えている）。",
+   "evidence": "docs/06_test_strategy.md 198行目「### 7.3 実機確認の回（DR-0〜DR-5。DR＝device round）」、199行目「回の名前は DR-n とする（…「S」は使わない。欠陥の重大度 S1〜S4 とも紛れないように）」、288行目「重大度（S1〜S4）」。docs/pmo/pm_inbox.md 47行目 REQ-002「③G2 前の実機確認（S2）」は旧称のまま。",
+   "fix": "74行目を次のように直す。「S は 3 用途ある（03 §14 のスパイク S-1〜S-8、decision_log の S-xxx、欠陥の重大度 S1〜S4。06 §7.3）。実機の回は DR-0〜DR-5 に改名した。古い文書の『S0〜S5』『S2（実機確認）』は DR-n のこと（例: pm_inbox REQ-002 の S2 は DR-2）。セッションはフェーズ名で呼ぶ（D-052）」。",
+   "target": "senior-pm"
+  },
+  {
+   "id": "senior-pm-02",
+   "severity": "medium",
+   "kind": "古い",
+   "where": "senior-pm.md §4-2 の 1・2 番目（43〜44行目）と、そこへ誘導する §3「自分を待っている相手」（32行目）",
+   "problem": "「来そうな相談」の先頭 2 件（P0-8b のユーザーへの出し方・結果の扱い、P0 セッションの終了と引継書 v1.0）は、どちらも 12-01 時点で済んでいる、または済みかけている。§3 は「§4 の 2 を参照」と誘導しているので、次のセッション（P1-A）で、もう来ない相談の根拠を先に読みに行く遠回りになる（読み手の issue ② は妥当）。",
+   "evidence": "D-063（2026-12-01、P0-8b はすべて推奨どおり承認）。README §5 108行目。引継書 v1.0 はコミット済み（cf3da12・5071d0a）。status.json の meta.currentStepId は P0-13（doing）で、残っているのはメイン PM が行う検証だけ。",
+   "fix": "1 番目は「済（D-063）」と書いて削除する。2 番目は「セッションの終了（P1-A の終わり。07 §3 終了時の手順 1〜6、README §4b）」と一般化して残す。P1-A の立ち上げと G1 の合否を先頭に並べ替える。",
+   "target": "senior-pm"
+  },
+  {
+   "id": "senior-pm-03",
+   "severity": "medium",
+   "kind": "食い違い",
+   "where": "senior-pm.md §1 コミットの扱い（13行目）と禁止事項（10行目）、README §6 最終項目（171行目）、sub-pm.md §1 コミットの扱い（19行目）",
+   "problem": "README は「引継書を書き終えたロールは、自分でコミットするか、サブPM に頼んで『コミットした』と返すまでを 1 つの作業とする」と求めている。しかしシニアPM はコミットが禁止で、サブPM への連絡もメイン PM の明示が無いとできない。sub-pm.md の「連絡が無くても数分止まったらコミットする」の対象は senior_pm_advice.md だけで、senior-pm.md は入っていない。そのため、セッションを閉じるときに引継書をどう確定させるかの経路が無い。実際に 11-09 の区切りでは senior-pm.md v1.0 が未コミットで残り、12-01 にメイン PM が cf3da12 でまとめてコミットした。sub-pm.md 76行目にも「senior-pm の引継書を誰が頼むか」が未決のまま残っている。high にしない理由は次の 3 点。コミットの担当は D-051 でサブPM と一意に決まっている。欠けているのは契機だけ。漏れても README §4b-1 の git status の確認で拾える。",
+   "evidence": "README.md 171行目、sub-pm.md 19行目「シニアPM（docs/pm/senior_pm_advice.md）は連絡してこないので、更新が数分止まったらコミットする」、sub-pm.md 76行目、cf3da12 のメッセージ「前のセッションで未コミットだった分をメイン PM がまとめてコミット」（docs/handover/agents/senior-pm.md を含む）。",
+   "fix": "senior-pm.md §1 コミットの扱いに次を足す。「本ファイルの更新もサブPM の定型コミットに乗る（D-051）。書き終えたら team-lead に『引継書 senior-pm.md を更新した（未コミット）』と SendMessage し、コミットはメイン PM から sub-pm に頼んでもらう」。持ち主が sub-pm.md 19行目の対象に docs/handover/agents/senior-pm.md も足すよう、指摘を回す。",
+   "target": "senior-pm"
+  },
+  {
+   "id": "senior-pm-04",
+   "severity": "medium",
+   "kind": "抜け",
+   "where": "senior-pm.md §1 編集してよいファイル（12行目）・§4（自分の引継書を更新する契機）",
+   "problem": "本ファイルは編集してよいとあるが、いつ・何を更新するかが無い。07 §3 終了時 3 では、更新の順序が「各エージェントの agents/<名前>.md → サブPM → …」と決まっている。README §4b-3 は「各常駐エージェントの引継書が現在の状態に更新済み」を求め、README §6（151行目）は「頼まれた側は終わったら必ず完了を送る（各エージェントの引継書にも記載）」としている。しかし senior-pm.md には、この完了の連絡も書かれていない（読み手の issue ⑤ は妥当）。",
+   "evidence": "docs/07_phase_plan.md 80行目（終了時 3 の順序）、README.md 100行目（§4b-3）・151行目、senior-pm.md に「完了」を送る記述が無い（grep で確認）。",
+   "fix": "§4 に次を足す。「助言を送ったら §3 の助言の履歴に 1 行足す。セッションを閉じる前（メイン PM の合図、07 §3 終了時 3）に §3・§4・§6 とヘッダーを更新し、team-lead に完了を SendMessage する（返事が必要な依頼には必ず完了を返す。README §6）」。",
+   "target": "senior-pm"
+  },
+  {
+   "id": "senior-pm-05",
+   "severity": "medium",
+   "kind": "食い違い",
+   "where": "senior-pm.md §1 連絡経路（11行目）と §5 作業上の注意（72行目）・§4-1（41行目）",
+   "problem": "§1 は「プレーンな出力は相手に見えない」と書き、§5 と README §6 は「作業終了の通知（最終出力）はメイン PM に届く」と書いていて、互いに逆のことを言っている。さらに §4-1 は「報告は不要」としか書いておらず、再開した最初のターン（相談がまだ無いとき）の最終出力に何を書くかが無い。シニアPM はメイン PM のコンテキストを最大の制約としているのに、「見えない」と思い込むと長い最終出力を書く恐れがある（読み手の issue ③ は妥当）。",
+   "evidence": "senior-pm.md 11行目「プレーンな出力は相手に見えない」、72行目「稼働中のエージェントの『作業終了』通知はメイン PM に届く」、README.md 143行目、sub-pm.md 17行目「最終の返答（ターンの終わりのテキスト）はメイン PM に届くが、届けたいことは必ず SendMessage でも送る」。",
+   "fix": "§1 を次のように直す。「最終出力は作業終了の通知としてメイン PM に届くが、助言としては扱われない。助言は必ず SendMessage で送る」。§4-1 に次を足す。「再開直後のターンは SendMessage を送らず、最終出力は 1 行（例:『senior-pm 再開。相談待ち』）だけにする」。",
+   "target": "senior-pm"
+  },
+  {
+   "id": "senior-pm-06",
+   "severity": "low",
+   "kind": "食い違い",
+   "where": "senior-pm.md §1 禁止事項・編集してよいファイル（10・12行目）と、CLAUDE.md 絶対ルール 4・5、05 §6.5",
+   "problem": "CLAUDE.md の「絶対ルール（全ロール共通）」は、4 で日常連絡を sub-pm 宛てに、5 で作業後の docs/dev_log.md への追記を求めている。senior-pm.md は連絡先を team-lead だけ、編集を 2 ファイルだけに限っているが、CLAUDE.md の例外であることを書いていない。また 05 §6.5 は「senior_pm_advice.md 以外は編集しない」としており、本人の引継書を編集してよいという senior-pm.md と食い違う（根拠は 07 §3 終了時 3 にしか無い）。§2 で CLAUDE.md を最初に読ませるので、dev_log に書くべきかで迷う。dev_log には実際にシニアPM の記入は無く、運用は senior-pm.md のとおり。",
+   "evidence": "CLAUDE.md「絶対ルール（全ロール共通）」4・5、docs/05_process.md §6.5「ファイルは docs/pm/senior_pm_advice.md（助言の記録）以外は編集しない」、docs/dev_log.md にシニアPM の見出しが無い、07 §3 終了時 3。",
+   "fix": "§1 に次の 1 行を足す。「CLAUDE.md の絶対ルール 4（sub-pm 宛て）・5（dev_log への追記）はシニアPM には当てはまらない（05 §6.5 が優先。dev_log には書かない）。本ファイルの編集は 07 §3 終了時 3 による」。05 §6.5 の追補（引継書は可）を、メイン PM が検討するよう回す。",
+   "target": "senior-pm"
+  },
+  {
+   "id": "senior-pm-07",
+   "severity": "low",
+   "kind": "曖昧",
+   "where": "senior-pm.md §5 メイン PM の傾向（65行目）と、docs/pmo/pm_inbox.md の状態欄",
+   "problem": "「pm_inbox の『未』が 3 件を超えて放置されていたら」とあるが、pm_inbox の状態欄に「未」という語は無く、使われているのは「済（D-xxx）／送付済み／既定②で進行」。また PI-023 は D-062 で決着済みなのに「送付済み（07:30）」のまま、PI-022 にも「答えは未」が残っている。数え方が決まっていないので、決着済みのものを未決と数える恐れがある（sub-pm.md 79行目は「PI-022・023 は D-062 で済み」と書いている）。",
+   "evidence": "pm_inbox.md の PI-022 の状態「既定②で進行（メイン PM 了承）…自動選択の規則が原因かの答えは未」、PI-023 の状態「送付済み（07:30）」、D-062（PI-023 を採用）、sub-pm.md 79行目。",
+   "fix": "65行目に次の定義を足す。「未決＝状態欄に『済（D-xxx）』が無く、decision_log でも決着していないもの（例: PI-023 は表記が『送付済み』でも D-062 で済）」。pm_inbox の PI-022・023 の表記は、持ち主（サブPM）に直してもらうよう回す。",
+   "target": "senior-pm"
+  },
+  {
+   "id": "senior-pm-08",
+   "severity": "low",
+   "kind": "曖昧",
+   "where": "senior-pm.md §1 編集してよいファイル（12行目）・§2-2（22行目）・§3（30行目）と、docs/pm/senior_pm_advice.md の構成",
+   "problem": "記録ファイルの各回の「メイン PM の採否」欄は 3 回とも「（未記入）」で、1・2 回目の採否はファイル末尾（235・237行目、3 回目の後ろ）に別の行で書かれている。そのため「末尾に Edit で足す」と、次の助言はこの迷子の採否行の後ろに入る。§2-2 の「各回の採否欄と突き合わせる」でも、採否欄は空に見える。さらに形式の説明が食い違っている（ファイル冒頭は「要旨／助言／根拠／懸念・代替案＋採否を一行で追記」、引継書は「結論」を足した 5 項目）。また 21:40 の採否は D-024〜D-028 だが、§3 の履歴は D-024〜D-027 と書いている。",
+   "evidence": "senior_pm_advice.md 3行目（形式）、123・203・233行目（各回の採否は「（未記入）」）、235行目「メイン PM の採否（2026-11-07 22:00）… D-028（TL決定の追認）」、237行目（22:15 の採否）、senior-pm.md 36行目「D-024〜D-027」。",
+   "fix": "§2-2 に次を足す。「1・2 回目の採否はファイル末尾の 235・237行目、3 回目は D-061 にある。新しい助言は、この 2 行の後ろに足してよい」。形式は、ファイル冒頭の書式（結論の有無）とどちらかにそろえる。36行目は D-024〜D-028 に直す。",
+   "target": "senior-pm"
+  },
+  {
+   "id": "senior-pm-09",
+   "severity": "low",
+   "kind": "曖昧",
+   "where": "senior-pm.md §4-2 の 3 番目（45行目）",
+   "problem": "「D-058 の『達成が危ない目標』5 つ（チャンスの B-25 など）」とあるが、D-058 は区分を作っただけで、5 つの中身は書いていない。列挙しているのは D-062・qa_repro §2.3 の 156行目・status.json の I-038。指している先が少しずれているうえ、内訳も無いので数えにくい（読み手の issue ⑥。README §5 からは数えられるので low）。",
+   "evidence": "D-062「未達の 5 つ（チャンスの B-25 10R 2.4・6R 3.0pt、勝負どころの B-25 4.6・5.1pt、6R のピンチの B-27 打ち返せ 62.5%、10R の B-01 50.4%、B-10c r=−1 27.6%）」、docs/test_reports/qa_repro_2026-11-09.md 156行目 ①〜⑤、status.json の I-038。",
+   "fix": "「D-062 で確定した『達成が危ない目標』5 つ（①B-25 チャンス ②B-25 勝負どころ ③B-27 6R のピンチ ④B-01 10R ⑤B-10c。値の正は qa_repro §2.3 の 156行目、課題は I-038）」と書き直す。",
+   "target": "senior-pm"
+  },
+  {
+   "id": "senior-pm-10",
+   "severity": "low",
+   "kind": "抜け",
+   "where": "senior-pm.md §4-2 の 4 番目（46行目）・§5 判断基準",
+   "problem": "G1 の合否の相談に備える根拠に、D-062 の「報告の決まり」（バランスの報告は凍結した測り方の全 R を載せ、合否の正はリードQA の再現の値）と、QS-01・REQ-004 ③ の物差しをフェーズの到達に置き換えたことが入っていない。一部の R だけで合格と報告した事故（README §6）への対策なので、G1 の助言では外せない。",
+   "evidence": "D-062「報告の決まり: バランスの報告には凍結した測り方の R をすべて載せ、合否の正はリードQA の再現の値とする」「06 QS-01・REQ-004 ③ の物差しを…フェーズの到達…に置き換え」、README.md 163〜164行目。",
+   "fix": "46行目に次を足す。「D-062（全 R を載せる・合否の正はリードQA の再現・QS-01／REQ-004 ③ はフェーズの到達）」。",
+   "target": "senior-pm"
+  },
+  {
+   "id": "senior-pm-11",
+   "severity": "low",
+   "kind": "古い",
+   "where": "senior-pm.md ヘッダー（3行目）・§3 見出し（27行目）・§3 番号の最新値（33行目）",
+   "problem": "ヘッダーは「v1.0 / 最終更新: 2026-11-09 02:30 / 記入者: senior-pm」、§3 の見出しは「（2026-11-09 02:30）」のまま。しかし本文は 12-01 の D-063 を反映していて、変更履歴には v1.0.1（2026-12-01、メイン PM）がある。33行目の「終了時点で」も、どの時点かが分からない（読み手の issue ①・⑧ は妥当）。",
+   "evidence": "senior-pm.md 3・27・33・82行目。5071d0a（メイン PM が現在地と番号を D-063・I-039 に更新）。",
+   "fix": "ヘッダーを「v1.0.1 / 最終更新: 2026-12-01 / 記入者: メイン PM」に、§3 の見出しを「（2026-12-01 時点）」に直す。33行目は「2026-12-01 時点。最新は node tools/handover/id_latest.mjs で確かめる」にする。",
+   "target": "senior-pm"
+  },
+  {
+   "id": "senior-pm-12",
+   "severity": "low",
+   "kind": "抜け",
+   "where": "senior-pm.md §1 使うツール・手順 3（17行目）",
+   "problem": "記録の見出しには「YYYY-MM-DD HH:MM」を書くが、時刻の確かめ方が無い。README §6 には「記録に書く時刻は date で確かめる（20〜60 分ずれた）」がある。§2-4 で README §6 を読ませるので、拾えはする（読み手の issue ⑦）。",
+   "evidence": "README.md 147行目、senior-pm.md 12・17行目。",
+   "fix": "手順 3 に「見出しの時刻は date '+%Y-%m-%d %H:%M' で確かめてから書く」を足す。",
+   "target": "senior-pm"
+  },
+  {
+   "id": "senior-pm-13",
+   "severity": "low",
+   "kind": "抜け",
+   "where": "senior-pm.md §1 連絡経路（11行目）",
+   "problem": "SendMessage が、ToolSearch で読み込んでから使う遅延ツールになっている環境がある（この検証環境ではそうなっている）。しかし引継書のどこにも読み込みの手順が無い。sub-pm.md には ArtifactData の読み込み手順だけがある。実際に起動したときも同じかは未確認（読み手の issue ⑨）。",
+   "evidence": "docs/handover・CLAUDE.md・05・07 を grep すると、ToolSearch は sub-pm.md 22行目（select:ArtifactData）だけ。",
+   "fix": "§1 に「SendMessage が一覧に無ければ、ToolSearch で select:SendMessage を読み込んでから送る」の 1 行を足す。",
+   "target": "senior-pm"
+  },
+  {
+   "id": "cross-01",
+   "severity": "high",
+   "kind": "食い違い",
+   "where": "docs/handover/README.md §5（L136）・§4 手順3（L93）・§4b-5（L102）／agents/sub-pm.md §1「ダッシュボードの確認」（L21-25）",
+   "problem": "README §5 は「次のセッションの最初に、サブPM が status.json から同期する（§4 の手順 3）」と書いている。ところが §4 の手順 3 がサブPM に頼むのは「版が dashboard_sync_state.json と合っているか確かめて」だけで、同期の指示は無い。sub-pm.md の確認手順も ArtifactData の version と sync_state の datasetVersion を比べるだけで、どちらも 10 なので「合っている」で通る。しかも「合わないときも勝手に版を作り直さない」とある。書いてあるとおりに進めると、ダッシュボードは 11/08 14:58 の状態のまま P1-A に入る。07 §3 の 30 分の成功基準（ダッシュボードの版が合っている）も、内容が古いのに満たされたと判定される。また §4b-5 は閉じる前に「同期済み」を求めているが、§5 は同期を次のセッションに回していて、README の中で食い違っている。",
+   "evidence": "README L136「同期できていない（版 10、syncedStatusUpdatedAt は 2026-11-08 14:58 のまま…）。次のセッションの最初に、サブPM が status.json から同期する（§4 の手順 3…）」／L93「ダッシュボードの版（ArtifactData の datasets/meta）が dashboard_sync_state.json と合っているか確かめて」／L102「ダッシュボードが最後のステップの区切りで同期済み」／sub-pm.md L23「version が datasetVersion と同じか…を確かめる」・L25「勝手に版を作り直さない」／dashboard_sync_state.json: datasetVersion 10、syncedStatusUpdatedAt 2026-11-08T14:58:13／status.json meta.updatedAt 2026-12-01T23:54:51／subpm_board §4 の最後の行は 11/08 14:59 の版 10",
+   "fix": "README §4 の手順 3 を「…確かめ、status.json の updatedAt が sync_state の syncedStatusUpdatedAt より新しければ、sub-pm.md §1 の同期手順で同期して新しい版を報告して」に直す。sub-pm.md の確認手順に「status.json の updatedAt と syncedStatusUpdatedAt を比べる」を足す。§4b-5 には「P0 の終わりは例外で、同期は次のセッションの最初（§5）」と注記する。",
+   "target": "cross"
+  },
+  {
+   "id": "cross-02",
+   "severity": "high",
+   "kind": "古い",
+   "where": "docs/handover/agents/sub-pm.md §3（L50-54、L71-81）・§4 手順2（L93-95）",
+   "problem": "サブPM は最初に起動するハブで、README §4 の手順 3 では「現在の工程と判断待ち」を報告する役でもある。その引継書の現在地が「G0 合格、P0-8b 待ち、currentStepId は P0-8b」のままになっている。pm_inbox の未決として PI-001・004・010・011・012・016 を挙げ、承認用サマリーの確定・ui-designer を残すか・README §5 の下書きを誰が書くかの答えも待っていることになっている。README §5・pm_inbox・status.json では、どれも D-063 で済んでいる（P0-8 は done、現在地は P0-13、ユーザーに聞くものは無い）。このファイルだけを読んで報告すると、現在地と判断待ちを誤って報告し、07 §3 の 30 分の成功基準（サブPM が現在地と判断待ちを正しく報告する）を外す。README L135 は「各ロールの引継書は v1.0 でコミット済み」と書くだけで、§4b-3 の「現在の状態に更新済み」を満たしていない。",
+   "evidence": "sub-pm.md L52「currentStepId は P0-8b」・L80「pm_inbox の未決: P0-8b でユーザーに聞くもの（PI-001・004・010・011・012・016）」・L73-76 の待ち（承認用サマリーの確定、メイン PM の答え 3 件）・L71「次のセッションに残すかはメイン PM の判断」／README L108-111・L126「ユーザーに聞くものは無い（P0-8b の項目はすべて D-063 で済）」・L79・L135「ui-designer は役目を終えた」／pm_inbox L125「2026-12-01 … PI-001・004・010・011・012・016 と周知を済に」／status.json meta.currentStepId=P0-13・P0-8 done",
+   "fix": "sub-pm.md §3 を D-063 の後の状態に書き直す。現在地は P0-13 で次は P1-A。判断待ちは無し。承認用サマリーは cf3da12・f753c70 で確定。ui-designer は終了。README §5 は v1.0。残りはダッシュボードの同期と P0-13 の完了。§4 手順 2 の「承認なら」の枝は済んだ分を消し、P1-A の開始を先頭にする。すぐに直せないなら、§3 の冒頭に「11/09 時点。現在地は README §5 と status.json を正とする」と 1 行入れる。",
+   "target": "cross"
+  },
+  {
+   "id": "cross-03",
+   "severity": "medium",
+   "kind": "食い違い",
+   "where": "agents/sub-pm.md §3 待っているもの（L74）・自分を待っている相手（L77-79）／agents/pmo.md §3 待っているもの（L91）・自分を待っている相手（L93-95）",
+   "problem": "ダッシュボードの同期で、サブPM と PMO が互いを待っている。サブPM（07:45）は「PMO の status.json の更新（P0-7 を完了、P0-8b へ）が来たら同期する」と待っている。PMO（07:36）は「07:33 版を連絡済み。サブPM の G0 合格の区切りでの同期とコミットを待つ」と書いている。サブPM の「自分を待っている相手」には PMO（同期）が無い。実際に G0 合格の区切り（07:33 版）は同期されず、sync の記録は 11/08 14:59 の版 10 で止まっている。",
+   "evidence": "sub-pm.md L74「PMO: status.json の更新（P0-7 を完了、P0-8b へ）。更新が来たら、ダッシュボードを同期する」／pmo.md L91「サブPM: G0 合格の区切りでのダッシュボード同期とコミット（07:33 版を連絡済み）」・L94「サブPM: status.json の更新の連絡…ステップの区切りで同期・コミットする」／status.json activity 2026-11-09T07:33:36 PMO「G0 合格を反映」／subpm_board §4 の最後の行は 11/08 14:59 の版 10",
+   "fix": "sub-pm.md の「待っているもの」から PMO の更新を外す（07:33 版は届いている）。「自分を待っている相手」に「PMO: 区切りでのダッシュボード同期（未実施。次のセッションの最初に行う）」を足す。pmo.md には「区切りの更新を送ったら、次の見回りで sync_state の syncedStatusUpdatedAt を確かめ、ずれていればサブPM に 1 行で知らせる」を足す。",
+   "target": "cross"
+  },
+  {
+   "id": "cross-04",
+   "severity": "medium",
+   "kind": "古い",
+   "where": "docs/handover/agents/pmo.md §3（L78-95）・§4 手順2（L107）",
+   "problem": "PMO の引継書は status.json の版を「updatedAt 2026-11-09T07:33:36、done 11、P0-8 が doing（current）、未完了 22 件」としている。実物は 2026-12-01T23:54:51 にメイン PM が代行で更新していて、P0-8 は done、done 12、current は P0-13（60%）、I-001 は閉じて未完了 21 件。§4 手順 2 の P0-8b の作業（I-001 を閉じる、P0-8 を done にする）は一部をメイン PM が済ませたが、残り（I-014・I-025・I-028・I-032）は手つかず。pmo.md と sub-pm.md は「status.json は PMO だけが直す正本」としているが、12/01 の代行の更新を知らない。",
+   "evidence": "pmo.md L79「updatedAt 2026-11-09T07:33:36+09:00」・L80「done 11」・L81「P0-8 ユーザー承認 8b（current、10%）」・L85「未完了 22 件」／status.json meta.updatedBy「メイン PM（PMO 不在のため代行）」、P0-8 done、doing は P0-13 だけ／activity 2026-12-01T23:54:51「P0-8 を完了、current を P0-13 に。I-001 を閉じた」",
+   "fix": "pmo.md §3 を 12/01 の版に更新する。§4 手順 1 に「12/01 にメイン PM が代行で更新した。check_status.cjs で検証し、activity に PMO の確認を残す」を足す。手順 2 は「残りの I-014・I-025・I-028・I-032 を D-063 に合わせて閉じるか、次の一手を直す」に書き換える。",
+   "target": "cross"
+  },
+  {
+   "id": "cross-05",
+   "severity": "medium",
+   "kind": "食い違い",
+   "where": "docs/pmo/status.json の issues（I-014・I-025・I-028・I-032 の action）／README §5（L109-110、L136）",
+   "problem": "README §5 は「status.json は 2026-12-01 の P0-8b 承認まで更新済み」と書いている。ところが I の正本である status.json の課題の action（次の一手）は、P0-8b の前のままになっている。I-025「P0-8b でユーザーが案を選ぶ」、I-032「Emulator の導入は P0-8b でユーザーが判断」、I-028「残りのユーザー確認（トーン・絵柄の段取り・https）を P0-8b で聞く」、I-014「P0-8b で残存リスクとしてユーザーに示す」。D-063 ではどれも決まっている（案A、エミュレーションのまま、7:3・見本帳、残存リスクとして受け入れ）。tech-lead.md §4.3 も「I-025 は案A に決まった」と書いていて、正本と食い違う。",
+   "evidence": "status.json I-025 action「P0-8b でユーザーが案を選ぶ（…PI-010）」、I-032「Emulator の導入は P0-8b でユーザーが判断（PI-012）」、I-028「…を P0-8b で聞く」、I-014「P0-8b で残存リスク…としてユーザーに示す」／D-063 の ②③ と残存リスクの受け入れ／README L109-110・L136／tech-lead.md L62",
+   "fix": "PMO（不在ならメイン PM の代行）が、各課題の action を次の一手に直す。I-025 は「案A。P1-A の T1 で devcert.ps1 と serve --https（テックリード）」。I-032 は「残存リスクとして受け入れ（D-063）。公開の前にリードQA が要ると判断したら PI」。I-028 は「REQ-023・051 をリードQA が 06・traceability に反映」。I-014 は「受け入れ済み（D-063）。対策の実装は P1-C」。README §5 の「更新済み」は、直した後に書く。",
+   "target": "cross"
+  },
+  {
+   "id": "cross-06",
+   "severity": "medium",
+   "kind": "抜け",
+   "where": "README §0（L10）・§5（L111）／status.json の P0-13・meta.nextAction／agents/pmo.md §3 自分を待っている相手（L95）・§4 手順3（L108）",
+   "problem": "README §0 は「P0（企画・設計）は完了」と書いているが、status.json の P0-13 は doing で 60%。§5 は「P0 の終了条件は検証ワークフローの完了で満たす」と書くだけで、誰が P0-13 を done にして P1-A へ移すかを書いていない。status.json の nextAction も同じ。pmo.md は「P0 が終わったらフェーズ完了の進捗レポートを書く」とし、「メイン PM が待っている」とも書いている。しかし README §4・§4b・§5 にはこのレポートの担当も時期も無く、docs/pmo/reports/ にも P0 完了のレポートが無い（2026-11-07_2010・2026-11-09_0733 の 2 本だけ）。",
+   "evidence": "README L10「P0（企画・設計）は完了」・L111「…検証ワークフローの完了で満たす。currentStepId は P0-13」／status.json P0-13 doing 60（note「進捗 60% は見積り」）／meta.nextAction に P0-13 の完了と P0 のレポートが無い／pmo.md L95「メイン PM: …フェーズ完了時（P0 の終わり）の進捗レポート」・L108「P0 が終わったらフェーズ完了の進捗レポート（docs/pmo/reports/）を書く」／ls docs/pmo/reports の結果",
+   "fix": "README §5 に担当を明記する。例:「P0-13 の done、P1-A への currentStepId の移動、P0 完了の進捗レポートは、次のセッションの最初に PMO が行う（または検証の完了時にメイン PM が代行）」。§0 は「P0 は引継ぎ（P0-13）を残して完了」に直す。",
+   "target": "cross"
+  },
+  {
+   "id": "cross-07",
+   "severity": "medium",
+   "kind": "古い",
+   "where": "docs/handover/agents/lead-qa.md 冒頭（L4）・§3（L62、L107、L109）・§4 手順2（L130）／README §5",
+   "problem": "リードQA の引継書は「P0-8b 待ち」のまま。「待っているもの: P0-8b の結果だけ」、REQ-023（トーン）・REQ-051（絵柄）は「要明確化。P0-8b でユーザー確認」としている。D-063 でトーン 7:3、絵柄は P1-5 前半の見本帳と決まった。§4 の手順 2 には条件付きの枝があるが、README §5 の「次のフェーズに送ったもの」には、リードQA の残り（REQ-023・051 をテスト定義済にする、PI-008 などの受け入れを登録簿に書く）が無い。また D-063 がリードQA に割り当てた役目「公開の前にリードQA が Android Emulator が要ると判断したら改めてユーザーに聞く」が、lead-qa.md にも README にも無い。",
+   "evidence": "lead-qa.md L4「現在地は『G0 合格（D-062）、P0-8b（ユーザー承認）待ち』」・L107「要明確化 2（REQ-023 トーン、REQ-051 劇画の見本。P0-8b でユーザー確認）」・L109「待っているもの: P0-8b の結果だけ」／D-063 ③「公開の前にリードQA が要ると判断したら改めてユーザーに聞く」／README L109-110・L118-124（リードQA の残りが無い）",
+   "fix": "lead-qa.md §3 を承認後の状態に直す。§4 の手順 2 は「P1-A の最初の作業」として確定形で書く（REQ-023＝7:3、REQ-051＝P1-5 前半の見本帳、残存リスクの受け入れ 3 つを登録簿に）。§3 の未解決に D-063 の Emulator の再確認の役目を足す。README §5 にも 1 行入れる。",
+   "target": "cross"
+  },
+  {
+   "id": "cross-08",
+   "severity": "medium",
+   "kind": "食い違い",
+   "where": "docs/handover/agents/tech-lead.md §2 手順12（L34）・§3（L37、L52-54）と §4 手順3（L62）・§6 変更履歴",
+   "problem": "テックリードの引継書の中で、新旧の状態が混ざっている。12/01 のメイン PM の直しは §4.3 だけで、そこでは「I-025 は案A に決まった（PI-010、D-063）」となっている。§3 の見出しは「P0-8b 待ち」のまま。待っているものも「PI-010・011・012・005・008 の回答」「答えによって T1 と 06 §7.1 のプロジェクトが変わる」、担当の課題も「I-025（PI-010 の答え待ち）」のまま。§2 の手順 12 でも、とうに済んだ PI-005（D-043）・PI-008（D-059）を判断待ちとして挙げている。変更履歴に 12/01 の直しが無い。",
+   "evidence": "tech-lead.md L37「P0-8b〔ユーザーの企画承認〕待ち」・L53「ユーザーの回答（pm_inbox）: PI-010…PI-011…PI-012…PI-005…PI-008…」・L54「I-025（PI-010 の答え待ち）」 vs L62「I-025 は案A に決まった（PI-010、D-063）」／pm_inbox: PI-005 済（D-043）、PI-008 済（D-059）、PI-010・011・012 済（D-063）／git log 5071d0a",
+   "fix": "§3 を承認後の状態に直す。PI-010 は案A（T1 で devcert）、PI-011 は Chrome（ADR-0013 の範囲のまま、06 §7.1 は変えない）、PI-012 はエミュレーションのまま。I-025 は案A で T1 へ。§2 の手順 12 の PI の一覧は消す。変更履歴に v1.0.1（2026-12-01、メイン PM）を足す。",
+   "target": "cross"
+  },
+  {
+   "id": "cross-09",
+   "severity": "medium",
+   "kind": "誤り",
+   "where": "docs/handover/agents/lead-designer.md §3（L51）と §4 手順1（L69）／README §5（L108）・D-063",
+   "problem": "企画オーナーの引継書に「02・03・04 をこの後に直したら、承認する版のハッシュも直す」が残っている。これは承認の前の指示。D-063 と README §5 は、承認した版をコミット 50728ac で確定として記録している。一方で、同じ引継書の §4 の手順 1 は「P1-A の最初に GDD §8.1 を 7:3 に直す」。書いてあるとおりに進めると、02 を直したあとに承認用サマリーの「承認する版」を新しいハッシュに書き換え、ユーザーが承認した版の記録と食い違ってしまう。",
+   "evidence": "lead-designer.md L51「**02・03・04 をこの後に直したら、承認する版のハッシュも直す**」・L69「GDD §8.1 のトーンの比率を 7:3 に直す（D-063）」／README L108「承認した版は 02・03・04 のコミット 50728ac」／D-063「承認した版: …コミット 50728ac」",
+   "fix": "L51 を次のように直す。「承認した版は 50728ac で確定（D-063）。以後の 02〜04 の改訂は改訂履歴に D 番号を書く。承認用サマリーのハッシュは直さない」。",
+   "target": "cross"
+  },
+  {
+   "id": "cross-10",
+   "severity": "medium",
+   "kind": "曖昧",
+   "where": "README §5（L121）／agents/sub-pm.md §3（L63）・§4（L98）／agents/lead-designer.md §1 権限（L12-14）・§4 手順3（L71-76）／agents/lead-qa.md §1（L15）・§3（L87）・§4 手順4（L137）",
+   "problem": "B-01 と 6R のピンチの B-27 を「どのつまみで直すか」を、誰が、いつ、どの経路で決めるかが、文書ごとにばらばら。README は「P1-A の最初に決める」とだけ書き、決める人を書いていない。サブPM は「企画オーナー・リードQA・（必要なら）バランス担当で段取り」。企画オーナーは「相談役（バランス担当・リードQA から相談が来る）」で、相談を待つ側になっている。リードQA は「本番のエンジンで再現し…どちらで直すかを決める」と書くが、同じ文書の §1 では GDD の数値は企画オーナーの決定としている。常駐のバランス担当はいない（README §3）。時期も、README は「P1-A の最初」、リードQA は本番のエンジン（T2）ができた後のバランス調整の中。規則を変えるときの経路も、サブPM とリードQA は「提案欄を通す」、企画オーナーの §1 の権限は「GDD の数値・式・規則」は自分で決めてよい（提案欄は §12・§13 の目標を変えるときだけ）で、合わない。",
+   "evidence": "README L121「P1-A の最初に、どのつまみで直すかを決める」／sub-pm.md L63「規則を変えるなら GDD の変更なので、提案欄を通す」・L98「企画オーナー・リードQA・（必要なら）バランス担当で、最初のバランス調整の段取りを組む」／lead-designer.md L12「GDD の数値・式・規則・文章」・L71「相談役（バランス担当・リードQA から相談が来る）」・L72「P1-A の最初に一緒に切り分けて決める」／lead-qa.md L15「GDD の数値…→ 企画オーナーの決定」・L87「規則を変えるなら提案欄を通す」・L137「どちらで直すかを決める」／README L68「使い捨てエージェント」（常駐のバランス担当なし）",
+   "fix": "README §5 と 3 つの引継書を、次の形にそろえる。「決めるのは企画オーナー、切り分けの実測はリードQA、段取りの起点はサブPM。時期は T2 のエンジンが sim で回るようになった後の最初のバランス調整」。規則（02 §4.5）の変更の経路は、「企画オーナーの権限内で可。目標を変える場合だけ提案欄」か「全員が提案欄を通す」のどちらかに統一し、lead-designer.md §1 に書く。",
+   "target": "cross"
+  },
+  {
+   "id": "cross-11",
+   "severity": "medium",
+   "kind": "食い違い",
+   "where": "README §6 最後の項目（L171）／agents/pmo.md L19・L28、tech-lead.md L10・L19、lead-qa.md L17・L32、lead-designer.md L18・L31、senior-pm.md L10・L13／05 §6.1",
+   "problem": "README §6 は再発防止として「引継書を書き終えたロールは、自分でコミットするか、サブPM にコミットを頼んで『コミットした』と返すまでを 1 つの作業とする」と書いている。しかし PMO・テックリード・リードQA・企画オーナー・シニアPM の引継書は、どれも git commit を禁止し、コミットはサブPM と定めている（05 §6.1・D-051 も、コミットはサブPM とメイン PM だけ）。また「『コミットした』と返す」の主語が、頼んだ側か、サブPM か、はっきりしない。",
+   "evidence": "README L171「自分でコミットするか、サブPM にコミットを頼んで『コミットした』と返すまでを 1 つの作業とする」／pmo.md L19「git commit・push（コミットはサブPM がする…）」／tech-lead.md L10「git commit（コミットは sub-pm がする）」／lead-qa.md L17／lead-designer.md L18／senior-pm.md L10「git commit・push はしない」",
+   "fix": "README L171 を次のように直す。「引継書を書き終えたロールはサブPM にコミットを頼み、サブPM が『コミットした（ハッシュ）』と返すのを確かめるまでを 1 つの作業とする（自分でコミットできるのはサブPM とメイン PM だけ）」。",
+   "target": "cross"
+  },
+  {
+   "id": "cross-12",
+   "severity": "medium",
+   "kind": "食い違い",
+   "where": "README §2 文書の地図（L29）／agents/tech-lead.md 禁止事項（L10）・編集してよいファイル（L18）／agents/lead-designer.md 編集してよいファイル（L30）",
+   "problem": "README の文書の地図は、04（UI 設計）の管理を「企画オーナー（体験）＋テックリード（技術）」としている。ところがテックリードの引継書は 04 の編集を禁止していて（読むだけ）、編集してよいのは 03 と docs/tech/** だけ。企画オーナーの引継書では、04 は企画オーナーが編集し、技術の点はテックリードに確かめるだけになっている。04 の技術の値を誰が書き換えるのかが食い違っている。",
+   "evidence": "README L29「`docs/04_ui_visual_design.md` | … | 企画オーナー（体験）＋テックリード（技術）。裁定は D-026」／tech-lead.md L10「00・02・04・05・06・07・CLAUDE.md…の編集（読むだけ）」／lead-designer.md L30「`docs/04_ui_visual_design.md`（体験・UI の部分。寸法・描画方式などの技術はテックリードに確かめる）」",
+   "fix": "README L29 を実際の運用に合わせる。例:「編集は企画オーナー。技術の値はテックリードが 03 で決め、企画オーナーが 04 に写す。裁定は D-026」。テックリードにも 04 を編集させるなら、tech-lead.md の禁止事項と編集してよいファイルを直す。",
+   "target": "cross"
+  },
+  {
+   "id": "cross-13",
+   "severity": "medium",
+   "kind": "抜け",
+   "where": "docs/07_phase_plan.md §3 終了時 手順5（L82）／README 全体",
+   "problem": "07 §3 は、終了時に「次のセッションの開始 30 分の成功基準（全員が起動し、サブPM が現在地と判断待ちを正しく報告し、ダッシュボードの版が合っている）を README に書く」としている。README にはこの成功基準の節が無い（「30 分」「成功基準」で検索しても見つからない）。そのため、cross-01・cross-02 のずれ（同期していない・サブPM の現在地が古い）に気づける物差しが無い。",
+   "evidence": "07 L82／`grep -n \"30 分\\|成功基準\" docs/handover/README.md` の結果は 0 件",
+   "fix": "README §4 の末尾か §5 に、成功基準を具体的な値で書く。例: ①6 名が起動 ②サブPM が「P0 完了（P0-13 を閉じる）、次は P1-A、ユーザーの判断待ちなし」と報告 ③ダッシュボードの meta.version が 11 以上で、syncedStatusUpdatedAt が status.json の 2026-12-01T23:54:51 以降。外れたら §6 に書き戻す。",
+   "target": "cross"
+  },
+  {
+   "id": "cross-14",
+   "severity": "low",
+   "kind": "誤り",
+   "where": "README §5（L116）／agents/sub-pm.md §3（L55）／agents/lead-qa.md §2 手順8（L54）",
+   "problem": "G0 のレポートを「adversarial_G0_2026-11-08.md・_r2.md・_r3.md」と略して書いている。この略し方では adversarial_G0_2026-11-08_r2.md と読めるが、そのファイルは無い。実物は adversarial_G0_2026-11-09_r2.md・_r3.md（日付が違う）。tech-lead.md（L31）と lead-designer.md（L43）は正しい名前で書いていて、文書の間で食い違っている。",
+   "evidence": "ls docs/test_reports: adversarial_G0_2026-11-08.md・adversarial_G0_2026-11-09_r2.md・adversarial_G0_2026-11-09_r3.md／README L116「`docs/test_reports/adversarial_G0_2026-11-08.md`・`_r2.md`・`_r3.md`」",
+   "fix": "3 か所とも正しい名前で書く（adversarial_G0_2026-11-09_r2.md・adversarial_G0_2026-11-09_r3.md）。",
+   "target": "cross"
+  },
+  {
+   "id": "cross-15",
+   "severity": "low",
+   "kind": "食い違い",
+   "where": "README §6 利用上限の手順1（L154）／decision_log D-054／agents/sub-pm.md §5（L117 と L120）・tech-lead.md §5（L81）",
+   "problem": "利用上限で止まったときに、中断時点を誰がコミットするかが食い違っている。D-054 と sub-pm.md L117 は「サブPM が中断時点をコミットし、メイン PM に 3 行で報告」。README §6 の手順 1 は「メイン PM が snapshot としてコミットする」。sub-pm.md は L120 で、実例としてメイン PM が保存した（48aee2b）と書いていて、ファイルの中でも 2 通りになっている。",
+   "evidence": "D-054「上限に当たったら、サブPM は中断時点をコミットし、メイン PM に 3 行で報告する」／README L154「メイン PM が、止まった時点の未コミットを snapshot としてコミットする（例 48aee2b）」／sub-pm.md L117・L120",
+   "fix": "手順を 1 つにそろえる。例:「最初に起きた人がサブPM に知らせる → サブPM が中断時点をコミット（サブPM が止まっているときはメイン PM）」。README §6 と sub-pm.md の両方に書く。",
+   "target": "cross"
+  },
+  {
+   "id": "cross-16",
+   "severity": "low",
+   "kind": "古い",
+   "where": "docs/05_process.md §6.1（L160）・§6.4（L182）／README §3（L86）・§6（L158）／agents/sub-pm.md（L10、L99、L117）",
+   "problem": "05 が後の決定に追いついていない。§6.1 は同期を「PMO の更新を受けて」行うと書いていて、D-024 と引継書の「ステップの区切りでだけ」と合わない。§6.4 はワークフローの規模を「1 回 10 エージェント前後」と書いているが、D-054・README §6・sub-pm.md は「15 エージェント以内」。",
+   "evidence": "05 L160「PMO の更新を受けて…同期手順を実行し」／L182「規模の目安は 1 回 10 エージェント前後」／README L86「サブPM がステップの区切りでだけ行う（D-024）」・L158「15 エージェント以内、D-054」",
+   "fix": "メイン PM が 05 §6.1 に「ステップの区切りでだけ（D-024）」を、§6.4 に「おおむね 15 エージェント以内（D-054）」を入れる。",
+   "target": "cross"
+  },
+  {
+   "id": "cross-17",
+   "severity": "low",
+   "kind": "曖昧",
+   "where": "README §3（L84）／05 §6.3（L177）・§6.5／agents/senior-pm.md §1（L10、L13）／agents/sub-pm.md §1（L17、L19）",
+   "problem": "README §3 と 05 §6.3 は「メイン PM がサブPM 以外へ直接送るのは、体制変更と重要判断の伝達だけ」と書いている。しかし 05 §6.5 と senior-pm.md では、メイン PM はシニアPM に直接相談する。この相談が例外だと書いていない。また senior-pm.md は「メイン PM の指示でサブPM にコミットを依頼する」ことを認めているが、sub-pm.md は「シニアPM は連絡してこない」「サブPM からは連絡しない」と書いていて、受け口の扱いがずれている。",
+   "evidence": "README L84／05 L177／senior-pm.md L10「例外はメイン PM が明示した事務連絡（例: …コミットをサブPM に頼んで）」・L13「急ぐときはメイン PM の指示でサブPM にコミットを依頼する」／sub-pm.md L19「シニアPM（docs/pm/senior_pm_advice.md）は連絡してこないので」",
+   "fix": "README §3 に「シニアPM への相談（05 §6.5）は例外」と足す。sub-pm.md に「シニアPM が、メイン PM の指示でコミットを頼んでくることがある」と足す。",
+   "target": "cross"
+  },
+  {
+   "id": "cross-18",
+   "severity": "low",
+   "kind": "食い違い",
+   "where": "CLAUDE.md 絶対ルール5（L18-19）／agents/senior-pm.md（L10、L12）・05 §6.5／agents/tech-lead.md（L10）・lead-qa.md（L18）",
+   "problem": "CLAUDE.md は全ロール共通として、作業後に dev_log へ追記すること、仕様と食い違う変更は decision_log の「提案」欄に書くことを求めている。シニアPM（05 §6.5 も同じ）は「senior_pm_advice.md 以外は編集しない」。テックリードとリードQA は decision_log の編集を禁止され、提案はサブPM 経由になっている。共通ルールと各ロールの権限が食い違っている。",
+   "evidence": "CLAUDE.md L18「作業後は docs/dev_log.md に追記」・L19「decision_log.md の『提案』欄に書いて」／senior-pm.md L10「docs/pm/senior_pm_advice.md と本ファイル以外は編集しない」／tech-lead.md L10「decision_log…の編集（読むだけ）」／lead-qa.md L18",
+   "fix": "CLAUDE.md のルール 5 に例外を書く（シニアPM は dev_log 不要、提案は担当ロールがサブPM 経由で提案欄へ）。または各引継書に、共通ルールとの関係を 1 行入れる。",
+   "target": "cross"
+  },
+  {
+   "id": "cross-19",
+   "severity": "low",
+   "kind": "古い",
+   "where": "docs/pmo/pm_inbox.md PI-022・PI-023（L76-77）／agents/sub-pm.md §3（L80）／agents/lead-qa.md（L84-85）・lead-designer.md（L54）",
+   "problem": "サブPM の引継書は「PI-022・023 は D-062 で済み」と書いている。正本の pm_inbox では、PI-023 は「送付済み（07:30）」のままで、済になっていない。PI-022 も「自動選択の規則が原因かの答えは未」のまま。リードQA と企画オーナーの引継書では、すでに答えが出ている（規則を戻すと −8.7pt で、規則が主な原因）。",
+   "evidence": "pm_inbox L77 PI-023 の最後の列「送付済み（07:30）」・L76 PI-022「自動選択の規則が原因かの答えは未」／sub-pm.md L80／lead-qa.md L85、lead-designer.md L54「リードQA の試しで規則を戻すと −8.7pt」",
+   "fix": "サブPM が pm_inbox の PI-023 を「済（D-062）」に、PI-022 を「原因の答え: 規則が主因（qa_repro・dor_backlog の B-01 の行）」に直す。",
+   "target": "cross"
+  },
+  {
+   "id": "cross-20",
+   "severity": "low",
+   "kind": "食い違い",
+   "where": "agents/lead-designer.md 冒頭（L3-4）・§3（L50-51、L62）・§6／agents/senior-pm.md 冒頭（L3）・§3 見出し（L27-28）・§4 手順2（L43）／README §5（L135）",
+   "problem": "12/01 の部分的な直しで、引継書の中に新旧が混ざっている。lead-designer.md は、冒頭は承認済み（D-063）だが、§3 の最初の 2 項目は「ユーザー承認（P0-8b）待ち」「メイン PM が…ユーザーに承認を頼む」のまま。版の行も「v1.0／2026-11-09 08:05」のままで、変更履歴の v1.0.1（12/01）と合わない。senior-pm.md は見出しが「2026-11-09 02:30」なのに、本文には D-062（07:31）と D-063（12/01）が入っている。§4 で最初に挙げる「来そうな相談」も、済んだ P0-8b の出し方のまま。README L135 は「各ロールの引継書は v1.0 でコミット済み（cf3da12・de4005d）」と書いているが、3 本は 4ebc41c・5071d0a で直されている。",
+   "evidence": "lead-designer.md L4（承認済み） vs L50「ユーザー承認（P0-8b）待ち」・L51／L3「v1.0 / 最終更新: 2026-11-09 08:05」 vs L111 v1.0.1／senior-pm.md L3・L27「2026-11-09 02:30」 vs L28「P0-8b は 2026-12-01 にユーザーが承認した」・L43／README L135",
+   "fix": "版の行と §3 の見出しを v1.0.1・2026-12-01 に直す。lead-designer §3 の最初の 2 項目を承認後の文にする。senior-pm §4 の手順 2 の先頭を「P1-A の立ち上げ」にする。README L135 に 4ebc41c・5071d0a を足す。",
+   "target": "cross"
+  },
+  {
+   "id": "cross-21",
+   "severity": "low",
+   "kind": "古い",
+   "where": "CLAUDE.md 1 行目／README §0（L9）／agents/lead-qa.md（L7）・tech-lead.md（L7）・lead-designer.md（L7）",
+   "problem": "タイトルは D-063 で『リングライン —拳で描く人生曲線—』に決まり、README L10 もそう書いている。それなのに CLAUDE.md は「タイトル未定・仮称 g_boxing」、README L9 は「仮タイトル候補は GDD §0.1」、3 つの引継書は「仮タイトル」「〔仮〕」のまま。",
+   "evidence": "CLAUDE.md L1「タイトル未定・仮称 g_boxing」／README L9 と L10／lead-qa.md L7「『リングライン』〔仮〕」／D-063 ①",
+   "fix": "CLAUDE.md（メイン PM）・README L9・各引継書の「仮」を外し、正式なタイトル（D-063）にする。",
+   "target": "cross"
+  },
+  {
+   "id": "cross-22",
+   "severity": "low",
+   "kind": "食い違い",
+   "where": "agents/sub-pm.md §2 手順6（L44）・§3（L81）／agents/lead-designer.md §2 手順4（L40）／docs/pmo/subpm_board.md L-16",
+   "problem": "企画オーナーへの申し送りの最新を、sub-pm.md §3 と id_latest は L-16 としている。一方で、読む順の説明は sub-pm.md・lead-designer.md とも「L-1〜L-15」のまま。L-16（03 v1.2 に合わせた 04 の修正 7 点）は企画オーナー宛てなのに、企画オーナーの読む範囲から外れていて、済んだかどうかも書いていない。",
+   "evidence": "sub-pm.md L44「申し送り L-1〜L-15」・L81「L-16（次は L-17）」／lead-designer.md L40「申し送り L-1〜L-15 の対応」／subpm_board L70 L-16／id_latest: L-16",
+   "fix": "両方の範囲を「L-1〜L-16」に直し、L-16 の状態（済か、P1-B の DoR か）を lead-designer.md §3 に書く。",
+   "target": "cross"
+  },
+  {
+   "id": "cross-23",
+   "severity": "low",
+   "kind": "曖昧",
+   "where": "agents/tech-lead.md §3 番号の最新値（L56）／agents/lead-qa.md §3.2 番号の最新値（L119）／README §2 ID の地図",
+   "problem": "実機確認の ID の DEV-13 を、テックリード（03 の実機の確認は DEV-13 まで）とリードQA（自分が振る番号として DEV-13）の両方が「自分の番号」として挙げている。次の DEV-14 を誰が振るか、正本がどこかが決まっていない。README の ID の地図にも id_latest.mjs にも DEV が無い。",
+   "evidence": "tech-lead.md L56「実機の確認は DEV-13」／lead-qa.md L119「QE-19、QS-09、QU-10、SC-06、DEV-13…」／README L43-55 に DEV の行が無い",
+   "fix": "README の ID の地図に「DEV-nn: 振るのはリードQA（正本は 06 か device_checklist.md）、03 は引用だけ」を足す。tech-lead.md の番号の最新値の行は「引用」に直す。",
+   "target": "cross"
+  },
+  {
+   "id": "cross-24",
+   "severity": "low",
+   "kind": "抜け",
+   "where": "agents/lead-qa.md §3.2 待っているもの・自分を待っている相手（L109-112）・§4 手順3（L131）／agents/tech-lead.md §3（L55）・§4 手順2-3（L61-62）／agents/lead-designer.md §3（L64）",
+   "problem": "P1-A の冒頭の DoR で、待ちの関係が片方にしか書かれていない。リードQA は「テックリード・企画オーナーが T1・T2 のタスク仕様の DoR 判定を待っている」と書くが、テックリードが書くと約束しているのは T1 の DoR だけ（T2 は分割の案だけ）。リードQA の「待っているもの」には、テックリードの分割の案と仕様が無い。企画オーナーの引継書は「自分を待っている相手: なし」で、T1・T2 の DoR にも触れていない。",
+   "evidence": "lead-qa.md L109「待っているもの: P0-8b の結果だけ」・L112「テックリード・企画オーナー: P1-A の冒頭の T1・T2 のタスク仕様の DoR 判定」／tech-lead.md L55「sub-pm・リードQA が タスク分割と T1 の DoR を待つ」・L62「基盤（T1）の DoR を書く」／lead-designer.md L64",
+   "fix": "tech-lead.md §4 に「T2 の仕様と DoR の案もリードQA に送る（返事が必要）」を足す。lead-qa.md の「待っているもの」に「テックリードのタスク分割と T1・T2 の仕様」を足す。企画オーナーに関わる点（T2 の選択肢・オートの企画意図の確認）があるなら、lead-designer.md §4 に足す。無いなら lead-qa.md から企画オーナーを外す。",
+   "target": "cross"
+  },
+  {
+   "id": "cross-25",
+   "severity": "low",
+   "kind": "抜け",
+   "where": "README §2 文書の地図（L21-41）／CLAUDE.md ドキュメント構成（L42-46）／agents/sub-pm.md（L18、L34-35）・pmo.md（L27）",
+   "problem": "README の文書の地図に、引継ぎで使う道具の tools/handover/（id_latest.mjs・check_handover.mjs。サブPM が編集し、機械チェックに使う）、tools/model_check/（企画オーナーのもの、P1-A の出発点）、docs/dev_log.md、docs/qa/tools/ が無い。CLAUDE.md の構成図にも tools/handover/ が無い。また README は tools/pmo/ の管理を「PM／サブPM」としているが、CLAUDE.md は「PMO／サブPM」で、pmo.md でも PMO が pmo_lib.cjs・check_status.cjs を編集する。",
+   "evidence": "README L38-39「tools/workflows/ … サブPM」「tools/pmo/ … PM／サブPM」／CLAUDE.md L44「pmo/ …（PMO／サブPM）」／sub-pm.md L18「tools/handover/*」・L34-35／pmo.md L27「tools/pmo/pmo_lib.cjs、tools/pmo/check_status.cjs」",
+   "fix": "README §2 に tools/handover/（サブPM）、tools/model_check/（企画オーナー）、docs/dev_log.md（全ロールが追記）、docs/qa/tools/（リードQA）を足し、tools/pmo/ の管理を「PMO／サブPM」に直す。CLAUDE.md の構成図にも tools/handover/ を足す。",
+   "target": "cross"
+  },
+  {
+   "id": "cross-26",
+   "severity": "low",
+   "kind": "食い違い",
+   "where": "README §7（L173-174）／07 §3 実行中（L70）／各引継書の「リポジトリの外にあるもの」",
+   "problem": "07 §3 は「次のセッションが必要とするものは、リポジトリの外に置かない」と決め、各ロールの引継書も「リポジトリの外にあるもの: 無し」と書いている。README §7 だけが、メイン PM のメモリ（C:\\Users\\necoak\\.claude\\projects\\C--dev-g-boxing\\memory\\）にユーザーの好みと引継書の場所を置いたと書いていて、それが外に置いたものかどうかを整理していない。README には「リポジトリの外にあるもの」の項目も無い。外にあるダッシュボード（claude.ai の Artifact）と journal も、README では一覧になっていない。",
+   "evidence": "README L174「…memory\\ に、ユーザーの好みと引継書の場所を保存してある」／07 L70「次のセッションが必要とするものは、リポジトリの外（スクラッチ・ワークフローの記録だけ）に置かない」",
+   "fix": "README に「リポジトリの外にあるもの」の項目を作る。メモリは README §1 と同じ内容の写しで、無くても再開できることを書く。ダッシュボードは status.json から作り直せる派生物、journal は読むだけの情報源、と明記する。",
+   "target": "cross"
+  },
+  {
+   "id": "cross-27",
+   "severity": "low",
+   "kind": "抜け",
+   "where": "README §4b（L97-103）／07 §3 終了時 手順3-4（L80-81）",
+   "problem": "07 §3 の終了時の手順は「…→ README §5 → 機械チェック → 検証ワークフロー → 指摘の修正（持ち主が直す）→ コミット」で、機械チェックは git clean・参照先・スクラッチのパス・currentStepId・ID の最新番号。README §4b のチェック表には、機械チェック（tools/handover/check_handover.mjs）の項目も、「持ち主が直す」も無い。README だけを見て閉じると、機械チェックが抜ける。",
+   "evidence": "07 L80「…README §5 → 機械チェック → 検証ワークフロー → 指摘の修正（持ち主が直す）→ コミット」・L81「機械チェック（git clean・参照先の存在…）も行う」／README L97-103",
+   "fix": "README §4b に「`node tools/handover/check_handover.mjs` が OK」を足す。手順 4 は「指摘は持ち主が直す（持ち主が不在ならメイン PM が代行し、その旨を変更履歴に書く）」にする。",
+   "target": "cross"
+  },
+  {
+   "id": "cross-28",
+   "severity": "low",
+   "kind": "食い違い",
+   "where": "agents/lead-designer.md §5（L82）／README §6（L151）・agents/pmo.md §5（L123）",
+   "problem": "2026-11-08 の「待ちで全員が止まった」件の長さが食い違っている。企画オーナーは「5 時間以上ゲートの起動が止まった」、README と PMO は「11:09〜14:35」（約 3 時間半）。",
+   "evidence": "lead-designer.md L82「完了の連絡が無いまま 5 時間以上ゲートの起動が止まった」／README L151「2026-11-08 11:09〜14:35」／pmo.md L123「3 時間半止まった」",
+   "fix": "lead-designer.md L82 を「11:09〜14:35（約 3 時間半）」に直す。ゲートの起動の遅れを別に数えているなら、何から何までかを書く。",
+   "target": "cross"
+  }
+ ],
+ "summary": {
+  "round": 1,
+  "machineOk": true,
+  "findings": {
+   "high": 4,
+   "medium": 64,
+   "low": 62
+  },
+  "readerIssues": {
+   "見つからない": 24,
+   "迷った": 46,
+   "誤解した": 9,
+   "実行できない": 5
+  },
+  "notRestartable": [
+   "README",
+   "lead-designer"
+  ],
+  "failed": []
+ },
+ "reportPath": "docs/test_reports/handover_check_2026-12-01.md",
+ "high": [
+  {
+   "id": "README-01",
+   "target": "README",
+   "where": "README §3「連絡と権限の約束」・§6「未コミットの設計書」と、P1-A で作るコード類（src/・test/・package.json・package-lock.json・tsconfig*.json・dist/index.html）",
+   "problem": "P1-A で初めて docs/・tools/ の外にファイルができる。しかし、それを誰がコミットするかがどこにも決まっていない。\n- サブPM がコミットしてよいのは docs/ と tools/ だけ（D-051、05 §6.1）。\n- 常駐 4 名（tech-lead・lead-qa・lead-designer・pmo）の引継書は、どれも git commit を禁止している（「コミットはサブPM がする」）。\n- ワークフローの開発者には「commit しない」と指示する決まり（05 §6.4）。\n- 05 §3 は「区切りごとにコミット」とだけ書き、担当を書いていない。\nその結果、T1（package.json・tsconfig 3 つ・src の骨格）の成果をコミットできる人がメイン PM しか残らない。README §6 の教訓「新しく作られたファイルは誰がコミットするかを決めておく」も守られていない。",
+   "fix": "メイン PM が D-064 で、P1-A からのコミットの担当を決める。たとえば D-051 を「リポジトリ全体（CLAUDE.md・00・05・07 と D 行を除く）。src/・test/ はテックリードのレビュー承認と区切りの連絡の後」に広げ、サブPM が担当する形にする。決めた内容は README §3（または §5 の「P1-A」）、05 §6.1、sub-pm.md §1 に 1 行ずつ書く。あわせて、T1 で .gitignore に dist/build-report.json・証明書と鍵・見本帳の出力を足すことを T1 の DoR に入れる。"
+  },
+  {
+   "id": "lead-designer-01",
+   "target": "lead-designer",
+   "where": "lead-designer.md §3「進行中の作業」（51 行目）の「02・03・04 をこの後に直したら、承認する版のハッシュも直す」と、§1「編集してよいファイル」の docs/pm/approval_summary_P0.md",
+   "problem": "ユーザーは 2026-12-01 に 50728ac を承認済み（D-063）。なのに、承認前の決まりがそのまま残っている。§4-1 の最初の作業は 02（§8.1 を 7:3 に）の修正なので、書かれたとおりに動くと、承認用サマリーの「承認していただくもの: コミット 50728ac」が新しいハッシュに書き換わる。そうなると、ユーザーが見ていない版を承認したように記録が改ざんされ、D-063 とも食い違う。読み手は「sub-pm に確かめる」で止まったが、引継書だけを読むと、書き換えが正しい手順に見える。",
+   "fix": "§3 のこの文を消す。代わりに次を書く。「承認用サマリー（approval_summary_P0.md）は P0-8b の承認の記録として凍結する。L4 の承認する版 50728ac と §5 の『今は 6:4』は書き換えない。D-063 の後の 02・04 の修正は、各文書の改訂履歴に D 番号を書くだけにする」。§1 の編集してよいファイルの approval_summary_P0.md には「P0 で凍結。編集しない」と書き添える。"
+  },
+  {
+   "id": "cross-01",
+   "target": "cross",
+   "where": "docs/handover/README.md §5（L136）・§4 手順3（L93）・§4b-5（L102）／agents/sub-pm.md §1「ダッシュボードの確認」（L21-25）",
+   "problem": "README §5 は「次のセッションの最初に、サブPM が status.json から同期する（§4 の手順 3）」と書いている。ところが §4 の手順 3 がサブPM に頼むのは「版が dashboard_sync_state.json と合っているか確かめて」だけで、同期の指示は無い。sub-pm.md の確認手順も ArtifactData の version と sync_state の datasetVersion を比べるだけで、どちらも 10 なので「合っている」で通る。しかも「合わないときも勝手に版を作り直さない」とある。書いてあるとおりに進めると、ダッシュボードは 11/08 14:58 の状態のまま P1-A に入る。07 §3 の 30 分の成功基準（ダッシュボードの版が合っている）も、内容が古いのに満たされたと判定される。また §4b-5 は閉じる前に「同期済み」を求めているが、§5 は同期を次のセッションに回していて、README の中で食い違っている。",
+   "fix": "README §4 の手順 3 を「…確かめ、status.json の updatedAt が sync_state の syncedStatusUpdatedAt より新しければ、sub-pm.md §1 の同期手順で同期して新しい版を報告して」に直す。sub-pm.md の確認手順に「status.json の updatedAt と syncedStatusUpdatedAt を比べる」を足す。§4b-5 には「P0 の終わりは例外で、同期は次のセッションの最初（§5）」と注記する。"
+  },
+  {
+   "id": "cross-02",
+   "target": "cross",
+   "where": "docs/handover/agents/sub-pm.md §3（L50-54、L71-81）・§4 手順2（L93-95）",
+   "problem": "サブPM は最初に起動するハブで、README §4 の手順 3 では「現在の工程と判断待ち」を報告する役でもある。その引継書の現在地が「G0 合格、P0-8b 待ち、currentStepId は P0-8b」のままになっている。pm_inbox の未決として PI-001・004・010・011・012・016 を挙げ、承認用サマリーの確定・ui-designer を残すか・README §5 の下書きを誰が書くかの答えも待っていることになっている。README §5・pm_inbox・status.json では、どれも D-063 で済んでいる（P0-8 は done、現在地は P0-13、ユーザーに聞くものは無い）。このファイルだけを読んで報告すると、現在地と判断待ちを誤って報告し、07 §3 の 30 分の成功基準（サブPM が現在地と判断待ちを正しく報告する）を外す。README L135 は「各ロールの引継書は v1.0 でコミット済み」と書くだけで、§4b-3 の「現在の状態に更新済み」を満たしていない。",
+   "fix": "sub-pm.md §3 を D-063 の後の状態に書き直す。現在地は P0-13 で次は P1-A。判断待ちは無し。承認用サマリーは cf3da12・f753c70 で確定。ui-designer は終了。README §5 は v1.0。残りはダッシュボードの同期と P0-13 の完了。§4 手順 2 の「承認なら」の枝は済んだ分を消し、P1-A の開始を先頭にする。すぐに直せないなら、§3 の冒頭に「11/09 時点。現在地は README §5 と status.json を正とする」と 1 行入れる。"
+  }
+ ],
+ "callDiffs": []
+}
