@@ -18,7 +18,7 @@
 
 ## 決定
 - 実行時の依存（dependencies）は **0**。
-- devDependencies の許可リスト: `esbuild`、`typescript`、`@playwright/test`（1.58.2）、**`@types/node`（22 系。Node の主版と合わせる）**。
+- devDependencies の許可リスト: `esbuild`、`typescript`、`@playwright/test`（1.58.2）、**`@types/node`（22 系。Node の主版と合わせる）**。P1-A で固定した版は `esbuild` 0.28.2・`typescript` 7.0.2・`@playwright/test` 1.58.2・`@types/node` 22.20.7（追補 1。guidelines §8 P2）。
 - 版は完全に固定（`^`・`~` なし）。`package-lock.json` をコミットし、`npm ci` で入れる。
 - 追加の手続き: 本 ADR の許可リストを改訂する ADR を書き、テックリードが承認する。費用・外部サービス・公開が関わるものは PM に上げる。足す前に、自前で書けないか・メンテナンス・ライセンス（MIT・Apache-2.0・BSD・ISC）・推移的な依存・インストール時のスクリプトを確かめる（guidelines §8 P4）。
 - 版を上げるのはフェーズの開始時か必要な修正があるときだけ。`npm run verify` を通し、dev_log に書く。
@@ -30,3 +30,9 @@
 - 悪い点: 便利なライブラリ（性質ベースのテスト、スキーマ検証など）を使わず自前で書く手間 → 規模が小さいので許容する。
 - PM への報告: `@types/node` の追加を TL 決定として decision_log に転記してほしい（D-015 の追補）。
 - 03 との関係: 03 §10.1 の devDependencies に `@types/node` を足す（03 は改訂待ち）。
+
+## 追補 1（2026-12-04、P1-A の開始。版の固定）
+- 2026-12-04 に npm で確かめた最新の安定版で固定する: `esbuild` **0.28.2**、`typescript` **7.0.2**、`@types/node` **22.20.7**（22 系の最新）。`@playwright/test` は手元のブラウザのキャッシュ（`%LOCALAPPDATA%\ms-playwright`）と同じ **1.58.2** のまま（最新は 1.65.2 だが、上げるとブラウザを入れ直すことになる。上げるのはフェーズの開始時に `verify` を通してから）。
+- **TypeScript 7（ネイティブ版）を選んだ理由と確かめたこと**: 型検査だけに使う（出力しない）。スクラッチで、ESM＋JSDoc の typedef（`import()` の型・`Record`・関数型）を `checkJs`・`strict`・`noImplicitReturns`・`lib: ["ES2022"]`・`types: []` で検査し、6.0.3 と同じ 5 つの誤り（存在しないプロパティ・引数の型・ES2024 の `Promise.withResolvers`・DOM の `document`・戻り値の抜け）を同じ位置で出すことを確かめた（終了コードは 7 が 1、6 が 2。どちらも 0 以外）。
+- 戻す条件: T1a・T1b で JSDoc の書き方の差（6 では通る正しいコードが 7 で誤りになる、またはその逆）が出て、書き方で避けられないときは、テックリードの判断で `typescript` 6.0.3 に戻す（ほかの決定は変わらない）。
+- 結果: guidelines §8 P2・03 §10.1 の「最新安定版」を上の値で読む。

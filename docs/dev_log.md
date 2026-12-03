@@ -318,3 +318,11 @@
 - traceability の REQ-023 を GDD v1.2.1 に合わせた。06 §15.2 の REQ-023 の行は、企画オーナーの回答を受けて確定させる
 - docs/qa/README v0.9.1: §7 にメイン PM への直接の連絡の範囲（絶対ルール 4 の範囲だけ、サブPM にも同じ内容を送る。lead-qa-05）、§8 に目標ごとの再現のコマンドと時間（lead-qa-08）
 - dor_backlog の REQ-09 の依頼の時刻を 06:39 に直した（サブPM の時刻の訂正）
+
+## 2026-12-04 06:56 テックリード（tech-lead）— 再開、P1-A のタスク分割と T1 の DoR 用の仕様
+- 引継書どおりに再開（P0-8b 承認済み〔D-063〕を引継書 §3 に反映）
+- `docs/tech/tasks/P1-A_tasks.md` v0.9: 03 §12 の T1・T2 を T1a（開発の道具）・T1b（決定性の土台。F1）・T1c（ブラウザの基盤と実機の準備）・T2a〜T2d・T3a・B1 に分割。区切り点は T1a・T1b・T1c の完了。dor_backlog §1 の振り分けの案（§6）、判断が要るもの（§7 キャリアの指標の扱い。推奨は案A）、TL 決定（§8 ①dist を追跡しない ②devDependencies の版 ③名前の正規化と V3）
+- `docs/tech/tasks/T1_spec.md` v0.9: T1a・T1b・T1c を qa/README §6.1 の 8 項目の順に（受け入れ基準 AC-T1x-nn、DATA-12 は lint の R-06・R-11、ユーザーの手が要るものは §4 に分離）
+- 03（版は v1.2 のまま）: §1.3（dist、core/errors.js、platform/*.calc.js、app/selftest.js、audio/probe.js、tools/budget.mjs、test/tools/）、§5.1（T1 の boot は meta を触らない）、§10.3・§10.4・§15 Q-17（D-063）、§12（分割、F3 から BackupMeta を外して F3m）、§16
+- guidelines v1.4（§4.3 D3・§4.4 V3・§5.2・§5.5・§8 P2・§11.3 U-3・U-5）、ADR-0001・0008・0009 に追補 1、adr/README
+- 残課題: sub-pm・lead-qa の返事（分割、T1 の DoR、§7 の pm_inbox、r3 DATA-01 の前倒し〔F3m〕と dor_backlog の行の変更）。TL 決定（P1-A_tasks §8 の 4 件）の decision_log への転記の依頼。`tools/model_check/engine.js` の未コミットの変更（autoPinch）はテックリードのものではない

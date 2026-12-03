@@ -1,6 +1,6 @@
 # 技術指針（テックリード）
 
-- 版: **v1.3**（2026-11-09。G0 の修正 DATA-01・02・04・07・10 を反映）
+- 版: **v1.4**（2026-12-04。P1-A の開始: devDependencies の版、名前の正規化と保存の検証、config の持ち主。変更履歴の最終行）
 - 作成: テックリード（`tech-lead`。05 §5 で技術判断を委譲されたロール）
 - 参照した版: 00（19:54）、02 GDD v1.0（20:34）、03 技術設計 v1.0（21:03）、04 UI設計 v1.0（21:15）、05（21:17）、06 テスト戦略 v0.9 ドラフト（21:40）、`docs/qa/risk_register.md` v0.9、`docs/pmo/issues.md`（21:09）
 - 位置づけ: 開発者・レビュアー・QA が守る**非機能・セキュリティ・保守性・テストのしやすさ・ユニットテストの充足基準**の正。個々の判断の理由は ADR（`docs/tech/adr/`）に書く。
@@ -234,7 +234,7 @@ manifest-src data:; base-uri 'none'; form-action 'none'
 |---|---|
 | D1 | 文字列の表示は `textContent`（`ui/dom.js` の `h()`・`text()`）だけ。`innerHTML`・`outerHTML`・`insertAdjacentHTML`・`document.write`・`Range.createContextualFragment`・`DOMParser` の結果の挿入は**禁止**（`lint` で検査）。固定の文字列でも使わない |
 | D2 | SVG は、肖像は**文字列を組み立てて `data:` URI の `<img>`** にする（`<img>` の SVG ではスクリプトが動かない）。インラインの SVG（G 縮小図など）は `createElementNS` で組み立てる。**SVG の文字列に利用者の文字列（名前など）を入れない** |
-| D3 | 名前・異名の入力は、`platform` ではなく `core/text.js`（純粋）で正規化する: NFC にする → 制御文字（Cc）・双方向の制御文字（U+202A〜202E、U+2066〜2069、U+200E・200F）・U+FEFF を除く → 前後の空白を除き、連続する空白を 1 つにする → 書記素（`Intl.Segmenter`）で 16 以下・UTF-16 で 64 以下に切る。空になったら「おまかせ名」。画面で何字で省略するかは 04 が決める（QU-06） |
+| D3 | 名前・異名の入力は、`platform` ではなく `core/text.js`（純粋）で正規化する: NFC にする → 制御文字（Cc）・双方向の制御文字（U+202A〜202E、U+2066〜2069、U+200E・200F）・U+FEFF を除く → 前後の空白を除き、連続する空白を 1 つにする → 書記素（`Intl.Segmenter`）で 16 以下・UTF-16 で 64 以下に切る。空になったら「おまかせ名」。**`core/text.js` は core で `Intl.Segmenter` と `String.prototype.normalize` を使ってよい唯一のファイル**（§5.2 の例外。lint はこのファイルだけ許す）。正規化は入力のとき（画面から dispatch する前）に 1 回だけ行い、`reduce`・試合の計算は結果の文字列をそのまま使う。**保存データの検証（V3）は書記素の数を見ない**（ブラウザの Unicode の版で数が変わりうるので、新しい端末で作ったセーブが古い端末で拒否されないように。`isStoredNameValid`: UTF-16 の長さ 64 以下と、制御文字・双方向の制御文字・U+FEFF が無いこと。ADR-0009 の追補）。画面で何字で省略するかは 04 が決める（QU-06） |
 | D4 | インラインのイベント属性・`javascript:` URL・`target=_blank` のリンクを使わない |
 | D5 | `postMessage`・`message` の受信を使わない（埋め込みも外部連携もしない） |
 
@@ -244,7 +244,7 @@ manifest-src data:; base-uri 'none'; form-action 'none'
 |---|---|
 | V1 | **大きさの上限を先に見る**: ファイルは 20MB、各キーは §1.6 の拒否の値。超えたら `JSON.parse` しない |
 | V2 | **`JSON.parse` は reviver つき**で行い、キーが `__proto__`・`constructor`・`prototype` なら `InvalidDataError` を投げて**全体を拒否**する（正しいデータには出てこない）。入れ子の深さは 32 まで、ノード数は 200 万まで（解析後に反復で数える） |
-| V3 | **スキーマの検証は許可リスト方式**（`core/save/schema.js`）: 型、有限の数（NaN・Infinity なし）、整数であるべき値、列挙値、値域、文字列の長さ（名前は D3 の上限）、ID の形（03 v1.2 §2 の ID の規約。キャリア `^c\d{1,6}$`、人物 `^c\d{1,6}_(pc\|npc\|per)\d{1,6}$`、画像 `^img_c\d{1,6}_(pc\|npc\|per)\d{1,6}$`）、配列の長さの上限、参照の整合（`oppId` が `npcs` にある、`imageId` が画像にある）。未知のキーは書き出しファイルでは拒否、localStorage では捨てて警告 |
+| V3 | **スキーマの検証は許可リスト方式**（`core/save/schema.js`）: 型、有限の数（NaN・Infinity なし）、整数であるべき値、列挙値、値域、文字列の長さ（名前は UTF-16 の長さ 64 以下と制御文字が無いことだけ。書記素の数は見ない。D3）、ID の形（03 v1.2 §2 の ID の規約。キャリア `^c\d{1,6}$`、人物 `^c\d{1,6}_(pc\|npc\|per)\d{1,6}$`、画像 `^img_c\d{1,6}_(pc\|npc\|per)\d{1,6}$`）、配列の長さの上限、参照の整合（`oppId` が `npcs` にある、`imageId` が画像にある）。未知のキーは書き出しファイルでは拒否、localStorage では捨てて警告 |
 | V4 | **検証済みの値だけで新しいオブジェクトを組み立てる**。読み込んだオブジェクトをそのまま状態に入れない。`Object.assign(既存, 読み込んだもの)` と再帰のマージは禁止（スプレッド `{...x}` は自前のプロパティを作るだけなので可）。ID をキーにする辞書は、キーを V3 の正規表現で検査してから作る |
 | V5 | **移行（migrate）**は schema n → n+1 の純粋関数の連鎖。各段の出力を検証する。現行より新しい schema は読み込まず、何も上書きしない（03 §9.3-5） |
 | V6 | チェックサムは**偶然の破損の検出用**で、改ざんの防止ではない（書き出しファイルは誰でも計算し直せる）。安全性は V1〜V5 で担保する。書き出しファイルの `checksum` の材料になる save・hall・settings の各ハッシュも `checksum32`（JSON 文字列に対して）で計算する（`hash32` は ASCII 以外で throw するため。ADR-0004） |
@@ -341,7 +341,7 @@ manifest-src data:; base-uri 'none'; form-action 'none'
 | `src/main.js` | `app/boot.js` だけ |
 | `test/unit/` | `core/`・`match/`・`portrait/`（`render.js` 以外）・`config/`・`data/`・`*.calc.js`・`test/helpers/`。DOM を使うモジュールは import しない（jsdom などは入れない） |
 - 循環 import は禁止（`lint` で検出）。
-- `core`・`match`・`portrait`（純粋部分）の**禁止 API**（`lint`）: `window`・`document`・`navigator`・`localStorage`・`indexedDB`・`performance`・`Date.now`・`new Date(`・`Math.random`・`Math.exp/log/log10/log2/pow/sin/cos/tan/atan/atan2/hypot/cbrt/expm1/log1p/sinh/cosh/tanh`・`**`・`localeCompare`・`Intl.`・`toLocaleString`（ロケール依存）。03 §3.2 の決定性の規則を正とする。
+- `core`・`match`・`portrait`（純粋部分）の**禁止 API**（`lint`）: `window`・`document`・`navigator`・`localStorage`・`indexedDB`・`performance`・`Date.now`・`new Date(`・`Math.random`・`Math.exp/log/log10/log2/pow/sin/cos/tan/atan/atan2/hypot/cbrt/expm1/log1p/sinh/cosh/tanh`・`**`・`localeCompare`・`Intl.`・`toLocaleString`（ロケール依存）。03 §3.2 の決定性の規則を正とする。例外は `core/text.js` の `Intl.Segmenter`・`normalize` だけ（§4.3 D3）。
 
 ### 5.3 命名・書式
 03 §13 の規約 12・13 のとおり（関数・変数は camelCase、typedef は PascalCase、定数は UPPER_SNAKE、ファイルは camelCase.js、2 スペース、セミコロンあり、シングルクォート、1 行 120 字）。追加:
@@ -364,7 +364,7 @@ manifest-src data:; base-uri 'none'; form-action 'none'
 ### 5.5 設定値の集約（`src/config/`）
 - マジックナンバーは `src/config/*.js` に置き、GDD・04 の節番号をコメントに書く（03 §13 規約 6）。表は `src/data/`。
 - 各ファイルは `export const X = Object.freeze({...})`。実行時に書き換えない（テストで差し替えるときは関数の引数で渡す）。
-- ファイルの持ち主（03 §12.1）: `fight.js`=T2、`career.js`=T3、`timing.js`=T5、`ui.js`=T4、`audio.js`=T7、`storage.js`=T4、`portrait.js`=T6。バランス担当は P1-7 で `fight.js`・`career.js` の係数だけを変える。
+- ファイルの持ち主（03 §12.1）: `version.js`=T1a（`ENGINE_VERSION` は T2a〜T2c・B1 が上げる）、`fight.js`=T2a、`career.js`=T3、`timing.js`=T2c（ADR-0012 の追補。旧 T5）、`ui.js`=T4、`audio.js`=T7、`storage.js`=T4、`portrait.js`=T6。バランス担当は P1-A の B1 で `fight.js`、P1-C で `fight.js`・`career.js` の係数だけを変える。
 - 技術の予算（§1 の数値）は `src/config/budget.js`（アプリが使うもの: 画像の上限、セーブの警告など）と `tools/budget.mjs`（ビルド・テストが使うもの: サイズ、起動時間など）に置き、本書の表と一致させる。
 - バランスの目標値は `tools/sim/targets.js` の 1 か所だけ（03 §11.3）。
 
@@ -561,7 +561,7 @@ DoD（qa/README §6.2）の「ユニットテストがある」を、テック�
 | # | 規則 |
 |---|---|
 | P1 | **実行時の依存（dependencies）は 0**。成果物（`dist/index.html`）にはこのリポジトリのコードだけが入る |
-| P2 | devDependencies は許可リストのものだけ: `esbuild`、`typescript`、`@playwright/test`（1.58.2）、`@types/node`（22 系）。それ以外を足すときは ADR を書き、テックリードが承認する（費用・外部サービスが関わるものは PM に上げる） |
+| P2 | devDependencies は許可リストのものだけ: `esbuild`、`typescript`、`@playwright/test`（1.58.2）、`@types/node`（22 系）。**P1-A の版（2026-12-04 に npm で確認）: `esbuild` 0.28.2、`typescript` 7.0.2、`@playwright/test` 1.58.2、`@types/node` 22.20.7**（TypeScript 7 で JSDoc の検査に差が出たら 6.0.3 に戻す。ADR-0008 の追補）。それ以外を足すときは ADR を書き、テックリードが承認する（費用・外部サービスが関わるものは PM に上げる） |
 | P3 | 版は**完全に固定**（`^`・`~` を使わない）。`package-lock.json` をコミットし、インストールは `npm ci` |
 | P4 | 足す前に確かめる: 自前で数十行で書けないか、メンテナンスされているか、ライセンス（MIT・Apache-2.0・BSD・ISC）、推移的な依存の数、インストール時のスクリプトの有無 |
 | P5 | 版を上げるのは、フェーズの開始時か、必要な修正があるときだけ。上げたら `npm run verify` を通し、dev_log に書く。`@playwright/test` は手元のブラウザのキャッシュと同じ版にそろえる（03 §10.1） |
@@ -645,9 +645,9 @@ DoD（qa/README §6.2）の「ユニットテストがある」を、テック�
 |---|---|---|---|
 | U-1 | `sim smoke` の指標・カバレッジの下限・full の運用・E2E スモークの段階・`check` の時間 | lead-qa | **合意済み**（2026-11-07。§7・§10 に反映。06 にも同じ値を書く） |
 | U-2 | 対応 OS の下限（本書の案を 00 に書くか） | PM | 報告（06 §17 D-6） |
-| U-3 | I-025（https の検証環境） | PM・ユーザー | 推奨を提出（`docs/tech/reviews/technical_issues_2026-11-07.md`） |
+| U-3 | I-025（https の検証環境） | PM・ユーザー | **決定（D-063）**: 案A（PC のローカル https）。道具は T1c（`tools/devcert.ps1`・`serve --https`・`--ca`）、手順は `docs/tech/device_setup.md` |
 | U-4 | オフラインでの起動を保証しないこと（§3） | PM | 報告 |
-| U-5 | REQ-031 の下限の条件（ユーザーの iPhone の OS 版）→ **iOS 16.4 以上で確定（D-043）。下限は 16.4 のまま**。REQ-045 の範囲をユーザーに一言添えることと PC の既定のブラウザ（ADR-0013） | PM（P0-8） | 下限は確定。ブラウザは確認待ち |
+| U-5 | REQ-031 の下限の条件（ユーザーの iPhone の OS 版）→ **iOS 16.4 以上で確定（D-043）。下限は 16.4 のまま**。REQ-045 の範囲をユーザーに一言添えることと PC の既定のブラウザ（ADR-0013） | PM（P0-8） | 下限は確定。**PC の既定のブラウザは Chrome（PI-011、D-063）**なので、Firefox は §2.4 の「起動と 1 試合まで」のまま |
 | U-7 | Android Emulator を使うか、P1-M5・P1-P1 の Android 部分の代わりの判定と残存リスクの受容（ADR-0014） | PM | **決定（D-046）**: 当面 Emulator は使わず、Chromium のエミュレーション＋CPU 4 倍で判定。導入はユーザー判断（P0-8b、PI-012） |
 | U-6 | 06 §8 の dist のサイズ（「警告 1.5MB・失敗 3MB は 03」）と gzip（当面は報告だけ）を、本書 §1.1 の値（Phase1 警告 0.8MB・失敗 1.0MB、gzip 失敗 300KB）にそろえる | lead-qa | 依頼済み |
 
@@ -664,3 +664,4 @@ DoD（qa/README §6.2）の「ユニットテストがある」を、テック�
 | 2026-11-09 | v1.3 | G0 の修正（DATA-01・02・04・07・10）: 読み取り専用の状態、孤児の画像の削除の条件、2 相の読み込み、セーフモードに入る条件、書き出しの促しの強化、importHint の条件、file:// の保存領域の共有（§2.4・§3・§4.4 V7・§4.7）。ADR-0015 |
 | 2026-11-09 | v1.3（追補） | G0 第 2 回（r2 DATA-01〜03・05〜09）: キーごとの状態と殿堂だけが壊れたときの出口、importPending、保存の排他（Web Locks）、容量の 2 段の検査、書き込みの上限、playFail を例外で数える、記録とセーブの結びつき、WebKit の判定（§2.3・§1.6・§3・§4.4 V7・§4.7） |
 | 2026-11-09 | v1.3（追補 2） | r2 の残り: playFail を 0 に戻すのは commitFight・newCareer の保存の成功だけ（§3、r2 DATA-06 ③）。iOS の共有の resolve を書き出しの成功とみなさない（§4.7 T3、r2 DATA-04）。ADR-0015 追補 3 |
+| 2026-12-04 | v1.4 | P1-A の開始（`docs/tech/tasks/P1-A_tasks.md` §8）: devDependencies の版を固定（§8 P2。ADR-0008 の追補）、名前の正規化だけ `Intl.Segmenter` を許し保存の検証は書記素を見ない（§4.3 D3・§4.4 V3・§5.2。ADR-0009 の追補）、config の持ち主を P1-A の分割に（§5.5。timing.js は T2c）、D-063 の決定を §11.3 U-3・U-5 に |
