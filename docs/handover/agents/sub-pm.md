@@ -21,7 +21,7 @@
   - **ダッシュボードの道具（2026-12-04 から）**: 以前の `Artifact`・`ArtifactData` ツールは無くなり、`mcp__claude-artifacts__*` に変わった（ToolSearch で `select:` を付けて読み込む）。ダッシュボードは「Data」型から作った artifact で、**slug は `4589c69c-aea5-410c-8929-5cb76e48e8c0`**（URL は https://claude.ai/artifact/9b3Ej18xit1s5SSbidwFsd。`get_artifact` に URL を渡すと slug が返る）。中身は artifact のデータベースにあり、ページのファイルは型のもの（書き換えない）。
   - **ダッシュボードの確認（再開したら最初に）**:
     1. `db_get`（slug＝上記、path＝`datasets/meta`）で、`version` が `docs/pmo/dashboard_sync_state.json` の `datasetVersion` と同じか、`data.source.url` が sync_state の `currentAssetUrl`（`/_blob/<id>`）と同じかを確かめる。5 つまとめて見るなら `db_list`（collection＝`datasets`）
-    2. ページの表示は道具では確かめられない（`read_artifact` は型から作った artifact を返さない）。確かめていないときは、報告に「表示は未確認」と書く。ページの原本は `tools/pmo/dashboard_page.html`
+    2. ページの表示は、`read_artifact` では見られない（型から作った artifact は返さない）。ユーザーがページを開いているときだけ、`db_whoami` で得た id を使って `db_get`（path＝`data/users/<id>/check`・`runs`）を読むと、ページの検査の結果が分かる（2026-12-04 は誰も開いておらず、どちらも無かった）。確かめていないときは、報告に「表示は未確認」と書く。ページの原本は `tools/pmo/dashboard_page.html`
     3. あわせて、`docs/pmo/status.json` の `meta.updatedAt` と sync_state の `syncedStatusUpdatedAt` を比べる。**status.json の方が新しければ、ダッシュボードの中身が古い**ので、下の「ダッシュボード同期」で同期し、新しい版をメイン PM に報告する（版の番号だけが合っていても「合っている」としない）
     4. 版や asset が合わないときは、ずれの内容をメイン PM に報告する（勝手に版を作り直さない）
   - **ダッシュボード同期**（ステップの区切りでだけ。D-024）:

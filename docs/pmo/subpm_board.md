@@ -20,7 +20,7 @@
 
 ### 決めたこと・メモ
 - ダッシュボードは版 11 に同期した（§4）。S-007（バランス調整の役割）。pm_inbox の PI-022・PI-023 を済に直した
-- 引継ぎの検証（handover_check 2026-12-01）の medium・low は、各ロールに ID の範囲で振り分けた。引継書の文面の直しは、P1-A の終わりの引継書の更新でまとめて行う。メイン PM の持ち物（README・CLAUDE.md・05）の分は、pm_inbox の PI-024
+- 引継ぎの検証（handover_check 2026-12-01）の medium・low は、pmo・lead-qa・tech-lead・lead-designer に ID の範囲で振り分けた。引継書の文面の直しは、P1-A の終わりの引継書の更新でまとめて行う。メイン PM の持ち物（README・CLAUDE.md・05）とシニアPM の分（senior-pm-01〜13、cross-18）は、pm_inbox の PI-024 に入れた。cross-20（lead-designer の新旧の混在）は lead-designer、cross-22（L-1〜L-15 の表記）・sub-pm-01〜16 はサブPM の引継書の直しで、P1-A の終わりに。cross-14・28 は表記だけ
 - 次: タスク分割 → DoR → 実装のワークフローの台本 → 起動の依頼。G1 の台本は g0.js をもとに、P1-A の後半で用意する
 
 ## 0. 2026-11-08 の再開（利用上限の後）
