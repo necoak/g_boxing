@@ -1,6 +1,6 @@
 # サブPM 作業ボード
 
-最終更新: 2026-12-04 07:15（サブPM）
+最終更新: 2026-12-04 07:20（サブPM）
 
 サブPM（`sub-pm`）の段取り・依頼中の事項・申し送りを一か所で追うためのメモ。正本は ID ごとに一つ（D-024）: PI＝`pm_inbox.md`、I＝`status.json`（`issues.md` はその写し）、QR＝`docs/qa/risk_register.md`。このボードは正本ではない。
 
@@ -16,7 +16,7 @@
 | 12/04 07:15 | lead-designer | model_check の差し込み口（career.js に試合の関数を渡す口、T-023 のキャリアのハーネス）の持ち主の確認と、T2d の開発者のエージェントに足させてよいか（返事が必要）。あわせて ld19 の再現を T2d に入れたこと（B1 の入口）と、S-007 ④ の受け口（P1-A_tasks §1、T2_spec で確定）を伝えた。engine.js の autoPinch の区切りの連絡も頼んだ | 同意なら S-009 に記録し、テックリードに返す。impl_task.js に T2d 用の例外を足す |
 | 12/04 07:15 | pmo | I-042 を T-023 に合わせて直す（担当はテックリード〔測る手段は決定〕とリードQA〔物差しの可否〕。PI-027 は取り下げ）（返事は版の時刻だけ） | 区切りの連絡でコミット |
 | 12/04 06:38 | pmo | **済（6fc6c64、版 12）**: status.json の P1-A への移行（06:42:43 版、check OK）。引継ぎの検証の pmo の分は pmo.md v1.1 で反映済み（pmo-07 は README でメイン PM が直した）。S-007 は I-037・I-038・P1-13 に反映 | — |
-| 12/04 07:06（07:15 に再依頼） | tech-lead | 実装のワークフローの台本 tools/workflows/impl_task.js（964a2fc）の観点・allowedPaths・T1a の大きさの確認（返事が必要）。リードQA にも参考で見せた | 直して、T1a の DoR 通過と確定版の仕様のコミットの後に、メイン PM に起動を依頼 |
+| 12/04 07:06（07:15 に再依頼） | tech-lead | **済（07:13 の返事、台本 v2 は 6b7ef19、順は S-009）**: 実装のワークフローの台本 tools/workflows/impl_task.js（964a2fc）の観点・allowedPaths・T1a の大きさの確認（返事が必要）。リードQA にも参考で見せた | 直して、T1a の DoR 通過と確定版の仕様のコミットの後に、メイン PM に起動を依頼 |
 | 12/04 06:59 | lead-qa | r3 DATA-01 の P1-B の冒頭への前倒しの賛否（返事が必要）。※同時に頼んだ PI-027 の意見は 07:07 に取り下げ（テックリードの訂正: 測る手段をテックリードが決め、リードQA に物差しの可否を確かめて送り直す。PI-027 は保留） | 前倒しに賛成なら PI-028 を起こす。テックリードの測る手段が来たら、D-060 を変える必要があるかを見て PI-027 を閉じるか再開する |
 | 12/04 06:39 | tech-lead | **済（5c19189、T-019〜T-022）**: タスク分割の案（P1-A_tasks.md v0.9）と T1 の仕様（T1_spec.md v0.9、リードQA の DoR の机上レビュー待ち）。案の中で決める 4 点: 仕様の置き場所と様式、実装の担い手、B-28・B-17・B-30 の測り方、dor_backlog の振り分け。T2 の仕様で本番の値の受け口（S-007 ④）。tech-lead-01〜14・cross-08・cross-23 | lead-qa の DoR 判定へ。実装の台本（tools/workflows/impl_*.js）を書いて、メイン PM に起動を頼む |
 | 12/04 06:39 | lead-qa | タスク仕様の DoR 判定（返事が必要）。lead-qa-01〜13・cross-07・23・24。DEV・E2E・LINT の番号はテックリードと決める | DoR 通過のタスクから実装へ |
@@ -27,6 +27,8 @@
 | 12/04 06:50 | lead-designer・lead-qa | PI-026（笑いのある件の割合の上限）の推奨とユーザー確認の要否（返事が必要、期限は P2-1 の DoR の前） | pm_inbox に推奨を書き、節目にメイン PM へ |
 
 ### 決めたこと・メモ
+- 12/04 07:20 impl_task.js v2（6b7ef19）: テックリードの確認を反映（lensNotes・specIssue／specIssues・lowDeclined・repoDir・portBase・E2E 以外は `check -- --skip=e2e`・DET は CRLF に変えて SHA-256・allowedPaths に明示したファイルは触らない場所の例外）。モックで 7 通り（混在・例外パス・medium 未修正・やり直し・早期 return・反証役 null・args なし）を確認。**S-009**: 同じツリーで 1 本ずつ順に、T1a-1 → T1a-2 → T1b → T1c（区切り点）→ T2a → T2b → T2c → T2d → T3a → B1
+- T1a-1 の args の案（DoR 合格の後に起動を依頼）: task T1a-1、spec「docs/tech/tasks/T1_spec.md の §0 と §1（T1a-1 の分: AC-T1a-01〜03・05〜13）」、allowedPaths はテックリードの一覧（package.json・package-lock.json・tsconfig.core/web/node.json・.editorconfig・.gitignore〔追記〕・.gitattributes〔新規〕・playwright.config.mjs、tools/ の build・icon・budget・serve・coverage・gate の .mjs、src/ の index.html・main.js・app/boot.js・styles/main.css・styles/base.css・config/version.js・data/strings_ja.js、test/e2e/・test/tools/〔check.test.js と fixtures/check/ を除く〕・test/unit/〔配線の最小のテストだけ〕）、notes「lint と tsconfig.node の対象外は T1_spec §1.4 の一覧。T1a-2 の分は作らない。icon.mjs が重ければ PNG のアイコンだけ T1a-2 へ（deviations に書く）」、workDir はセッションのスクラッチ、最大 14 エージェント
 - 12/04 07:12 テックリードの本返事（P1-A_tasks・T1_spec v0.9.1）をコミット（c594254）。§8 の 5〜7 を T-023（キャリアのハーネス。物差しの可否はリードQA の同意の後に確定）・T-024（テストの番号の振り方）・T-025（テックリードは製品コードを書かない、core/types.js は F1 以降テックリードの承認制）に転記。PI-027 は取り下げ（T-023。D-060 は変えない。リードQA が物差しに不可としたときだけ新しい PI）
 - impl_task.js の直しの予定: T2d は tools/model_check/career.js を触るので、COMMON の「tools/model_check/ を触らない」に、タスクごとの例外（args で渡す）を足す（企画オーナーの同意の後）
 - tech-lead-14（README §6 の「自分でコミット」）は PI-024 の cross の行と同じ中身で、D-065 によりメイン PM が P1-A の終わりにまとめて直す
