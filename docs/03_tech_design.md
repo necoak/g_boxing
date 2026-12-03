@@ -154,7 +154,7 @@ g_boxing/
 │  │  ├─ rng.js                       mulberry32・Rng（§3.1）
 │  │  ├─ hash.js                      fnv1a32・hash32・fmix32・hashBytes（§3.1）
 │  │  ├─ seeds.js                     STREAMS 定義・deriveSeed・seedCode（英数8文字）
-│  │  ├─ math.js                      clamp・lerp・detExp・logistic・gaussApprox（§3.2）
+│  │  ├─ math.js                      clamp・lerp・detExp・detLog・logistic（§3.2。正規分布の近似は使う場所で乱数の引き順どおりに書く。T1_spec §2.1）
 │  │  ├─ text.js                      名前の正規化（NFC・制御文字の除去・書記素の上限。guidelines §4.3 D3）。core で Intl.Segmenter・normalize を使ってよい唯一のファイル。保存の検証用の isStoredNameValid は書記素を見ない（ADR-0009 の追補）
 │  │  ├─ format.js                    表示用の丸め・ランク・％（1 か所に集める。T-15、GDD §2.1（表示の丸め））
 │  │  ├─ backup.js                    backupAdvice（書き出しの促し・ホーム画面の案内・移し方の判定。§7.8）
@@ -2172,7 +2172,7 @@ options
 ### 12.1 フェーズとタスク・凍結点
 ```
 P1-A 開発基盤と試合エンジン ─────────────────────▶ 企画受け入れ（軽量）→ G1
-  T1a 開発の道具 ─┬─ T1b 決定性の土台 ─F1─▶ T2a 試合エンジン ─F2（着手直後にスタブ）─▶ T2b 選択肢とオート・T2c 予報とタイムライン・T2d sim CLI
+  T1a 開発の道具 ─┬─ T1b 決定性の土台 ─F1─▶ T2a 試合エンジン ─F2（T2a の完了時）─▶ T2b 選択肢とオート・T2c 予報とタイムライン・T2d sim CLI
                   └─ T1c ブラウザの基盤と実機の準備（T2a と並行してよい）
   T3a 型の前倒し（SaveData・Command・Settings・ID の規約）─F3 ・ B1 バランス調整（config/fight.js の値だけ）
        ※区切りの点: T1a・T1b・T1c の完了後（07 §4）。分割の詳細と理由は docs/tech/tasks/P1-A_tasks.md
@@ -2188,7 +2188,7 @@ P1-C 育成・キャリア・セーブ（Phase1 完成）───────�
 | 凍結点 | 時期 | 凍結するもの | 変更の手続き |
 |---|---|---|---|
 | F1 | P1-A の T1b 完了時 | `core/types.js` の基本型（§2.1〜§2.3）、`core/errors.js`、rng・hash（`checksum32` を含む）・seeds の定義と API、`config/` のファイル分け、ディレクトリ構成、§13 の規約 | テックリードの承認＋本書の更新＋dev_log |
-| F2 | P1-A の T2a 着手直後（API とスタブ＋fixtures） | §3.3・§3.4 の関数シグネチャ、MatchEvent・TickFrame・FightResult・ChoicePrompt（`view`）の形、`test/fixtures/match_*.json` | 同上。形の変更は T5 の担当に通知 |
+| F2 | P1-A の T2a の完了時（S-009 で順に回すので、着手直後に凍結する必要が無くなった。`T2_spec.md` AC-T2a-13） | §3.3・§3.4 の関数シグネチャ、MatchEvent・TickFrame・FightResult・ChoicePrompt（`view`）の形、`test/fixtures/match_*.json` | 同上。形の変更は T5 の担当に通知 |
 | **F3** | **P1-A の末（T3a）**。03 v1.0 の「T3 の前半」から前倒し | Command・CoreEvent・SaveData・HallData・Settings・Playtime の形、§2 の ID の規約、§3.5 の読み取り関数のシグネチャ（**BackupMeta は外す**。下の F3m） | 同上。**SaveData の変更は以後マイグレーション必須**（P1-B から `SAVE_SCHEMA` を付けて保存するため。07 §2 P1-B） |
 | F3m | G0 第 3 回の r3 DATA-01（bootFail・playFail の置き場）と r3 DATA-03・09（meta の記録の表・promptedReasons の増え方）の設計を直したとき（推奨は P1-B の冒頭＝T4a の DoR の前。D-062 は P1-C の冒頭） | BackupMeta（`ringline.meta.v1`）の形 | 同上。P1-B までに meta を書くタスクは無い（T1 の boot は meta を触らない。§5.1） |
 | F4 | P1-B の初日 | SceneDef/SceneCtx、store の API、`ui/components` の関数名と引数、`tokens.css` の変数名、`window.__game` v1 の骨格 | 同上 |
@@ -2201,7 +2201,7 @@ P1-C 育成・キャリア・セーブ（Phase1 完成）───────�
 | **T1a 開発の道具** | P1-A | package.json（guidelines §8 の devDependencies を exact で固定）・tsconfig 3 設定・playwright.config（全プロジェクトを定義）、`tools/` の build（CSP ハッシュ・metafile・サイズ予算）・check（LINT-01〜06 と guidelines §10 の lint。DATA-12 の追加）・coverage・gate・budget・icon・serve（http）、`src/index.html`・`main.js`・`app/boot.js`（最小の骨格。**meta・bootFail・セーフモードは入れない**。§5.1）、`config/version.js`、`styles/base.css`、E2E の共通フィクスチャとスモーク | `npm run build` で `dist/index.html` 1 枚（2 回のビルドで一致）／`npm run lint`・`npm test`・`npm run check` がグリーン（sim の段は T2d まで省略）、カバレッジの集計が動く／E2E スモーク（起動・横スクロールなし・外部要求0・コンソールエラー0・CSP 違反0）が iphone13-webkit（390×664）・pixel7-chromium・desktop-chromium・file-chromium で通る／lint の規則と共通フィクスチャに壊し試験。詳細は `docs/tech/tasks/T1_spec.md` §1 |
 | **T1b 決定性の土台** | P1-A | `core/types.js`（F1 分）・`errors.js`・rng・hash（checksum32）・seeds・math・text、`config/` の雛形、`tools/golden.mjs`・`test/fixtures/golden_rng.json`、`test/helpers/builders.js` の骨格 | rng・hash・checksum32・detExp・detLog のゴールデン値を 16 進で固定（標準の FNV-1a の値との突き合わせを含む）／カバレッジ 100・95・100／**F1 の凍結**。詳細は `T1_spec.md` §2 |
 | **T1c ブラウザの基盤と実機の準備** | P1-A | `platform/` の env（`__GAME_ENV__`。`env.calc.js`）・viewport・kv（`kv.calc.js`）・lifecycle・images（プローブだけ）、`app/debug.js`（`__game` v1 の version・ready・scene・errors と `debug.hashFights` の口）・`errors.js`・`log.js`、自己診断 `?selftest=1`（スパイクの画面は `&spike=1`）・`audio/probe.js`、`tools/dev.mjs`・`serve --https`・`--ca`・`devcert.ps1`、`docs/test_reports/spike_P1-A.md`・`docs/tech/device_setup.md` | E2E スモークに `__game` と自己診断を足してグリーン／`__GAME_ENV__` の偽装は `?debug=1` のときだけ／kv・ImageStore の縮退／ゴールデン値が Chromium・WebKit の中で Node と一致／スパイクの PC の分の結果と手順書。file:// と LAN のスマホの起動画面の確認は DR-0（ユーザー）。詳細は `T1_spec.md` §3 |
-| **T2a 試合エンジン（選択肢なし）** | P1-A | **着手直後に F2 のスタブ**（`core/fight/api.js` のシグネチャ・`test/fixtures/match_*.json`）→ `core/fight/*`（state・tick・actions・combat・stamina・flow・down・scoring・rounds・markers・recorder。回復・ボディを含む）、`config/fight.js`、`data/styles・tactics・traits`、`simulateFight`（`choices:'off'`）・`hashMatch`、`debug.hashFights` の本実装 | P1-U1（選択なし）・P1-U2・P1-U4・回復のユニット（full）／乱数の引き順を `tick.js` に明記し 1 tick の回数をテスト／試合のゴールデン値／**E2E-18**（Chromium・WebKit の中のハッシュ ＝ Node） |
+| **T2a 試合エンジン（選択肢なし）** | P1-A | `core/fight/api.js`（03 §3.3。予報・答え合わせはシグネチャだけ）・`test/fixtures/match_*.json` と `core/fight/*`（state・tick・actions・combat・stamina・flow・down・scoring・rounds・markers・recorder。回復・ボディを含む）、`config/fight.js`、`data/styles・tactics・traits`、`simulateFight`（`choices:'off'`）・`hashMatch`、`debug.hashFights` の本実装 | P1-U1（選択なし）・P1-U2・P1-U4・回復のユニット（full）／乱数の引き順を `tick.js` に明記し 1 tick の回数をテスト／試合のゴールデン値／**E2E-18**（Chromium・WebKit の中のハッシュ ＝ Node） |
 | **T2b 選択肢とオート** | P1-A | `core/fight/choices.js`・`modifiers.js`・`eligible.js`（Effect の形）、`data/choices.js`（`EFFECT_KEYS`）、`applyChoice`・`autoChoice`・`replay`（`ReplayMismatchError`）、`choiceMode:'auto'` | P1-U5・P1-U7（QU-09。SPEC-01・05 の性質テスト）・P1-U1（ランダムな選択ログ、full） |
 | **T2c 予報・答え合わせ・タイムライン** | P1-A | `core/fight/forecast.js`・`review.js`（共通乱数・`diffWithinNoise`）、`match/timeline.js`・`config/timing.js`（持ち主）、`core/career/timeModel.js`（式） | P1-U3・`timeline.test`（P1-T1 の計算部分）・`review.test` |
 | **T2d sim CLI と指標** | P1-A | `tools/sim.mjs`・`tools/sim/*` の fights・diff・styles・tactics・info・calib・stamina・choices・dominance・auto・duration・seeds・smoke・bench・one（`--svg`）、キャリアのハーネス（`tools/sim/careerHarness.js`＋`sim careers --harness`・`sim time --harness`。試作のキャリア層に本番の試合エンジンを差し込む。`P1-A_tasks.md` §7）、T-10、`gate.mjs` の sim の段、予想勝率とスカウティングの幅の純粋関数（`core/career/offers.js` の一部を前倒し） | B-01〜B-14・B-09b・B-25〜B-27・QS-08・QS-09 が sim で計測・出力される（係数調整は B1）／`sim smoke` 30 秒以内／bench で予報 200 本の所要と PC の速さの基準値を報告／**ld19 の基準値の再現**（qa_repro_2026-11-09 §2.3。外れたら原因を切り分けて記録。B1 の入口）／キャリアのハーネスで B-30（G1 の条件。D-060）・B-28・B-17 ほかを計測／G1 の対象として提出 |
@@ -2322,3 +2322,4 @@ P1-C 育成・キャリア・セーブ（Phase1 完成）───────�
 | 2026-12-04 | v1.2（P1-A のタスク分割） | 版の番号は上げない。P1-A の開始に合わせて、§12 の T1 を T1a・T1b・T1c に、T2 を T2a〜T2d に分け、B1（バランス調整）を足した（`docs/tech/tasks/P1-A_tasks.md`。キャリアの指標の扱いは同 §7 で判断待ち）。T1 の `boot.js` は meta・bootFail・セーフモードを入れない（§5.1。r3 DATA-01 の後）。F3 から BackupMeta を外して F3m に。`core/errors.js`・`platform/env.calc.js`・`kv.calc.js`・`app/selftest.js`・`audio/probe.js`・`tools/budget.mjs`・`test/tools/` を §1.3 に足した。`dist/` は追跡しない（ADR-0001 の追補）。`core/text.js` だけ `Intl.Segmenter` を使ってよく、保存の検証は書記素を見ない（ADR-0009 の追補）。D-063 で決まった事項（I-025 は案A、PC は Chrome）に §10.3・§10.4・§15 Q-17 を合わせた |
 | 2026-12-04 | v1.2（P1-A のタスク分割の 2） | テストの番号の振り方（§11.1。QE-20・SC-07 以降は空いている次の番号、DEV はリードQA）、LINT-07〜15（§11.4）、`core/types.js` は F1 以降テックリードの承認制（§12.1）、T2d にキャリアのハーネスと ld19 の再現（§12.2。`P1-A_tasks.md` §7 の決定） |
 | 2026-12-04 | v1.2（P1-A のタスク分割の 3） | §10.1 の `tsconfig.node.json` の対象から既存の道具とわざと違反した入力を除く。T1a は 2 回のワークフロー（T1a-1・T1a-2）で実装（`T1_spec.md` v0.9.2） |
+| 2026-12-04 | v1.2（P1-A のタスク分割の 4） | F2 の凍結を T2a の完了時に（S-009 で順に回すため）。§1.3 の math.js から gaussApprox を外した（T1_spec §2.1）。T2 のタスク仕様 `docs/tech/tasks/T2_spec.md` v0.9 |
