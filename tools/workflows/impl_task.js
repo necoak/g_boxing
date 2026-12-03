@@ -1,10 +1,10 @@
 export const meta = {
   name: 'gboxing-impl-task',
-  description: '実装タスク 1 件（P1 以降）: 開発者 1 名がタスク仕様どおりに実装して npm run check を緑にする → 観点の違うレビュアー 5 名が壊しにいく → レビュアーごとに反証役 1 名が指摘を確かめる → 開発者が確定した指摘を直す → 確認役が直りと完了の申告（guidelines §7.5）をまとめる。最大 14 エージェント（D-054: 15 以内）。コミットはしない（D-064: テックリードのレビューの OK と区切りの連絡の後にサブPM）。前提: D-021（ワークフロー統制はサブPM、起動はメイン PM）・D-054（エージェント数）・D-064（コミットの担当）・T-019（dist は追跡しない）・T-020（devDependencies の版）・T-022（P1-A のタスク分割）・05 §4（DoR・DoD）・guidelines §7.5・§9・§10',
+  description: '実装タスク 1 件（P1 以降）: 開発者 1 名がタスク仕様どおりに実装して npm run check を緑にする → 観点の違うレビュアー 5 名が壊しにいく → レビュアーごとに反証役 1 名が指摘を確かめる（原因が仕様の穴のものは specIssues としてテックリードへ）→ 開発者が確定した指摘を直す → 確認役が直りと完了の申告（guidelines §7.5）をまとめる。最大 14 エージェント（D-054: 15 以内）。コミットはしない（D-064: テックリードのレビューの OK と区切りの連絡の後にサブPM）。同じ作業ツリーで 2 つ同時に回さない（P1-A_tasks §2。並行は repoDir に worktree を渡す）。前提: D-021（ワークフロー統制はサブPM、起動はメイン PM）・D-054（エージェント数）・D-064（コミットの担当）・T-019（dist は追跡しない）・T-020（devDependencies の版）・T-022（P1-A のタスク分割）・T-025（実装は開発者のエージェント）・05 §4（DoR・DoD）・guidelines §7.5・§9・§10',
   phases: [
     { title: 'Implement', detail: '開発者 1 名がタスク仕様の範囲を実装し、npm run check を緑にする（赤なら 1 回だけ直させる）' },
     { title: 'Review', detail: '観点の違うレビュアー 5 名（受け入れ基準・壊し試験・セキュリティ・決定性と移植性・仕様と規約）が、作業用フォルダのコピーで壊しにいく' },
-    { title: 'Verify', detail: 'レビュアーごとに反証役 1 名が、指摘を再現して確かめる（再現できなければ落とす）' },
+    { title: 'Verify', detail: 'レビュアーごとに反証役 1 名が、指摘を再現して確かめる（再現できなければ落とす。原因が仕様の穴なら specIssues としてテックリードへ）' },
     { title: 'Fix', detail: '開発者が確定した指摘（high・medium は必ず）を直し、npm run check を緑にする' },
     { title: 'Confirm', detail: '確認役が直りを確かめ、完了の申告（guidelines §7.5）と未解決をまとめる' },
   ],
@@ -22,6 +22,10 @@ export const meta = {
 //   workDir:      作業用フォルダ（リポジトリの外。そのセッションのスクラッチ）。07 §3: 台本にスクラッチのパスを固定しない
 //   lenses:       レビューの観点のキーの配列（省略時は 5 つ全部）。再実行で一部だけにするとき
 //   e2eLens:      E2E を回してよい観点のキー（既定 'AC'）。ポートと test-results がぶつかるので 1 名だけにする
+//   lensNotes:    観点ごとの補足（テックリードが仕様から足す。例 { SPEC: '02 §3〜§4 の式と一致', DET: '乱数の引き順・1 tick で引く回数・ゴールデン値' }）
+//   checkNoE2E:   E2E を除いた check のコマンド（既定 'npm run check -- --skip=e2e'。AC-T1a-13）。E2E を回さない観点と反証役が使う
+//   repoDir:      作業ツリー（既定 'C:\\dev\\g_boxing'）。並行で回すときは、サブPM が作った git worktree を渡す
+//   portBase:     サーバーと E2E のポートの基準（既定 5200）。観点ごとに +10 ずつずらして E2E_PORT に渡す
 // ---------------------------------------------------------------------------
 const A = (typeof args === 'object' && args) ? args : {}
 const TASK = A.task || '(task 未指定)'
@@ -33,8 +37,16 @@ const NOTES = A.notes || 'なし'
 const DATE = A.date || '(日付の指定なし)'
 const WORK = A.workDir ? `${A.workDir}\\impl_${TASK}` : `OS の一時フォルダ（Windows なら %TEMP%）の下の g_boxing_impl_${TASK}`
 const E2E_LENS = A.e2eLens || 'AC'
+const LENS_NOTES = (A.lensNotes && typeof A.lensNotes === 'object') ? A.lensNotes : {}
+const CHECK_NO_E2E = A.checkNoE2E || 'npm run check -- --skip=e2e'
+const PORT_BASE = Number.isFinite(A.portBase) ? A.portBase : 5200
 
-const REPO = 'C:\\dev\\g_boxing'
+const REPO = A.repoDir || 'C:\\dev\\g_boxing'
+
+// 触ってはいけない場所（読むのはよい）。allowedPaths に明示したファイルだけは例外（例: T2d の tools/model_check/career.js。T-023）
+const FORBIDDEN_DIRS = ['docs/', 'tools/model_check/', 'tools/workflows/', 'tools/pmo/', 'tools/handover/']
+const EXCEPTIONS = ALLOWED.filter(p => FORBIDDEN_DIRS.some(d => p.startsWith(d)))
+const FORBIDDEN_TEXT = `${FORBIDDEN_DIRS.join('・')} には触らない（読むのはよい）${EXCEPTIONS.length ? `。**例外**として、次のファイルだけは仕様どおりに直してよい（同じフォルダのほかのファイルは触らない）: ${EXCEPTIONS.join('・')}` : ''}`
 
 // 守ること（全員）。CLAUDE.md は自動で読み込まれるので、ここではこのワークフローに固有の約束だけを書く
 const COMMON = `あなたはプロジェクト「g_boxing」（${REPO}。スマホ最優先・単一 HTML のボクシング人生シミュレーション『リングライン』）の実装タスク ${TASK}（${TASK_NAME}）のワークフローのメンバーです。今日の日付: ${DATE}。出力はすべて日本語（コードの識別子は英語、コメントとゲーム内テキストは日本語）。
@@ -43,7 +55,7 @@ DoR で決まった補足: ${NOTES}
 
 【全員が守ること（違反すると、ほかのエージェントの未コミットの作業が消える）】
 - git でツリーや index を変える操作は**一切しない**: commit・add・stash・checkout・switch・restore・reset・clean・worktree・merge・rebase・pull・push・rm・mv。使ってよいのは status・diff・log・show・ls-files だけ。コミットはサブPM が後でする（D-064）。
-- ${REPO} の作業ツリーには、ほかのエージェントの未コミットの変更がある（例: tools/model_check/engine.js、docs/ の文書）。**自分の担当外のファイルを編集・削除・整形しない**。docs/・tools/model_check/・tools/workflows/・tools/pmo/・tools/handover/ には触らない（読むのはよい）。
+- ${REPO} の作業ツリーには、ほかのエージェントの未コミットの変更がある（例: tools/model_check/engine.js、docs/ の文書）。**自分の担当外のファイルを編集・削除・整形しない**。${FORBIDDEN_TEXT}。
 - docs/dev_log.md・docs/decision_log.md・docs/pmo/ も編集しない（サブPM がまとめて記録する）。SendMessage で他のエージェントに連絡しない（結果は返り値で返す）。
 - 仕様と違う判断が要るときは、勝手に仕様を変えず、返り値の deviations／questions に書く。依存（npm のパッケージ）を足さない（guidelines §8、ADR-0008）。
 - 作業用のファイル・コピー・ログは ${WORK} の下に置く（リポジトリの中に置かない）。`
@@ -107,10 +119,11 @@ const VERIFY_SCHEMA = {
         properties: {
           id: { type: 'string' },
           refuted: { type: 'boolean', description: '再現できない・仕様の誤読・重大度の誤り（大きく外れる）なら true' },
+          specIssue: { type: 'boolean', description: '起きていることは本当だが、原因が仕様（タスク仕様・03・guidelines）の穴や食い違いで、開発者が仕様どおりに作っても直らないなら true（開発者には直させず、テックリードに回す）' },
           severity: { type: 'string', enum: ['high', 'medium', 'low'], description: '確かめた後の重大度' },
           reason: { type: 'string' },
         },
-        required: ['id', 'refuted', 'severity', 'reason'],
+        required: ['id', 'refuted', 'specIssue', 'severity', 'reason'],
       },
     },
   },
@@ -166,7 +179,7 @@ const ALL_LENSES = [
   {
     key: 'DET',
     name: '決定性と移植性（Windows・改行・file://・クリーンな環境）',
-    how: '同じ入力から同じ出力が出るか、環境で結果が変わらないかを壊しにいく。ビルドの 2 回一致（時刻・パスの順序・ロケール・改行コード CRLF/LF〔このリポジトリは Windows で git の autocrlf が効いている〕）、Windows のパスの区切り（\\ と /）、空白や日本語を含むパス、node_modules の無いコピーでの npm ci、オブジェクトのキー順・sort の比較関数、file:// で開いたときの違いを確かめる。E2E は回さない。',
+    how: '同じ入力から同じ出力が出るか、環境で結果が変わらないかを壊しにいく。ビルドの 2 回一致（時刻・パスの順序・ロケール・改行コード CRLF/LF〔このリポジトリは Windows で git の autocrlf が効いている〕）、Windows のパスの区切り（\\ と /）、空白や日本語を含むパス、node_modules の無いコピーでの npm ci、オブジェクトのキー順・sort の比較関数、file:// で開いたときの違いを確かめる。**コミット前の変更は clone できないので、CRLF の clone の代わりに、コピーの中のテキストファイル（src・test・tools の .js・.mjs・.html・.css・.json）の改行を CRLF に変えてビルドし、dist の SHA-256 を元のコピーのものと比べる**。E2E は回さない。',
   },
   {
     key: 'SPEC',
@@ -203,13 +216,30 @@ ${ALLOWED.map(p => '  - ' + p).join('\n') || '  - （指定なし。仕様の「
 - 返り値は前の開発者と同じ形（schema どおりの JSON）。`
 }
 
+function lensPort(lens, offset) {
+  const i = ALL_LENSES.findIndex(l => l.key === lens.key)
+  return PORT_BASE + 10 * (i + 1) + offset
+}
+
+function runRule(lens, offset) {
+  const port = lensPort(lens, offset)
+  return lens.key === E2E_LENS
+    ? `npm run check（E2E を含む）を回してよいのはこの観点だけ。E2E とサーバーは環境変数 E2E_PORT=${port} で、このポートを使う（ほかのメンバーとぶつけない）。`
+    : `check は \`${CHECK_NO_E2E}\` で流す（E2E は回さない。ポートと test-results がほかのメンバーとぶつかる）。サーバーを起動して確かめるときは、ポート ${port} を使う。`
+}
+
+function lensNote(lens) {
+  const n = LENS_NOTES[lens.key]
+  return n ? `\n- この観点の補足（テックリード）: ${n}` : ''
+}
+
 function reviewPrompt(lens, dev) {
-  const e2e = lens.key === E2E_LENS
   return `${COMMON}
 
 【あなたの役目: レビュアー（観点 ${lens.key}: ${lens.name}）】開発者がタスク ${TASK} を実装した。あなたの観点で、壊しにいく（粗探しが仕事。問題が無いと言うのは、確かめた後だけ）。
-- 観点: ${lens.how}
-- **${REPO} の作業ツリーは読むだけ**。ビルド・テスト・壊し試験は、ツリーを ${WORK}\\${lens.key}\\repo にコピーして、そのコピーの中で行う（node_modules はコピーせず、コピーの中で npm ci する。.git はコピーしてよい）。${e2e ? 'E2E（npm run e2e やスモーク）を回してよいのはあなただけ。' : 'E2E は回さない（ポートと test-results がほかのメンバーとぶつかる）。'}
+- 観点: ${lens.how}${lensNote(lens)}
+- **${REPO} の作業ツリーは読むだけ**。ビルド・テスト・壊し試験は、ツリーを ${WORK}\\${lens.key}\\repo にコピーして、そのコピーの中で行う（node_modules はコピーせず、コピーの中で npm ci する。.git はコピーしてよい）。${runRule(lens, 0)}
+- 原因が開発者の実装ではなく仕様（タスク仕様・03・guidelines）の穴や食い違いに見えるものも、指摘として挙げてよい（suggestion に「仕様の直し」と書く。反証役が仕分ける）。
 - 開発者の報告（申告。鵜呑みにしない）:
 ${JSON.stringify(dev, null, 2)}
 - 重大度の目安: high＝受け入れ基準を満たさない・セキュリティ・外部通信・データ消失・決定性が壊れる・後のタスクが前提を失う。medium＝テストの穴（壊しても落ちない）・基準の一部だけ・仕様との食い違い（実害が小さい）。low＝規約・書き方・軽い改善。
@@ -220,8 +250,9 @@ schema どおりの JSON で返す。`
 function verifyPrompt(lens, review) {
   return `${COMMON}
 
-【あなたの役目: 反証役（観点 ${lens.key} の指摘を確かめる）】レビュアーの指摘を、1 件ずつ再現して確かめる。**疑ってかかる**: 再現できない、仕様の誤読、開発者の担当外、重大度が大きく外れている、のどれかなら refuted=true。再現できたら refuted=false で、確かめた後の重大度を付ける。
-- ${REPO} の作業ツリーは読むだけ。再現は ${WORK}\\${lens.key}_verify\\repo にコピーして行う（node_modules はコピーの中で npm ci）。${lens.key === E2E_LENS ? 'E2E の再現が要る指摘は、1 回に 1 つのプロジェクトだけを回す。' : 'E2E は回さない。'}
+【あなたの役目: 反証役（観点 ${lens.key} の指摘を確かめる）】レビュアーの指摘を、1 件ずつ再現して確かめる。**疑ってかかる**: 再現できない、仕様の誤読、重大度が大きく外れている、のどれかなら refuted=true。再現できたら refuted=false で、確かめた後の重大度を付ける。
+- **specIssue**: 起きていることは本当（再現できた）だが、原因が仕様（タスク仕様・03・guidelines）の穴や食い違いで、開発者が仕様どおりに作っても直らない指摘は、specIssue=true・refuted=false にする（開発者には直させず、テックリードに回す。「開発者の担当外だから」という理由だけで refuted にしない）。それ以外は specIssue=false。
+- ${REPO} の作業ツリーは読むだけ。再現は ${WORK}\\${lens.key}_verify\\repo にコピーして行う（node_modules はコピーの中で npm ci）。${runRule(lens, 5)}${lens.key === E2E_LENS ? 'E2E の再現が要る指摘は、1 回に 1 つのプロジェクトだけを回す。' : ''}${lensNote(lens)}
 - 指摘:
 ${JSON.stringify(review.findings, null, 2)}
 schema どおりの JSON（verdicts にすべての id）で返す。`
@@ -243,17 +274,18 @@ ${JSON.stringify({ filesChanged: dev.filesChanged, deviations: dev.deviations, q
 schema どおりの JSON で返す。`
 }
 
-function confirmPrompt(confirmed, fix, dev) {
+function confirmPrompt(confirmed, fix, dev, specIssues) {
   return `${COMMON}
 
 【あなたの役目: 確認役】直しが終わった。次の 3 つをする。
 1. 確定した指摘が本当に直ったかを 1 件ずつ確かめる（${REPO} の作業ツリーは読むだけ。コマンドは作業ツリーで流してよい。ほかのメンバーはもう動いていない）。
 2. npm run check を作業ツリーで流し、段の表と coverage/summary.md の中身を取る。受け入れ基準ごとの証拠を取り直す。
-3. guidelines §7.5 の完了の申告（①npm run check の結果 ②coverage/summary.md ③観点 U1〜U8 の対応表、受け入れ基準ごとの証拠、変えたファイルの一覧）を Markdown にまとめる。変えたファイルの一覧は git status で確かめ、作る・直してよいパス（下）の中のものだけを filesChanged に、その外で変わっていたものを outOfScopeChanges に分ける（ほかのエージェントの未コミットの作業が混ざっているので、外のものは消さずに書くだけ）。直っていない指摘・未確認のことは unresolved に書く（黙って省かない）。
+3. guidelines §7.5 の完了の申告（①npm run check の結果 ②coverage/summary.md ③観点 U1〜U8 の対応表、受け入れ基準ごとの証拠、変えたファイルの一覧）を Markdown にまとめる。変えたファイルの一覧は git status で確かめ、作る・直してよいパス（下）の中のものだけを filesChanged に、その外で変わっていたものを outOfScopeChanges に分ける（ほかのエージェントの未コミットの作業が混ざっているので、外のものは消さずに書くだけ）。直っていない指摘（high・medium）・未確認のことは unresolved に書く（黙って省かない）。直しの報告で notFixed にした low は、confirmed に ok=false で載せるだけで unresolved には入れない（テックリードが別に判断する）。
 - 作る・直してよいパス:
 ${ALLOWED.map(p => '  - ' + p).join('\n') || '  - （指定なし）'}
 - 確定した指摘: ${JSON.stringify(confirmed, null, 2)}
 - 直しの報告: ${JSON.stringify(fix, null, 2)}
+- 仕様の穴としてテックリードに回した指摘（開発者は直さない。申告の末尾に一覧だけ載せる）: ${JSON.stringify((specIssues || []).map(s => ({ id: s.id, severity: s.severity, title: s.title })), null, 2)}
 - 最初の実装の報告の deviations と questions（申告にそのまま載せる）: ${JSON.stringify({ deviations: dev.deviations, questions: dev.questions }, null, 2)}
 schema どおりの JSON で返す。`
 }
@@ -296,6 +328,7 @@ const lensResults = await pipeline(
 const confirmed = []
 const refuted = []
 const unverified = []
+const specIssues = []
 const lostLenses = []
 for (let i = 0; i < lensResults.length; i++) {
   const r = lensResults[i]
@@ -307,6 +340,9 @@ for (let i = 0; i < lensResults.length; i++) {
       // 反証役が欠けた・判定が無い指摘は、反証されなかった側に数える（g0 と同じ）。未確認として印を付ける
       confirmed.push(Object.assign({}, f, { verified: false }))
       unverified.push(f.id)
+    } else if (v.specIssue) {
+      // 本当だが原因は仕様: 開発者には直させず、テックリードに回す
+      specIssues.push(Object.assign({}, f, { severity: v.severity || f.severity, verdict: v.reason }))
     } else if (v.refuted) {
       refuted.push(Object.assign({}, f, { verdict: v.reason }))
     } else {
@@ -315,7 +351,7 @@ for (let i = 0; i < lensResults.length; i++) {
   }
 }
 if (lostLenses.length) log(`レビューの報告が無い観点: ${lostLenses.join('・')}（その観点は確かめていない）`)
-log(`確定 ${confirmed.length} 件（うち反証役の判定なし ${unverified.length} 件）、反証で落ちた ${refuted.length} 件`)
+log(`確定 ${confirmed.length} 件（うち反証役の判定なし ${unverified.length} 件）、仕様の穴 ${specIssues.length} 件（テックリードへ）、反証で落ちた ${refuted.length} 件`)
 
 let fix = null
 if (confirmed.length > 0) {
@@ -325,16 +361,29 @@ if (confirmed.length > 0) {
 }
 
 phase('Confirm')
-const confirm = await agent(confirmPrompt(confirmed, fix, dev), { label: `confirm:${TASK}`, phase: 'Confirm', schema: CONFIRM_SCHEMA })
+const confirm = await agent(confirmPrompt(confirmed, fix, dev, specIssues), { label: `confirm:${TASK}`, phase: 'Confirm', schema: CONFIRM_SCHEMA })
 
 const unresolved = []
+const lowDeclined = []
+const sevOf = (id) => { const f = confirmed.find(x => x.id === id); return f ? f.severity : null }
 if (!confirm) unresolved.push('確認役の報告が無い（直りと完了の申告は未確認）')
 else {
-  for (const c of confirm.confirmed || []) if (!c.ok) unresolved.push(`${c.id}: ${c.note}`)
+  // 直さなかった low（確認役が ok=false にしたものを含む）は lowDeclined に回す（テックリードが判断する）
+  for (const c of confirm.confirmed || []) {
+    if (c.ok) continue
+    if (sevOf(c.id) === 'low') continue
+    unresolved.push(`${c.id}: ${c.note}`)
+  }
   for (const u of confirm.unresolved || []) unresolved.push(u)
 }
-if (fix) for (const n of fix.notFixed || []) unresolved.push(`${n.id}（直さなかった）: ${n.reason}`)
+if (fix) {
+  for (const n of fix.notFixed || []) {
+    if (sevOf(n.id) === 'low') lowDeclined.push(Object.assign({}, confirmed.find(x => x.id === n.id), { reason: n.reason }))
+    else unresolved.push(`${n.id}（直さなかった）: ${n.reason}`)
+  }
+}
 for (const l of lostLenses) unresolved.push(`観点 ${l} のレビューの報告が無い（確かめていない）`)
+if (lowDeclined.length) log(`直さなかった low ${lowDeclined.length} 件（lowDeclined。テックリードが判断）`)
 
 return {
   task: TASK,
@@ -342,7 +391,7 @@ return {
   checkGreen: confirm ? confirm.checkGreen : (fix ? fix.checkGreen : dev.checkGreen),
   filesChanged: confirm ? confirm.filesChanged : ((fix && fix.filesChanged) || dev.filesChanged),
   outOfScopeChanges: confirm ? confirm.outOfScopeChanges : [],
-  confirmed, refuted, unverified, lostLenses, unresolved,
+  confirmed, refuted, unverified, specIssues, lowDeclined, lostLenses, unresolved,
   declaration: confirm ? confirm.declaration : null,
   dev, fix, confirm,
   reviews: lensResults,

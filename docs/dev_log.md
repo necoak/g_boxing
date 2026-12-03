@@ -333,3 +333,15 @@
 - P1-A_tasks v0.9.1: タスク仕様の置き場所・時期（T2_spec は F1 の前）、実装は開発者のエージェント（テックリードは製品コードを書かない。`core/types.js` は F1 以降テックリードの承認制、型の変更は一度に 1 タスク）、企画オーナーが直接直してよい値（S-007。T2_spec で確定）、T2d に ld19 の基準値の再現（企画オーナーの提案。B1 の入口）
 - T1_spec v0.9.1、03（§11・§12・変更履歴）、引継書 v1.1（引継ぎの検証の tech-lead-04・07〜13 を反映）
 - 残課題: lead-qa（T1 の DoR、ハーネスの可否、BAL-06 などの合否か報告か、ld19 の許容）、sub-pm（転記、model_check の差し込み口の持ち主、r3 DATA-01 の前倒し）。次は T2_spec
+
+## 2026-12-04 07:13 テックリード（tech-lead）— 実装のワークフローの台本（impl_task.js）の確認と T1_spec v0.9.2
+- サブPM の台本 `tools/workflows/impl_task.js`（964a2fc）を確認し、観点・allowedPaths・大きさへの意見を返した
+- 確認で見つけた仕様の穴を T1_spec v0.9.2 で直した: T1a を T1a-1（ビルドと E2E の土台）・T1a-2（静的検査）の 2 回に、`.gitattributes` と CRLF の clone でのビルドの一致（AC-T1a-02・12）、並行の実行に耐えること（AC-T1a-13: `E2E_PORT`・`reuseExistingServer:false`・`--skip=e2e`）
+- **`tsconfig.node.json` の対象 `tools/**` に既存の `tools/model_check/`・`workflows/`・`pmo/`・`handover/` が入り、型検査が最初から赤になる穴**を、guidelines §5.4・03 §10.1・ADR-0002 の本文で除外に直した（lint の対象も同じ一覧）
+- P1-A_tasks: 同じ作業ツリーで 2 つの実装のワークフローを同時に回さない（並行は worktree を分ける、分けないなら順に）
+
+## 2026-12-04 07:15 サブPM — テックリードの本返事の処理（T-023〜T-025、PI-027 の取り下げ）
+- テックリードの P1-A_tasks・T1_spec v0.9.1、03、ADR-0012、adr/README、tech-lead.md v1.1 をコミット（c594254）
+- P1-A_tasks §8 の 5〜7 を T-023（キャリアの指標はキャリアのハーネスで測る。G1 の物差しの可否はリードQA の同意の後に確定）・T-024（テストの番号の振り方）・T-025（テックリードは製品コードを書かない、core/types.js は F1 以降テックリードの承認制）に転記。PI-027 は取り下げ（T-023。D-060 は変えない）（08e816a）
+- model_check の差し込み口（career.js に試合の関数を渡す口）: 持ち主は企画オーナー、足すのは T2d の開発者のエージェント（career.js だけ、既定の結果が results/ と同じことを受け入れ基準に）という案を、企画オーナーに同意を依頼。同意が来たら S-009
+- 残課題: テックリードの impl_task.js の確認の返事（T1_spec v0.9.2 で T1a を T1a-1・T1a-2 に分けた）を台本に入れ、T1a の DoR 通過の後にメイン PM へ起動を依頼。PMO の I-042 の直し、リードQA の根の実測と r3 DATA-01 の意見

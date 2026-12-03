@@ -356,7 +356,7 @@ manifest-src data:; base-uri 'none'; form-action 'none'
 |---|---|---|---|
 | `tsconfig.core.json` | `src/config`・`src/data`・`src/core`・`src/match`・`src/portrait`（`render.js` を除く）・`src/**/*.calc.js` | `ES2022` | なし（DOM の型が混ざると型エラーになる） |
 | `tsconfig.web.json` | `src/**` | `ES2022`・`DOM`・`DOM.Iterable` | なし |
-| `tsconfig.node.json` | `tools/**`・`test/**` | `ES2022` | `node`（`@types/node` を devDependency に追加。ADR-0008） |
+| `tsconfig.node.json` | `tools/**`・`test/**`（`tools/model_check/`・`tools/workflows/`・`tools/pmo/`・`tools/handover/`（既存の道具。試作・ワークフローの台本・PMO の補助で、規約の対象外）と、lint の規則のテスト用のわざと違反した入力（`test/tools/fixtures/check/**`）を除く。2026-12-04） | `ES2022` | `node`（`@types/node` を devDependency に追加。ADR-0008） |
 - 共通: `checkJs`、`allowJs`、`noEmit`、`strict`、`noImplicitReturns`、`noFallthroughCasesInSwitch`、`module: ESNext`、`moduleResolution: Bundler`、`skipLibCheck`。
 - `any` は書かない。やむを得ない場合は `/** @type {any} */` に理由のコメントを付ける（レビューで確認）。`@ts-ignore` は禁止、`@ts-expect-error` は理由のコメント付きで可。
 - 03 §10.1 の `jsconfig.json` 1 本の案は本節に置き換える（03 は改訂待ち）。
@@ -665,3 +665,4 @@ DoD（qa/README §6.2）の「ユニットテストがある」を、テック�
 | 2026-11-09 | v1.3（追補） | G0 第 2 回（r2 DATA-01〜03・05〜09）: キーごとの状態と殿堂だけが壊れたときの出口、importPending、保存の排他（Web Locks）、容量の 2 段の検査、書き込みの上限、playFail を例外で数える、記録とセーブの結びつき、WebKit の判定（§2.3・§1.6・§3・§4.4 V7・§4.7） |
 | 2026-11-09 | v1.3（追補 2） | r2 の残り: playFail を 0 に戻すのは commitFight・newCareer の保存の成功だけ（§3、r2 DATA-06 ③）。iOS の共有の resolve を書き出しの成功とみなさない（§4.7 T3、r2 DATA-04）。ADR-0015 追補 3 |
 | 2026-12-04 | v1.4 | P1-A の開始（`docs/tech/tasks/P1-A_tasks.md` §8）: devDependencies の版を固定（§8 P2。ADR-0008 の追補）、名前の正規化だけ `Intl.Segmenter` を許し保存の検証は書記素を見ない（§4.3 D3・§4.4 V3・§5.2。ADR-0009 の追補）、config の持ち主を P1-A の分割に（§5.5。timing.js は T2c）、D-063 の決定を §11.3 U-3・U-5 に |
+| 2026-12-04 | v1.4（追記） | §5.4 の `tsconfig.node.json` の対象から、既存の道具（`tools/model_check/`・`workflows/`・`pmo/`・`handover/`）と lint のテスト用の違反の入力を除く（ADR-0002 の本文に足した） |

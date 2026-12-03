@@ -21,7 +21,7 @@
 - 型検査の設定を 3 つにする（`npm run lint` で 3 つとも実行）:
   - `tsconfig.core.json`: 純粋な層（config・data・core・match・portrait の `render.js` 以外・`*.calc.js`）。`lib: ["ES2022"]`、`types: []`。**DOM の型が無いので、core で DOM を使えば型エラーになる**。
   - `tsconfig.web.json`: `src/**`。`lib: ["ES2022","DOM","DOM.Iterable"]`。
-  - `tsconfig.node.json`: `tools/**`・`test/**`。`types: ["node"]`（`@types/node` を足す。ADR-0008）。
+  - `tsconfig.node.json`: `tools/**`・`test/**`。ただし `tools/model_check/`・`tools/workflows/`・`tools/pmo/`・`tools/handover/`（既存の道具。試作・ワークフローの台本・PMO の補助で、規約の対象外）と、lint の規則のテスト用のわざと違反した入力（`test/tools/fixtures/check/**`）を除く（2026-12-04 に足した。P0 の後にできたフォルダで、本番の規約で書かれていないため）。`types: ["node"]`（`@types/node` を足す。ADR-0008）。
 - 共通: `strict`、`checkJs`、`allowJs`、`noEmit`、`noImplicitReturns`、`noFallthroughCasesInSwitch`、`module: ESNext`、`moduleResolution: Bundler`、`skipLibCheck`。
 - `lib` を `ES2022` に固定するのは、下限のブラウザ（ADR-0007）で使えない新しい組み込み（ES2023 以降）を型の段階で止めるため。
 - `@ts-ignore` は禁止、`@ts-expect-error` は理由のコメント付きで可。
