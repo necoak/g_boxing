@@ -2,11 +2,11 @@
   "schema": 1,
   "meta": {
     "project": "g_boxing",
-    "updatedAt": "2026-12-04T07:13:42+09:00",
+    "updatedAt": "2026-12-04T07:18:49+09:00",
     "updatedBy": "PMO",
     "currentStepId": "P1-9",
     "headline": "P1-A: テックリードのタスク分割（T1a〜T1c・T2a〜T2d・T3a・B1）と T1 のタスク仕様ができ、リードQA の DoR の判定待ち。バランスは 5 つの目標の根の実測から。",
-    "nextAction": "T1 の DoR 合格 → T1a（開発の道具、P1-1）をワークフローで実装 → T1b・T1c。並行でリードQA の根の実測 → 企画オーナーがつまみを決める",
+    "nextAction": "T1 の DoR 合格 → 実装のワークフローを 1 本ずつ順に（S-009: T1a-1 → T1a-2 → T1b → T1c〔区切り点〕→ T2a…）。並行でリードQA の根の実測 → 企画オーナーがつまみを決める",
     "waitingOnUser": "なし"
   },
   "steps": [
@@ -227,13 +227,13 @@
       "phaseName": "開発基盤と試合エンジン",
       "session": "P1-A",
       "name": "開発の道具（T1a: package.json・ビルド・lint・テスト・E2E スモーク・serve）",
-      "owner": "開発者（ワークフロー）・テックリード",
+      "owner": "開発者（ワークフロー）・テックリード（レビュー）",
       "status": "todo",
       "progress": 0,
       "startedAt": "",
       "doneAt": "",
       "deliverable": "package.json・tsconfig・tools/（build・check・coverage・gate・budget・serve）・playwright.config.mjs・E2E スモーク・src/index.html の骨格（dist/ は追跡しない、T-019）",
-      "note": "タスク分割 docs/tech/tasks/P1-A_tasks.md（v0.9、T-022） の T1a。完了条件: npm run build で dist/index.html 1 枚、lint・test・check が緑、E2E スモークが 4 プロジェクトで緑。devDependencies の版は T-020。依存なし（最初のタスク）。07 §4 の区切ってよい点は T1a・T1b・T1c の完了（P1-1・P1-24・P1-25。DR-0 は待たない）"
+      "note": "タスク分割 docs/tech/tasks/P1-A_tasks.md（v0.9、T-022） の T1a。完了条件: npm run build で dist/index.html 1 枚、lint・test・check が緑、E2E スモークが 4 プロジェクトで緑。devDependencies の版は T-020。依存なし（最初のタスク）。ワークフローは 2 回（T1a-1 ビルドと E2E の土台 → T1a-2 静的検査、T1_spec §1.1）。S-009: 実装のワークフローは同じ作業ツリーで 1 本ずつ順に（T1a-1 → T1a-2 → T1b → T1c → T2a → T2b → T2c → T2d → T3a → B1）。07 §4 の区切ってよい点は T1c（P1-25）の完了（S-009。DR-0 は待たない）"
     },
     {
       "order": 16,
@@ -242,7 +242,7 @@
       "phaseName": "開発基盤と試合エンジン",
       "session": "P1-A",
       "name": "決定性の土台（T1b: 型・rng・hash・math・seeds。完了で凍結点 F1）",
-      "owner": "開発者（ワークフロー）・テックリード",
+      "owner": "開発者（ワークフロー）・テックリード（レビュー）",
       "status": "todo",
       "progress": 0,
       "startedAt": "",
@@ -257,13 +257,13 @@
       "phaseName": "開発基盤と試合エンジン",
       "session": "P1-A",
       "name": "ブラウザの基盤と実機の準備（T1c: platform・__game・自己診断・ローカル https・スパイクの PC の分）",
-      "owner": "開発者（ワークフロー）・テックリード",
+      "owner": "開発者（ワークフロー）・テックリード（レビュー）",
       "status": "todo",
       "progress": 0,
       "startedAt": "",
       "doneAt": "",
       "deliverable": "src/platform/・app/debug.js・自己診断 ?selftest=1・tools/devcert.ps1・serve --https、docs/test_reports/spike_P1-A.md、docs/tech/device_setup.md",
-      "note": "タスク分割 docs/tech/tasks/P1-A_tasks.md（v0.9、T-022） の T1c。T2a と並行してよい。完了条件: E2E スモークに __game と CSP 違反 0、自己診断が PC で全項目、serve --https を PC の Chrome で開ける、手順書と DR-0 の依頼の材料。D-063 案A のローカル https の道具はここで作る。スパイク S-1・S-2・S-7 の PC の分（I-006）"
+      "note": "タスク分割 docs/tech/tasks/P1-A_tasks.md（v0.9、T-022） の T1c。S-009 の順で T1b の後・T2a の前。完了が 07 §4 の区切り点。完了条件: E2E スモークに __game と CSP 違反 0、自己診断が PC で全項目、serve --https を PC の Chrome で開ける、手順書と DR-0 の依頼の材料。D-063 案A のローカル https の道具はここで作る。スパイク S-1・S-2・S-7 の PC の分（I-006）"
     },
     {
       "order": 18,
@@ -287,13 +287,13 @@
       "phaseName": "開発基盤と試合エンジン",
       "session": "P1-A",
       "name": "試合エンジン（T2a: 選択肢なし。着手直後に凍結点 F2 のスタブ）",
-      "owner": "開発者（ワークフロー）・テックリード",
+      "owner": "開発者（ワークフロー）・テックリード（レビュー）",
       "status": "todo",
       "progress": 0,
       "startedAt": "",
       "doneAt": "",
       "deliverable": "src/core/fight/・config/fight.js・data/styles・tactics・traits・test/fixtures/match_*.json（F2）",
-      "note": "タスク分割 docs/tech/tasks/P1-A_tasks.md（v0.9、T-022） の T2a。GDD §3。完了条件: P1-U1（選択なし）・P1-U2・P1-U4、試合のゴールデン値、E2E-18 が Chromium・WebKit で緑。依存: F1（P1-24）。画面は作らない"
+      "note": "タスク分割 docs/tech/tasks/P1-A_tasks.md（v0.9、T-022） の T2a。GDD §3。完了条件: P1-U1（選択なし）・P1-U2・P1-U4、試合のゴールデン値、E2E-18 が Chromium・WebKit で緑。依存: F1（P1-24）。画面は作らない。S-009 の順で T1c（区切り点）の後"
     },
     {
       "order": 20,
@@ -302,13 +302,13 @@
       "phaseName": "開発基盤と試合エンジン",
       "session": "P1-A",
       "name": "選択肢とオート（T2b）",
-      "owner": "開発者（ワークフロー）・テックリード",
+      "owner": "開発者（ワークフロー）・テックリード（レビュー）",
       "status": "todo",
       "progress": 0,
       "startedAt": "",
       "doneAt": "",
       "deliverable": "src/core/fight/{choices,modifiers,eligible}.js・data/choices.js（EFFECT_KEYS）",
-      "note": "タスク分割 docs/tech/tasks/P1-A_tasks.md（v0.9、T-022） の T2b。GDD §4。完了条件: P1-U5・P1-U7（fight.auto.test、QU-09、SPEC-01・05 の性質テスト）・P1-U1（ランダムな選択ログ）。依存: F2（P1-2）。T2c・T2d と並行してよい"
+      "note": "タスク分割 docs/tech/tasks/P1-A_tasks.md（v0.9、T-022） の T2b。GDD §4。完了条件: P1-U5・P1-U7（fight.auto.test、QU-09、SPEC-01・05 の性質テスト）・P1-U1（ランダムな選択ログ）。依存: F2（P1-2）。S-009 の順で T2a の後"
     },
     {
       "order": 21,
@@ -317,7 +317,7 @@
       "phaseName": "開発基盤と試合エンジン",
       "session": "P1-A",
       "name": "予報・答え合わせ・タイムライン（T2c）",
-      "owner": "開発者（ワークフロー）・テックリード",
+      "owner": "開発者（ワークフロー）・テックリード（レビュー）",
       "status": "todo",
       "progress": 0,
       "startedAt": "",
@@ -332,7 +332,7 @@
       "phaseName": "開発基盤と試合エンジン",
       "session": "P1-A",
       "name": "sim CLI と指標（T2d）",
-      "owner": "開発者（ワークフロー）・テックリード",
+      "owner": "開発者（ワークフロー）・テックリード（レビュー）",
       "status": "todo",
       "progress": 0,
       "startedAt": "",
@@ -347,13 +347,13 @@
       "phaseName": "開発基盤と試合エンジン",
       "session": "P1-A",
       "name": "型の前倒し（T3a: SaveData・Command・Settings・ID の規約、凍結点 F3）",
-      "owner": "開発者（ワークフロー）・テックリード",
+      "owner": "開発者（ワークフロー）・テックリード（レビュー）",
       "status": "todo",
       "progress": 0,
       "startedAt": "",
       "doneAt": "",
       "deliverable": "src/core/types.js（F3 分）、src/core/save/ の骨格（schema・migrate・safeJson・exportFormat）",
-      "note": "03 §12 の T3a（P1-A の末）。タスク分割 docs/tech/tasks/P1-A_tasks.md（v0.9、T-022）。完了で凍結点 F3（P1-B から SAVE_SCHEMA を付けて保存するため、T-010）。BackupMeta は F3 から外し、r3 DATA-01 などを直したときに凍結する（F3m、P1-A_tasks.md §4 ⑥）。依存: F1"
+      "note": "03 §12 の T3a（P1-A の末）。タスク分割 docs/tech/tasks/P1-A_tasks.md（v0.9、T-022）。完了で凍結点 F3（P1-B から SAVE_SCHEMA を付けて保存するため、T-010）。BackupMeta は F3 から外し、r3 DATA-01 などを直したときに凍結する（F3m、P1-A_tasks.md §4 ⑥）。依存: F1。S-009 の順で T2d の後・B1 の前（B1 で値を変えると check の結果が動くので重ねない）"
     },
     {
       "order": 24,
@@ -377,7 +377,7 @@
       "phaseName": "開発基盤と試合エンジン",
       "session": "P1-A",
       "name": "G1 の準備（sim accept・E2E-18・SVG の見本・QS-08）",
-      "owner": "開発者（ワークフロー）・テックリード",
+      "owner": "開発者（ワークフロー）・テックリード（レビュー）",
       "status": "todo",
       "progress": 0,
       "startedAt": "",
@@ -1479,6 +1479,8 @@
     }
   ],
   "activity": [
+    { "at": "2026-12-04T07:17:42+09:00", "actor": "サブPM", "text": "S-009: P1-A の実装のワークフローは同じ作業ツリーで 1 本ずつ順に回す（T1a-1 → T1a-2 → T1b → T1c → T2a → T2b → T2c → T2d → T3a → B1。T1c の完了が 07 §4 の区切り点）" },
+    { "at": "2026-12-04T07:12:52+09:00", "actor": "テックリード", "text": "TL 決定（T-025）: テックリードは製品コードを書かない（開発者のエージェントが書く）。core/types.js は F1 以降テックリードの承認制" },
     { "at": "2026-12-04T07:12:52+09:00", "actor": "テックリード", "text": "TL 決定（T-023）: キャリアの指標は P1-A では「キャリアのハーネス」（試作の career.js に本番の試合エンジンを差し込む、T2d）で測る。PI-027 は取り下げ。T-024: テストの番号の振り方" },
     { "at": "2026-12-04T07:08:25+09:00", "actor": "サブPM", "text": "PI-027 を保留（テックリードの訂正: D-060 の条件の変更ではなく測る手段の問題。テックリードが決めて送り直す）。I-042 の担当をテックリードに" },
     { "at": "2026-12-04T07:02:10+09:00", "actor": "PMO", "text": "P1-A のステップをタスク分割に合わせた（P1-24 T1b・P1-25 T1c・P1-26 DR-0・P1-27 T2b・P1-28 T2c・P1-29 T2d・P1-30 G1 の準備を追加、P1-1＝T1a・P1-2＝T2a・P1-13＝B1）。I-040 を閉じ、I-042（PI-027）・I-043（PI-026）を起票" },
@@ -1506,8 +1508,6 @@
     { "at": "2026-11-09T02:51:00+09:00", "actor": "PM", "text": "利用上限で全員が停止（02:51 頃〜06:36。リセットは 05:00）" },
     { "at": "2026-11-09T01:40:27+09:00", "actor": "PM", "text": "G0 の条件付き合格の条件に「DATA 観点の第 3 回の再攻撃（3 エージェント）で high 0」を追加（起動はリードQA の §1.6 の CK の後）" },
     { "at": "2026-11-09T01:39:46+09:00", "actor": "テックリード", "text": "G0 第 2 回の low（DATA-01〜09）を P0 で修正。TL 決定（T-016）: ADR-0015 の追補 2（保存の状態をキーごとに）" },
-    { "at": "2026-11-09T01:38:03+09:00", "actor": "企画オーナー", "text": "D-058 のピンチと B-07 の見直しの試算 ld18（企画オーナーの値: ピンチの B-25・B-27 と B-07、勝負どころの B-27 が合格。06:48 のリードQA の再現では、ピンチの合格は 10R だけ）" },
-    { "at": "2026-11-09T01:35:33+09:00", "actor": "PM", "text": "臨時の ui-designer を起動（企画オーナーの負荷を下げるため、04・02 の一部の P0 修正を引き取る）" },
-    { "at": "2026-11-09T01:35:29+09:00", "actor": "PMO", "text": "G0 第 2 回の結果を反映。I-036（DATA-02）を閉じ、high は 5 件に。I-014 の次の一手を CK-G0-03 に" }
+    { "at": "2026-11-09T01:38:03+09:00", "actor": "企画オーナー", "text": "D-058 のピンチと B-07 の見直しの試算 ld18（企画オーナーの値: ピンチの B-25・B-27 と B-07、勝負どころの B-27 が合格。06:48 のリードQA の再現では、ピンチの合格は 10R だけ）" }
   ]
 }
