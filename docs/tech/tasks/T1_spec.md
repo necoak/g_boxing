@@ -1,6 +1,6 @@
 # T1 基盤（T1a・T1b・T1c）のタスク仕様（DoR 用）
 
-- 版: **v0.9.2（案）**／作成: 2026-12-04 06:55・更新: 2026-12-04（変更履歴）／作成者: テックリード（`tech-lead`）
+- 版: **v0.9.3（案）**／作成: 2026-12-04 06:55・更新: 2026-12-04（変更履歴）／作成者: テックリード（`tech-lead`）
 - 状態: **リードQA の机上レビュー待ち**（DoR の判定。qa/README §6.1）。分割の全体は `docs/tech/tasks/P1-A_tasks.md`。
 - 正の文書: 03 v1.2（§1.3 ディレクトリ・§3.1〜§3.2・§5.1・§5.6・§7.7・§10・§11・§12〜§14）、`docs/tech/guidelines.md`（§1・§2・§4・§5・§6.2・§7・§8・§10）、ADR-0001〜0015、06（§5.3・§7.1・§9・§13.3）。本書は「T1 で何を作り、何で完了とするか」だけを書き、数値はそれらを参照する。
 - 書き方: 各サブタスクを qa/README §6.1 の 8 項目の順に書く。受け入れ基準の ID は `AC-T1x-nn`。
@@ -32,7 +32,7 @@
 | AC-T1a-02 | `npm run build` で `dist/index.html` が 1 枚だけできる（dist の中にほかのファイルは `build-report.json` だけ）。**同じコミットで 2 回ビルドすると SHA-256 が一致する**（`buildTime` は `SOURCE_DATE_EPOCH`、無ければ最後のコミットの時刻。03 §10.2）。**`core.autocrlf=true` で新しく clone したコピー（CRLF で checkout されうる）から作っても同じ SHA-256**（`.gitattributes` と、`build.mjs` が読み込んだ文字列の CRLF を LF に直すことの両方で守る） |
 | AC-T1a-03 | dist の head: `<meta charset>` が最初、CSP メタが 2 番目で、どの `script`・`style`・`link` よりも前。CSP の文字列が guidelines §4.2 の本番の文字列と完全に一致し、`script-src` のハッシュがインラインの `<script>` 1 本の SHA-256 と一致（`</script`・`<!--` の置換の後の本文）。viewport（`viewport-fit=cover`）・`apple-mobile-web-app-*`・`theme-color`・data URI のマニフェスト・アイコン（SVG と PNG の 180・192・512）がある（03 §5.6(1)、LINT-02・03） |
 | AC-T1a-04 | `npm run lint` が 60 秒以内に緑。中身は guidelines §10 の ①〜③（静的検査・tsc 3 設定・dist の検査）。**検査の規則ごとに、違反を含む小さな入力で落ち、違反の無い入力で通るテスト**が `test/tools/check.test.js` にある（規則の一覧は §1.4） |
-| AC-T1a-05 | サイズ予算（guidelines §1.1 の Phase1: 生 警告 0.8MB・失敗 1.0MB、gzip -9 失敗 300KB。値は `tools/budget.mjs` の 1 か所）を超える入力で `--check-dist` が落ち、警告の値で警告を出す（テストで確かめる）。`dist/build-report.json` にモジュール別の大きさの上位 20 件と import グラフがある |
+| AC-T1a-05 | サイズ予算（guidelines §1.1 の Phase1: 生 警告 0.8MB・失敗 1.0MB、gzip -9 失敗 300KB。値は `tools/budget.mjs` の 1 か所）を超える入力で `--check-dist` が落ち、警告の値で警告を出す（テストで確かめる）。`dist/build-report.json` にモジュール別の大きさの上位 20 件と import グラフ、**Node と esbuild の版、dist の SHA-256 と大きさ**がある（PNG の圧縮は Node の zlib の版で変わりうるので、ゲートの記録で同じ dist を作り直せるように版を残す） |
 | AC-T1a-06 | `npm test` が `node:test` で `test/unit/**/*.test.js` を回す。`tools/coverage.mjs` が lcov から guidelines §7.1 の表のモジュール別の判定をして `coverage/summary.md` を出す。**表の対象のファイルをテストが import しないとき、0% として不合格にする**（テストで確かめる）。行・分岐・関数の 3 つを見る。lcov の `\` を `/` に直して照合する |
 | AC-T1a-07 | `npm run check` が ①`lint` ②ユニット quick＋カバレッジ ③`sim smoke`（T2d までは「省略（T2d で有効）」と表示）④E2E スモークの順に回り、**各段の所要時間と合否の表**を出す。②は試合のファイル（guidelines §7.3 の一覧）が `git diff --name-only HEAD` にあるとき `TEST_TIER=full` にする（判定の関数をテストで確かめる）。全体で 7 分以内（目標 5 分） |
 | AC-T1a-08 | E2E スモーク（guidelines §10 の「T1〜T7 の間」）が **iphone13-webkit 390×664・pixel7-chromium 412×915・desktop-chromium 1366×768・file-chromium 1366×768** で緑: 起動 → タイトルが見える、`document.documentElement.scrollWidth ≤ clientWidth`、コンソールの error 0・`pageerror` 0・外部への要求 0・CSP 違反 0・`performance.getEntriesByType('resource')` に外部の URL なし |
@@ -220,3 +220,4 @@ REQ-009（外部通信ゼロ・オフライン。QE-16 の起動版）、REQ-031
 | 2026-12-04 06:55 | v0.9 | 初版（リードQA の机上レビュー待ち）。§3 の節の順を §1・§2 にそろえた（3.4 は自己診断の項目の表） |
 | 2026-12-04 | v0.9.1 | §1.4 の規則の番号を R-nn から LINT-nn に（lead-qa と合意した番号の規則。LINT-07〜15 を新しく振った。03 §15 の R-n との重なりも解消）。§1.3 の DATA-12 の参照の誤り（R-11・R-12 → LINT-01・LINT-13）を直した |
 | 2026-12-04 | v0.9.2 | サブPM の実装のワークフローの台本（`tools/workflows/impl_task.js`）の確認から: T1a を T1a-1・T1a-2 の 2 回に分ける（§1.1。基準は変えない）、`.gitattributes` と CRLF の clone でのビルドの一致（AC-T1a-02・12）、並行の実行に耐えること（AC-T1a-13 を新設）、lint と `tsconfig.node.json` の対象から既存の道具（`tools/model_check/` など）とわざと違反した入力を除く（§1.4） |
+| 2026-12-04 | v0.9.3 | AC-T1a-05: build-report に Node・esbuild の版と dist の SHA-256・大きさを書く（アイコンの PNG の圧縮が Node の zlib の版に依存しうるため） |
