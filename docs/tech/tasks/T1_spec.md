@@ -1,6 +1,6 @@
 # T1 基盤（T1a・T1b・T1c）のタスク仕様（DoR 用）
 
-- 版: **v0.9（案）**／作成: 2026-12-04 06:55／作成者: テックリード（`tech-lead`）
+- 版: **v0.9.2（案）**／作成: 2026-12-04 06:55・更新: 2026-12-04（変更履歴）／作成者: テックリード（`tech-lead`）
 - 状態: **リードQA の机上レビュー待ち**（DoR の判定。qa/README §6.1）。分割の全体は `docs/tech/tasks/P1-A_tasks.md`。
 - 正の文書: 03 v1.2（§1.3 ディレクトリ・§3.1〜§3.2・§5.1・§5.6・§7.7・§10・§11・§12〜§14）、`docs/tech/guidelines.md`（§1・§2・§4・§5・§6.2・§7・§8・§10）、ADR-0001〜0015、06（§5.3・§7.1・§9・§13.3）。本書は「T1 で何を作り、何で完了とするか」だけを書き、数値はそれらを参照する。
 - 書き方: 各サブタスクを qa/README §6.1 の 8 項目の順に書く。受け入れ基準の ID は `AC-T1x-nn`。
@@ -16,16 +16,20 @@
 ## 1. T1a 開発の道具（ビルド・検査・テストの基盤）
 
 ### 1.1 範囲
-- 作るもの: `package.json`・`package-lock.json`、`tsconfig.core.json`・`tsconfig.web.json`・`tsconfig.node.json`、`.editorconfig`、`.gitignore`（追記）、`playwright.config.mjs`、`tools/build.mjs`・`check.mjs`・`coverage.mjs`・`gate.mjs`・`budget.mjs`・`icon.mjs`・`serve.mjs`（http だけ。https は T1c）、`src/index.html`・`src/main.js`・`src/app/boot.js`（最小）・`src/styles/main.css`・`base.css`、`src/config/version.js`、`src/data/strings_ja.js`（タイトルの仮の文言だけ）、`test/e2e/fixtures.mjs`（共通フィクスチャ）・`test/e2e/smoke.spec.mjs`、`test/tools/*.test.js`（道具のテスト）。
+- 作るもの: `package.json`・`package-lock.json`、`tsconfig.core.json`・`tsconfig.web.json`・`tsconfig.node.json`、`.editorconfig`、`.gitignore`（追記）、**`.gitattributes`**（新規。`src/**`・`test/**`・`tools/*.mjs`・`tools/sim/**`・`package*.json`・`tsconfig*.json`・`playwright.config.mjs` を `text eol=lf`、`*.png` を `binary`）、`playwright.config.mjs`、`tools/build.mjs`・`check.mjs`・`coverage.mjs`・`gate.mjs`・`budget.mjs`・`icon.mjs`・`serve.mjs`（http だけ。https は T1c）、`src/index.html`・`src/main.js`・`src/app/boot.js`（最小）・`src/styles/main.css`・`base.css`、`src/config/version.js`、`src/data/strings_ja.js`（タイトルの仮の文言だけ）、`test/e2e/fixtures.mjs`（共通フィクスチャ）・`test/e2e/smoke.spec.mjs`、`test/tools/*.test.js`（道具のテスト）。
 - **作らないもの**: `app/boot.js` の meta・bootFail・playFail・セーフモード（P1-A_tasks §4 ①。r3 DATA-01 の後）、`tools/replay.mjs`（T3b）、`tools/portraitSheet.mjs`（T6）、`tools/sim.mjs`（T2d）。
 - `package.json`: 03 §10.1 の形。`"version": "0.1.0"`、`"type": "module"`、`"engines": {"node": ">=22"}`、**dependencies なし**、devDependencies は exact で `esbuild` 0.28.2・`typescript` 7.0.2・`@playwright/test` 1.58.2・`@types/node` 22.20.7（guidelines §8、P1-A_tasks §8 ②）。scripts は 03 §10.1 のとおり（`lint`・`check`・`verify`・`soak` の中身は guidelines §10、段の実行は `tools/gate.mjs`）。
+- **実装の単位**（1 回のワークフローに大きすぎるので 2 回に分ける。受け入れ基準は変えない）:
+  - **T1a-1 ビルドと E2E の土台**: package.json・lock・tsconfig×3・`.editorconfig`・`.gitignore`・`.gitattributes`・`playwright.config.mjs`、`tools/build.mjs`（`--check-dist` の LINT-01〔dist の分〕〜04・15 を含む）・`icon.mjs`・`budget.mjs`・`serve.mjs`・`coverage.mjs`・`gate.mjs`、最小の `src/`、共通フィクスチャとスモーク、道具のテスト。`lint` はこの時点では tsc×3＋`--check-dist`。AC-T1a-01〜03・05〜13（11 の本番の検査は `--check-dist` の LINT-15）。
+  - **T1a-2 静的検査**: `tools/check.mjs`（§1.4 のソースの規則: LINT-01〔ソースの分〕・05〜14）と `test/tools/check.test.js`・`test/tools/fixtures/check/**`、`package.json` の `lint` に `check.mjs` を足す。AC-T1a-04（と、T1a-1 の分を含めた `lint` 全体が緑のまま）。
+  - 順序: T1a-1 → T1a-2 → T1b（LINT-08 の決定性の検査を、コアを書く前にそろえる）。
 - `app/boot.js`（最小）: `performance.mark('boot:start')` → `#app` にタイトルの仮画面（アプリ名と版。文言は `data/strings_ja.js`）→ `performance.mark('app:ready')`。T1c が env・viewport・kv・ImageStore のプローブ・`__game` をこの間に差し込む。
 
 ### 1.2 受け入れ基準
 | ID | 基準（機械で判定） |
 |---|---|
 | AC-T1a-01 | 新しい clone で `npm ci` が通る。`package.json` に dependencies が無く、devDependencies の 4 つが exact（`^`・`~` なし）で上の版 |
-| AC-T1a-02 | `npm run build` で `dist/index.html` が 1 枚だけできる（dist の中にほかのファイルは `build-report.json` だけ）。**同じコミットで 2 回ビルドすると SHA-256 が一致する**（`buildTime` は `SOURCE_DATE_EPOCH`、無ければ最後のコミットの時刻。03 §10.2） |
+| AC-T1a-02 | `npm run build` で `dist/index.html` が 1 枚だけできる（dist の中にほかのファイルは `build-report.json` だけ）。**同じコミットで 2 回ビルドすると SHA-256 が一致する**（`buildTime` は `SOURCE_DATE_EPOCH`、無ければ最後のコミットの時刻。03 §10.2）。**`core.autocrlf=true` で新しく clone したコピー（CRLF で checkout されうる）から作っても同じ SHA-256**（`.gitattributes` と、`build.mjs` が読み込んだ文字列の CRLF を LF に直すことの両方で守る） |
 | AC-T1a-03 | dist の head: `<meta charset>` が最初、CSP メタが 2 番目で、どの `script`・`style`・`link` よりも前。CSP の文字列が guidelines §4.2 の本番の文字列と完全に一致し、`script-src` のハッシュがインラインの `<script>` 1 本の SHA-256 と一致（`</script`・`<!--` の置換の後の本文）。viewport（`viewport-fit=cover`）・`apple-mobile-web-app-*`・`theme-color`・data URI のマニフェスト・アイコン（SVG と PNG の 180・192・512）がある（03 §5.6(1)、LINT-02・03） |
 | AC-T1a-04 | `npm run lint` が 60 秒以内に緑。中身は guidelines §10 の ①〜③（静的検査・tsc 3 設定・dist の検査）。**検査の規則ごとに、違反を含む小さな入力で落ち、違反の無い入力で通るテスト**が `test/tools/check.test.js` にある（規則の一覧は §1.4） |
 | AC-T1a-05 | サイズ予算（guidelines §1.1 の Phase1: 生 警告 0.8MB・失敗 1.0MB、gzip -9 失敗 300KB。値は `tools/budget.mjs` の 1 か所）を超える入力で `--check-dist` が落ち、警告の値で警告を出す（テストで確かめる）。`dist/build-report.json` にモジュール別の大きさの上位 20 件と import グラフがある |
@@ -35,33 +39,39 @@
 | AC-T1a-09 | **共通フィクスチャの壊し試験**: テストの中でわざと外部への要求（例 `https://example.invalid/x.png` の `<img>`）と CSP 違反（インラインのイベント属性）を起こすと、フィクスチャが要求を止めて記録し、そのテストを落とす（`test.fail()` で期待どおりに落ちることを確かめる）。`playwright.config.mjs` に 03 §11.4 の全プロジェクトを定義する（スモークで回すのは上の 4 つ） |
 | AC-T1a-10 | `tools/serve.mjs`: `dist/` だけを配信。`GET /` と `/index.html` は 200、`/../package.json`・`/%2e%2e/package.json`・`/docs/` は 403 か 404、`POST` は 405、ディレクトリの一覧を出さない、`Cache-Control: no-store`。起動時に LAN の IPv4 を全部出す（03 §10.4、guidelines §4.8）。パスの正規化はテストで確かめる |
 | AC-T1a-11 | `--dev` のビルドにはライブリロードのスクリプトと `connect-src 'self'` が入り、本番のビルドには `__reload`・`EventSource`・`connect-src 'self'` が無い（`lint` が検査） |
-| AC-T1a-12 | `.gitignore` に `node_modules/`・`dist/`・`coverage/`・`test-results/`・`playwright-report/`・`.devcert/`・`out/`（見本帳など道具の出力の置き場。D-064）がある。`git status` に生成物が出ない |
+| AC-T1a-12 | `.gitignore` に `node_modules/`・`dist/`・`coverage/`・`test-results/`・`playwright-report/`・`.devcert/`・`out/`（見本帳など道具の出力の置き場。D-064）がある。`.gitattributes` が上の内容。`git status` に生成物が出ない |
+| AC-T1a-13 | **並行の実行に耐える**（実装のワークフローでレビュアーが作業用のコピーで同時に回すため）: E2E のサーバーのポートは環境変数 `E2E_PORT` で変えられ、Playwright の `webServer.reuseExistingServer` は false（そのポートに別のサーバーがいたら、古いビルドを試さずに失敗して知らせる）。`npm run check -- --skip=e2e`（または環境変数 `CHECK_SKIP=e2e`）で E2E の段を飛ばし、段の表に「省略」と出る。`coverage/`・`test-results/` はリポジトリの中の決まった場所に出す（コピーごとに分かれる） |
 
 ### 1.3 トレース（REQ・GDD の受け入れ基準）
-REQ-008（単一 HTML。SC-01）・REQ-009（外部通信ゼロ。SC-01・02、共通フィクスチャ）・REQ-010（Node・esbuild）・REQ-031（下限。tsc の lib・SC-06）・REQ-042（ホーム画面の meta。SC-03）・REQ-044（LAN サーバー）・REQ-045（file://。file-chromium のスモーク）。06 §5.3（`check` の構成）・§9（外部通信の多層）・§13.3（SC-01〜06）。dor_backlog §1 **DATA-12**（§1.4 の規則 R-11・R-12）。
+REQ-008（単一 HTML。SC-01）・REQ-009（外部通信ゼロ。SC-01・02、共通フィクスチャ）・REQ-010（Node・esbuild）・REQ-031（下限。tsc の lib・SC-06）・REQ-042（ホーム画面の meta。SC-03）・REQ-044（LAN サーバー）・REQ-045（file://。file-chromium のスモーク）。06 §5.3（`check` の構成）・§9（外部通信の多層）・§13.3（SC-01〜06）。dor_backlog §1 **DATA-12**（§1.4 の LINT-01 の追加と LINT-13）。
 
 ### 1.4 `tools/check.mjs` の規則（AC-T1a-04 の一覧。各規則にテスト）
-| # | 規則 | 出典 |
+- 番号は 03 §11 の静的検査の番号 **LINT-nn** にそろえる（LINT-01〜06 は旧 SC-01〜06。LINT-07 以降はテックリードが空いている次の番号を振る。lead-qa と合意した規則。03 §11.1）。
+| LINT | 規則 | 出典 |
 |---|---|---|
-| R-01 | 依存方向と循環（esbuild の metafile の import グラフ。guidelines §5.2 の表） | §5.2 |
-| R-02 | core・match・portrait（`render.js` 以外）・`*.calc.js` の禁止 API（`window`・`document`・`navigator`・`localStorage`・`indexedDB`・`performance`・`Date.now`・`new Date(`・`Math.random`・超越関数・`**`・`localeCompare`・`Intl.`・`toLocaleString`）。**例外は `core/text.js` の `Intl.Segmenter` と `normalize` だけ**（P1-A_tasks §8 ③） | §5.2、03 §3.2 |
-| R-03 | 下限で使えない API（guidelines §2.2 の表。LINT-06） | §2.2 |
-| R-04 | `innerHTML`・`outerHTML`・`insertAdjacentHTML`・`document.write`・`createContextualFragment`・`DOMParser`（D1）、インラインのイベント属性・`javascript:`・`target=_blank`（D4）、`postMessage`・`message` の購読（D5） | §4.3 |
-| R-05 | `eval`・`new Function`・文字列の `setTimeout`/`setInterval` | §4.2 |
-| R-06 | 外部通信の API と URL（guidelines §4.1 N2 の一覧）＋ **DATA-12 の追加**: `RTCPeerConnection`・`RTCDataChannel`・`navigator.mediaDevices`・`'stun:'`・`'turn:'`・`'mailto:'`・`'sms:'`・`'tel:'` | §4.1、dor_backlog DATA-12 |
-| R-07 | default export の禁止、`console.*` の直接呼び出しの禁止（`tools/`・`test/` を除く）、ファイルの行数（600 行で警告） | §5.1・§5.7、03 §13 |
-| R-08 | `ui/`・`audio/` から `match/runner.js` の import の禁止（T-13）、`src/app/`・`src/ui/` での `choices:'off'` の禁止（03 §3.3） | §6.5、03 §3.3 |
-| R-09 | `:hover` だけで表示が変わる CSS の規則（`@media (hover:hover)` の外の `:hover`）、`dblclick` の購読、`contextmenu` を使う処理（`preventDefault` だけは許す）（LINT-05） | 03 §11.4 |
-| R-10 | dist の検査（LINT-01〜04、AC-T1a-03・05・11） | §10 ③ |
-| R-11 | 名前の入力欄（`h('input'` で `type` が text のもの）に `spellcheck="false"`・`autocomplete="off"`・`autocapitalize="off"` がある（**DATA-12**。入力欄は T8a で作るので、T1a は規則とテストだけ） | dor_backlog DATA-12、guidelines §4.3 |
-| R-12 | `// @ts-check` が全 `.js` の先頭にある、`@ts-ignore` が無い | §5.4 |
-- 検査は正規表現か esbuild の構文の情報で行い、依存を足さない（ADR-0008）。誤検知を避けるため、コメントと文字列の中を除いてから見る規則（R-02・R-05 など）と、文字列の中も見る規則（R-06 の URL）を分ける。
+| LINT-01 | 外部通信: ソースの外部通信の API と URL（guidelines §4.1 N2 の一覧）＋ **DATA-12 の追加**（`RTCPeerConnection`・`RTCDataChannel`・`navigator.mediaDevices`・`'stun:'`・`'turn:'`・`'mailto:'`・`'sms:'`・`'tel:'`）、dist が 1 ファイルで外部 URL が無い | 旧 SC-01、§4.1、dor_backlog DATA-12 |
+| LINT-02 | dist の CSP の位置・文字列・ハッシュ（AC-T1a-03） | 旧 SC-02、§4.2 |
+| LINT-03 | dist のホーム画面用の meta・アイコン・マニフェスト（AC-T1a-03） | 旧 SC-03 |
+| LINT-04 | dist に音声・画像ファイルが無い（アイコンの PNG を除く） | 旧 SC-04 |
+| LINT-05 | `:hover` だけで表示が変わる CSS の規則（`@media (hover:hover)` の外の `:hover`）、`dblclick` の購読、`contextmenu` を使う処理（`preventDefault` だけは許す） | 旧 SC-05、03 §11.4 |
+| LINT-06 | 下限で使えない API（guidelines §2.2 の表） | 旧 SC-06、§2.2 |
+| LINT-07 | 依存方向と循環（esbuild の metafile の import グラフ。guidelines §5.2 の表） | §5.2 |
+| LINT-08 | core・match・portrait（`render.js` 以外）・`*.calc.js` の禁止 API（`window`・`document`・`navigator`・`localStorage`・`indexedDB`・`performance`・`Date.now`・`new Date(`・`Math.random`・超越関数・`**`・`localeCompare`・`Intl.`・`toLocaleString`）。**例外は `core/text.js` の `Intl.Segmenter` と `normalize` だけ**（P1-A_tasks §8 ③） | §5.2、03 §3.2 |
+| LINT-09 | `innerHTML`・`outerHTML`・`insertAdjacentHTML`・`document.write`・`createContextualFragment`・`DOMParser`（D1）、インラインのイベント属性・`javascript:`・`target=_blank`（D4）、`postMessage`・`message` の購読（D5） | §4.3 |
+| LINT-10 | `eval`・`new Function`・文字列の `setTimeout`/`setInterval` | §4.2 |
+| LINT-11 | default export の禁止、`console.*` の直接呼び出しの禁止（`tools/`・`test/` を除く）、ファイルの行数（600 行で警告） | §5.1・§5.7、03 §13 |
+| LINT-12 | `ui/`・`audio/` から `match/runner.js` の import の禁止（T-13）、`src/app/`・`src/ui/` での `choices:'off'` の禁止（03 §3.3） | §6.5、03 §3.3 |
+| LINT-13 | 名前の入力欄（`h('input'` で `type` が text のもの）に `spellcheck="false"`・`autocomplete="off"`・`autocapitalize="off"` がある（**DATA-12**。入力欄は T8a で作るので、T1a は規則とテストだけ） | dor_backlog DATA-12、guidelines §4.3 |
+| LINT-14 | `// @ts-check` が全 `.js` の先頭にある、`@ts-ignore` が無い | §5.4 |
+| LINT-15 | dist のサイズ予算（AC-T1a-05）と、本番のビルドに開発用の物（`__reload`・`EventSource`・`connect-src 'self'`）が無い（AC-T1a-11） | §1.1、§10 ③ |
+- **対象の範囲**（lint の規則と `tsconfig.node.json` の共通）: `src/**`・`test/**`・`tools/*.mjs`・`tools/sim/**`（T2d）。`tools/model_check/`・`tools/workflows/`・`tools/pmo/`・`tools/handover/`（既存の道具。試作・ワークフローの台本・PMO の補助で、規約の対象外）と、lint の規則のテスト用のわざと違反した入力（`test/tools/fixtures/check/**`）を除く。対象外を指定するのは 1 か所（`tools/budget.mjs` の隣の設定か `check.mjs` の先頭の定数）にし、tsconfig の `exclude` と同じ一覧にする。
+- 検査は正規表現か esbuild の構文の情報で行い、依存を足さない（ADR-0008）。誤検知を避けるため、コメントと文字列の中を除いてから見る規則（LINT-08・LINT-10 など）と、文字列の中も見る規則（LINT-01 の URL）を分ける。
 
 ### 1.5 関連する品質リスクと対処
 | QR | 対処 |
 |---|---|
 | QR-016（インライン化の破損・未対応の構文で古い iOS が起動しない） | 設計: esbuild の target（guidelines §2.2）、`</script` の置換。テスト: LINT-06・tsc の lib、WebKit の E2E スモーク |
-| QR-038（外部通信の混入。発生したら S1） | 多層（CSP・R-06・共通フィクスチャ・resource の検査）。AC-T1a-09 で網そのものを壊し試験する |
+| QR-038（外部通信の混入。発生したら S1） | 多層（CSP・LINT-01・共通フィクスチャ・resource の検査）。AC-T1a-09 で網そのものを壊し試験する |
 | QR-044（`check` の中身の食い違い） | `gate.mjs` 1 か所に段をまとめ、guidelines §10 と同じ中身にする |
 | QR-015（ファイルの肥大） | サイズ予算と build-report（AC-T1a-05） |
 | QR-012（file:// の制約） | file-chromium のスモーク（AC-T1a-08） |
@@ -101,7 +111,7 @@ REQ-008（単一 HTML。SC-01）・REQ-009（外部通信ゼロ。SC-01・02、�
 | AC-T1b-07 | `detExp`・`detLog` の精度: [−700, 700]（exp）・(0, 1e300]（log）の一様と境界の点で `Math.exp`・`Math.log` との相対誤差 1e−13 以下（テストの中では `Math.exp` を使ってよい）。範囲外・NaN・0 以下の log は `InvariantError` |
 | AC-T1b-08 | `normalizeName`: guidelines §4.3 D3 の手順。性質テスト（quick 2,000／full 20,000 のランダムな Unicode 列）で、出力が書記素 16・UTF-16 64 以下、制御文字・双方向の制御文字・U+FEFF が無い、**2 回かけても同じ**（冪等）。`isStoredNameValid` は `normalizeName` の出力に必ず true |
 | AC-T1b-09 | カバレッジ: `core/rng.js`・`hash.js`・`seeds.js`・`math.js`・`text.js` で行 100・分岐 95・関数 100（guidelines §7.1）。`core/errors.js` も同じ表に足す |
-| AC-T1b-10 | `npm run lint` が緑（R-02 の禁止 API。`text.js` の例外以外は 0 件） |
+| AC-T1b-10 | `npm run lint` が緑（LINT-08 の禁止 API。`text.js` の例外以外は 0 件） |
 
 ### 2.3 トレース
 REQ-016・017（シード共有・再開の土台）、REQ-039（名前。QU-06 の土台）、GDD §3.10（乱数・ハッシュの定義は 03 に委任）、03 §11.2 の `rng.test.js`・`hash.test.js`・`math.test.js`・`text.test.js`。
@@ -109,7 +119,7 @@ REQ-016・017（シード共有・再開の土台）、REQ-039（名前。QU-06 
 ### 2.4 関連する品質リスクと対処
 | QR | 対処 |
 |---|---|
-| QR-025（V8 と JavaScriptCore の差で結果がずれる） | 設計: 03 §3.2 の演算規則（R-02 で機械検査）、`detExp`・`detLog`。テスト: ゴールデン値を 16 進のビット列で固定し、T1c の自己診断と E2E（WebKit）で同じ値を出す |
+| QR-025（V8 と JavaScriptCore の差で結果がずれる） | 設計: 03 §3.2 の演算規則（LINT-08 で機械検査）、`detExp`・`detLog`。テスト: ゴールデン値を 16 進のビット列で固定し、T1c の自己診断と E2E（WebKit）で同じ値を出す |
 | QR-039（名前の境界） | `normalizeName` の性質テスト。保存の検証は書記素を見ない（端末の Unicode の版の差で読めなくならない） |
 
 ### 2.5 テスト観点（guidelines §7.2）
@@ -120,7 +130,7 @@ U1 境界値（0・0xFFFFFFFF・`MAX_SAFE_INTEGER`・空文字・64/65 文字・
 
 ### 2.7 依存する凍結点・未解決の疑問
 - 依存: T1a（package.json・tsconfig・`npm test`・`lint`）。T1a の途中から並行してよい（道具がそろったら結線する）。
-- **F1 の凍結（T1b の完了時）**: `core/types.js` の §2.1〜§2.3、rng・hash（`checksum32` を含む）・seeds の定義と API、`core/errors.js`、`config/` のファイル分け、03 §1.3 のディレクトリ、03 §13 の規約。以後 `core/types.js` はテックリードだけが編集する。
+- **F1 の凍結（T1b の完了時）**: `core/types.js` の §2.1〜§2.3、rng・hash（`checksum32` を含む）・seeds の定義と API、`core/errors.js`、`config/` のファイル分け、03 §1.3 のディレクトリ、03 §13 の規約。以後 `core/types.js` は**テックリードの承認制**（変更はテックリードが差分を指示し、依頼したタスクの開発者が入れる。型を変えてよいのは一度に 1 タスク。P1-A_tasks §1）。
 - 未解決: なし（P1-A_tasks §8 ③ の名前の扱いは決定済み）。
 
 ---
@@ -208,3 +218,5 @@ REQ-009（外部通信ゼロ・オフライン。QE-16 の起動版）、REQ-031
 | 日時 | 版 | 内容 |
 |---|---|---|
 | 2026-12-04 06:55 | v0.9 | 初版（リードQA の机上レビュー待ち）。§3 の節の順を §1・§2 にそろえた（3.4 は自己診断の項目の表） |
+| 2026-12-04 | v0.9.1 | §1.4 の規則の番号を R-nn から LINT-nn に（lead-qa と合意した番号の規則。LINT-07〜15 を新しく振った。03 §15 の R-n との重なりも解消）。§1.3 の DATA-12 の参照の誤り（R-11・R-12 → LINT-01・LINT-13）を直した |
+| 2026-12-04 | v0.9.2 | サブPM の実装のワークフローの台本（`tools/workflows/impl_task.js`）の確認から: T1a を T1a-1・T1a-2 の 2 回に分ける（§1.1。基準は変えない）、`.gitattributes` と CRLF の clone でのビルドの一致（AC-T1a-02・12）、並行の実行に耐えること（AC-T1a-13 を新設）、lint と `tsconfig.node.json` の対象から既存の道具（`tools/model_check/` など）とわざと違反した入力を除く（§1.4） |

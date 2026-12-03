@@ -326,3 +326,10 @@
 - 03（版は v1.2 のまま）: §1.3（dist、core/errors.js、platform/*.calc.js、app/selftest.js、audio/probe.js、tools/budget.mjs、test/tools/）、§5.1（T1 の boot は meta を触らない）、§10.3・§10.4・§15 Q-17（D-063）、§12（分割、F3 から BackupMeta を外して F3m）、§16
 - guidelines v1.4（§4.3 D3・§4.4 V3・§5.2・§5.5・§8 P2・§11.3 U-3・U-5）、ADR-0001・0008・0009 に追補 1、adr/README
 - 残課題: sub-pm・lead-qa の返事（分割、T1 の DoR、§7 の pm_inbox、r3 DATA-01 の前倒し〔F3m〕と dor_backlog の行の変更）。TL 決定（P1-A_tasks §8 の 4 件）の decision_log への転記の依頼。`tools/model_check/engine.js` の未コミットの変更（autoPinch）はテックリードのものではない
+
+## 2026-12-04 07:07 テックリード（tech-lead）— sub-pm・lead-qa の連絡への対応（キャリアのハーネス、番号の振り方）
+- キャリアの指標（D-060 の BAL-06・07 ほか）の測り方を決めた: 試作のキャリア層 `tools/model_check/career.js` に本番の試合エンジンを差し込む **キャリアのハーネス**（T2d、`sim careers --harness`・`sim time --harness`）。06:56 の節の「§7 は pm_inbox で判断待ち」は取り消し（G1 の物差しに使えるかはリードQA の同意待ち。不可のときだけ pm_inbox）
+- テストの番号の振り方を lead-qa の案で合意: 式は取り込み済みの QE-01〜19・SC-01〜06 まで、以後は空いている次の番号（E2E・LINT はテックリード、DEV はリードQA）。T1 の lint の規則を R-nn から LINT-07〜15 に（03 §15 の R-n とも重ならない）。03 §11.1・§11.4、ADR-0012 の決定 3 と追補 2
+- P1-A_tasks v0.9.1: タスク仕様の置き場所・時期（T2_spec は F1 の前）、実装は開発者のエージェント（テックリードは製品コードを書かない。`core/types.js` は F1 以降テックリードの承認制、型の変更は一度に 1 タスク）、企画オーナーが直接直してよい値（S-007。T2_spec で確定）、T2d に ld19 の基準値の再現（企画オーナーの提案。B1 の入口）
+- T1_spec v0.9.1、03（§11・§12・変更履歴）、引継書 v1.1（引継ぎの検証の tech-lead-04・07〜13 を反映）
+- 残課題: lead-qa（T1 の DoR、ハーネスの可否、BAL-06 などの合否か報告か、ld19 の許容）、sub-pm（転記、model_check の差し込み口の持ち主、r3 DATA-01 の前倒し）。次は T2_spec
