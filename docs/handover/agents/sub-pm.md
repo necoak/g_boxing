@@ -18,18 +18,19 @@
 - **編集してよいファイル**: `docs/pmo/pm_inbox.md`・`docs/pmo/subpm_board.md`・`docs/pmo/dashboard_sync_state.json`、`docs/decision_log.md`（自分の S 行・T 転記・提案欄の採否）、`docs/dev_log.md`（自分の記録）、`tools/workflows/*`、`tools/handover/*`、`docs/pm/archive/`、`docs/handover/agents/sub-pm.md`。`docs/pmo/status.json`・`issues.md` は PMO の正本なので、直さずに PMO に頼む。
 - **コミットの扱い**: **リポジトリ全体をサブPM がコミットしてよい**（D-051 を D-064 で広げた。P1-A からは `src/`・`test/`・`package.json`・`package-lock.json`・`tsconfig*.json`・`.gitignore`・ビルドの設定も。**コードはテックリードのレビューの OK と、作った本人の区切りの連絡の後**。dist/index.html（T1 で作る）の扱いはテックリードが T1 で決める。例外: `CLAUDE.md`・`docs/00_requirements.md`・`docs/05_process.md`・`docs/07_phase_plan.md` と decision_log の D 行はメイン PM）。**必ずパスを指定**して `git add <パス>` → `git commit`。他のロールの成果物は、本人から「区切りがついた」「コミットしてよい」と連絡があってからコミットする（途中の状態を入れない。ファイルの更新時刻が数分以内なら待つ）。シニアPM（`docs/pm/senior_pm_advice.md`）は連絡してこないので、更新が数分止まったらコミットする。コミットメッセージの末尾に、**system-reminder が指定する** Co-Authored-By と Claude-Session の 2 行を必ず付ける（セッションごとに Claude-Session の URL は変わる）。
 - **使うツール・手順**:
+  - **ダッシュボードの道具（2026-12-04 から）**: 以前の `Artifact`・`ArtifactData` ツールは無くなり、`mcp__claude-artifacts__*` に変わった（ToolSearch で `select:` を付けて読み込む）。ダッシュボードは「Data」型から作った artifact で、**slug は `4589c69c-aea5-410c-8929-5cb76e48e8c0`**（URL は https://claude.ai/artifact/9b3Ej18xit1s5SSbidwFsd。`get_artifact` に URL を渡すと slug が返る）。中身は artifact のデータベースにあり、ページのファイルは型のもの（書き換えない）。
   - **ダッシュボードの確認（再開したら最初に）**:
-    1. ToolSearch で `select:ArtifactData` を読み込む
-    2. `ArtifactData` get（`url`=https://claude.ai/artifact/9b3Ej18xit1s5SSbidwFsd、`collection`=datasets、`doc_id`=meta）で、`version` が `docs/pmo/dashboard_sync_state.json` の `datasetVersion` と同じか、`data.source.url` が sync_state の `currentAssetUrl`（`/_blob/<id>`）と同じかを確かめる
-    3. 必要なら `Artifact` read（`url` 同上）でページを開き、表示が読めるか（エラーや空欄が無いか）を確かめる。ページの原本は `tools/pmo/dashboard_page.html`
-    4. あわせて、`docs/pmo/status.json` の `meta.updatedAt` と sync_state の `syncedStatusUpdatedAt` を比べる。**status.json の方が新しければ、ダッシュボードの中身が古い**ので、下の「ダッシュボード同期」で同期し、新しい版をメイン PM に報告する（版の番号だけが合っていても「合っている」としない。2026-12-01 の時点で、版 10・11/08 14:58 のまま、status.json は 12/01 まで進んでいる）
-    5. 版や asset が合わない・ページが読めないときは、ずれの内容をメイン PM に報告する（勝手に版を作り直さない）
+    1. `db_get`（slug＝上記、path＝`datasets/meta`）で、`version` が `docs/pmo/dashboard_sync_state.json` の `datasetVersion` と同じか、`data.source.url` が sync_state の `currentAssetUrl`（`/_blob/<id>`）と同じかを確かめる。5 つまとめて見るなら `db_list`（collection＝`datasets`）
+    2. ページの表示は道具では確かめられない（`read_artifact` は型から作った artifact を返さない）。確かめていないときは、報告に「表示は未確認」と書く。ページの原本は `tools/pmo/dashboard_page.html`
+    3. あわせて、`docs/pmo/status.json` の `meta.updatedAt` と sync_state の `syncedStatusUpdatedAt` を比べる。**status.json の方が新しければ、ダッシュボードの中身が古い**ので、下の「ダッシュボード同期」で同期し、新しい版をメイン PM に報告する（版の番号だけが合っていても「合っている」としない）
+    4. 版や asset が合わないときは、ずれの内容をメイン PM に報告する（勝手に版を作り直さない）
   - **ダッシュボード同期**（ステップの区切りでだけ。D-024）:
-    1. `Artifact` publish（`url`=上記、`file_path`=C:\dev\g_boxing\docs\pmo\status.json、`asset: true`）→ 返ってきた `/_blob/<新id>` を控える
-    2. `node tools/pmo/sync-prep.mjs /_blob/<新id> <作業用フォルダ>\sync`（作業用フォルダはそのセッションのスクラッチ。sync-prep.mjs は `/_blob/` 以降だけを使うので Git Bash からでも安全）→ 生成された meta.json の `source.url` が `/_blob/` で始まることを確かめる
-    3. `ArtifactData` の `batch` で `datasets` の meta・steps・issues・gates・activity の 5 つを `update`（`file_path` で上の JSON、`if_version` は sync_state の `datasetVersion`）
-    4. 古い asset を `Artifact` delete（`url` 同上、`path`=旧 id）
-    5. `docs/pmo/dashboard_sync_state.json` を更新（asset id・版・同期した status.json の updatedAt）し、`subpm_board.md` §4 に記録
+    1. `upload_asset`（slug＝上記、files＝`[{name: "status.json", path: "C:\dev\g_boxing\docs\pmo\status.json"}]`）→ 返ってきた `/_blob/<新id>` を控える
+    2. リポジトリのルートで `node tools/pmo/sync-prep.mjs /_blob/<新id> <作業用フォルダ>/sync`（作業用フォルダはそのセッションのスクラッチ。sync-prep.mjs は `/_blob/` 以降だけを使うので Git Bash からでも安全）→ 生成された meta.json の `source.url` が `/_blob/` で始まることを確かめる
+    3. `db_write` 1 回に 5 つの op（path＝`datasets/meta`・`steps`・`issues`・`gates`・`activity`）。**op は必ず `update`**（`set` にすると title・description・schedule が消える）。`data` は手順 2 の JSON の中身（`file_path` は使えない）、各 op に `ifVersion`＝sync_state の `datasetVersion`
+    4. `db_list`（collection＝`datasets`）で、5 つとも同じ新しい版で、url が新しい blob になっていることを確かめる
+    5. **確かめた後で**、古い asset を `delete_asset`（slug、id＝旧 id）。取り消せないので順を守る。権限で拒否されたら再試行せず、sync_state の `staleAssets` に残して報告する（2026-12-04 は拒否された）
+    6. `docs/pmo/dashboard_sync_state.json` を更新（asset id・版・同期した status.json の updatedAt）し、`subpm_board.md` §4 に記録
   - **ワークフローの起動依頼**: 台本を書き、構文を確かめてから（台本は top-level の return があるので、作業用フォルダで `async function` に包んで `node --check`、モックの agent で集計を試す）、メイン PM に「起動依頼: パス・args・目的・想定エージェント数・前提の D 番号」を送る。台本のルール: 先頭は `export const meta = { name, description, phases }`（純粋なリテラル。description に前提の D 番号を書く＝D-024）、素の JavaScript、`Date.now()`・`Math.random()`・引数なしの `new Date()` は使えない（日付は args で渡す）、**スクラッチのパスを固定しない（`args.workDir` で渡す。07 §3）**、エージェントへの指示に「CLAUDE.md に従う・git commit しない・編集してよいファイル」を明記。使える関数: `agent(prompt, {label, phase, schema})`、`parallel([...])`、`pipeline(items, s1, s2)`、`phase(title)`、`log(msg)`、`args`。参考: `tools/workflows/planning.js`、`tools/workflows/g0.js`、`tools/workflows/handover_check.js`
   - **ワークフローの結果をリポジトリに残す**: 完了したら `node tools/workflows/export_agent_results.mjs <記録のフォルダ> docs/pm/archive/<runId> [ラベルの前方一致 ...]` で各エージェントの最終回答を書き出してコミット（記録のフォルダは `~/.claude/projects/<プロジェクト>/<セッション>/subagents/workflows/<runId>/`）。例: `docs/pm/archive/wf_556a2aa7-131/`
   - **ID の最新番号**: `node tools/handover/id_latest.mjs`（D・S・T・P-LD・PI・I・QR・REQ・CK・L・ADR・TR の最新と次の番号を正本から数える）
@@ -132,5 +133,6 @@
 | 2026-11-09 06:50 | v0.9.8 | 利用上限の停止（02:51〜06:36）からの再開の手順、バランスの報告は全 R・合否の正はリードQA の再現（メイン PM の決まり、PI-022） |
 | 2026-11-09 07:33 | v1.0 | G0 合格（D-062）時点の確定版: §3・§4 を書き直し（G0 の経緯、P1-A・P1-C に送ったもの、増えた決まり、臨時の ui-designer、P0-8b 待ち）、§1 に D-059 の low の受け入れ、§5 に 4 項目 |
 | 2026-12-02 | v1.0.1 | メイン PM: 引継ぎの検証の high（cross-01・cross-02・README-01）を直す。§3・§4 を D-063 の後に、§1 のコミットの範囲を D-064 に、ダッシュボードの確認に status.json の updatedAt との比較と同期を足す |
+| 2026-12-04 06:40 | v1.0.2 | サブPM（P1-A の再開）: §1 のダッシュボードの確認と同期を新しい道具（`mcp__claude-artifacts__` の upload_asset・db_get・db_list・db_write・delete_asset、slug）に書き直す。版 11 に同期した |
 
 
