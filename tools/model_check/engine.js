@@ -198,6 +198,13 @@ function buildOptionsV11(kind, self, ctx, P) {
     opts.push({ id: 'body', tag: '堅実', sw: 'M', p0: 0.70, stat: 'TEC', ok: [O('bodyMul', 'mul', 3, C.bodyTicks ?? 10), { t: 'opp', key: 'stMax', op: 'mul', val: C.bodyStMax ?? 0.92 }, T('dmg', 'mul', C.bodyDmg ?? 0.8, C.bodyTicks ?? 10, { cost: true })], ngHalf: true });
     if (self.st.TEC >= 60 || self.style === 'CTR') opts.push({ id: 'bait', tag: '攻め', sw: 'M', p0: 0.50, stat: 'TEC', ok: [T('wCOUNTER', 'mul', 3, 8), T('counterRate', 'add', 0.12, 8), T('counterDmg', 'mul', 1.3, 8), T('wJAB', 'mul', 0.5, 8, { cost: true }), T('wCOMBO', 'mul', 0.5, 8, { cost: true })], ng: [T('eva', 'add', -6, 4)] });
     else opts.push({ id: 'jabpoint', tag: '安全', sw: 'S', p0: 0.80, stat: 'TEC', ok: [T('wJAB', 'mul', 2.5, 10), T('hitAdd', 'add', 0.05, 10), T('eva', 'add', 5, 10), RD('scoreAdj', 'add', C.jabScore ?? 2, rd, rd), T('wPOWER', 'mul', 0.3, 10, { cost: true }), T('wCOMBO', 'mul', 0.5, 10, { cost: true })], ng: [] });
+    // P1-A の試し（v11.chanceV2。既定は undefined で上の tick の長さのまま）: チャンスの効果の長さを、ピンチ（D-055）と同じくラウンドで数える。
+    //   今のラウンドから chanceRounds ラウンド先の終わりまで（既定 1 ＝次のラウンドの終わりまで。最終Rなら最終Rの終わりまで）。tick の長さの効果だけを置き換える
+    if (C.chanceV2) {
+      const r2 = Math.min(R, rd + (C.chanceRounds ?? 1));
+      const conv = (l) => (l || []).map((e) => (e.left !== undefined ? (({ left, ...x }) => ({ ...x, rFrom: rd, rTo: r2 }))(e) : e));
+      for (const o of opts) { o.ok = conv(o.ok); if (o.ng) o.ng = conv(o.ng); }
+    }
   } else {
     opts.push({ id: 'spurt', tag: '攻め', sw: 'M', p0: 0.70, stat: 'STA', ok: [RD('wAtk', 'mul', C.spurtAtk ?? 1.25, rd, R), RD('stCost', 'mul', P.spurtSt ?? 1.15, rd, R, { cost: true }), ...(C.spurtScore ? [RD('scoreAdj', 'add', C.spurtScore, rd, R)] : [])], ngHalf: true });
     opts.push({ id: 'guard', tag: '守り', sw: 'S', p0: 0.75, stat: 'DEF', ok: [RD('hitTaken', 'mul', C.guardHit ?? 0.7, rd, R), RD('wAtk', 'mul', C.guardAtk ?? 0.7, rd, R, { cost: true }), ...(C.guardScore ? [RD('scoreAdj', 'add', C.guardScore, rd, R, { cost: true })] : [])], ngHalf: true });
@@ -236,6 +243,8 @@ function pickAutoV11(self, opts, ctx) {
     return pick('clinch');
   }
   if (ctx.kind === 'chance') {
+    // P1-A の試し（v11.autoChance。既定は undefined で v1.2 の規則のまま）: 'jabN' … 作戦おまかせ（N）のときの③を「ボディ」から「ジャブでポイント（無ければ誘ってカウンター）」に（リードを守る）
+    if (ctx.autoChance === 'jabN' && tac === 'N' && oh >= 0.35 && s >= 0.4) return pick('jabpoint', 'bait', 'body'); // 無ければ誘ってカウンター
     if (oh < 0.35) return pick('rush');
     if (s < 0.4) return pick('jabpoint', 'body');
     if (tac === 'P' || tac === 'K') return pick('rush');
@@ -343,7 +352,7 @@ export function simulateFight(cfg, P = SPEC_PARAMS) {
   function present(kind, rd) {
     const opts = buildOptions(kind, A, { rd, R }, P);
     const fid = (cfg.forceFirst && nChoices === 0) ? cfg.forceFirst : (cfg.force && cfg.force[kind]);
-    const o = (fid && opts.find((x) => x.id === fid)) || (cfg.policyRandom ? opts[Math.floor(cfg.policyRandom() * opts.length)] : (P.choiceSet === 'v11' ? pickAutoV11(A, opts, { rd, R, cards, opp: B, kind, autoV2: !!(P.v11 && P.v11.autoV2), clutchV2: !!(P.v11 && P.v11.clutchV2), autoPinch: P.v11 && P.v11.autoPinch }) : pickOmakase(A, opts, P)));
+    const o = (fid && opts.find((x) => x.id === fid)) || (cfg.policyRandom ? opts[Math.floor(cfg.policyRandom() * opts.length)] : (P.choiceSet === 'v11' ? pickAutoV11(A, opts, { rd, R, cards, opp: B, kind, autoV2: !!(P.v11 && P.v11.autoV2), clutchV2: !!(P.v11 && P.v11.clutchV2), autoPinch: P.v11 && P.v11.autoPinch, autoChance: P.v11 && P.v11.autoChance }) : pickOmakase(A, opts, P)));
     const res = executeChoice(o, A, B, rng, P);
     nChoices++; lastChoiceTick = tick;
     if (P.choiceSet === 'v11') choices.push({ tick, kind, ...res, G, presented: opts.map((x) => x.id) });
