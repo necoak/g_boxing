@@ -1,6 +1,6 @@
 # T1 基盤（T1a・T1b・T1c）のタスク仕様（DoR 用）
 
-- 版: **v0.9.6（案）**／作成: 2026-12-04 06:55・更新: 2026-12-05 04:54（変更履歴）／作成者: テックリード（`tech-lead`）
+- 版: **v0.9.7（案）**／作成: 2026-12-04 06:55・更新: 2026-12-05 07:20（変更履歴）／作成者: テックリード（`tech-lead`）
 - 状態: **リードQA の DoR 判定あり**（`docs/qa/reviews/task_T1_2026-12-04.md`、17:08。T1a-1 は条件付き通過〔M-1〕、T1a-2・T1b は通過、T1c は条件付き通過〔M-2〜M-4〕）。v0.9.4 で §1（T1a）の指摘〔M-1・m-1〜m-4 の T1a の分〕を反映し、§1 を固めた。v0.9.5 で §2〜§4 の指摘〔M-2〜M-4・m-4 の §3.3・m-5〜m-9・Q-1・Q-2〕を反映した（リードQA の解消の確認待ち）。**v0.9.6 で T1a-1 のコードレビュー（`docs/tech/reviews/code_T1a-1_2026-12-05.md` §3・§4）の決定を反映した**（T1a-2 の範囲の追加、AC-T1a-02・03・07・11 の注、§1.4、T1c-1・T1c-2 の追加〔AC-T1c-16〜18〕。受け入れ基準の読み方の変更と T1c への追加はリードQA の確認待ち）。分割の全体は `docs/tech/tasks/P1-A_tasks.md`。
 - 正の文書: 03 v1.2（§1.3 ディレクトリ・§3.1〜§3.2・§5.1・§5.6・§7.7・§10・§11・§12〜§14）、`docs/tech/guidelines.md`（§1・§2・§4・§5・§6.2・§7・§8・§10）、ADR-0001〜0015、06（§5.3・§7.1・§9・§13.3）。本書は「T1 で何を作り、何で完了とするか」だけを書き、数値はそれらを参照する。
 - 書き方: 各サブタスクを qa/README §6.1 の 8 項目の順に書く。受け入れ基準の ID は `AC-T1x-nn`。
@@ -99,6 +99,18 @@ REQ-008（単一 HTML。SC-01）・REQ-009（外部通信ゼロ。SC-01・02、�
 - 作るもの: `src/core/types.js`（**F1 分＝03 §2.1〜§2.3 の typedef を写す**。モジュールの中だけで使う型〔例 MatchState の内部〕は各モジュールに置く）、`src/core/errors.js`（`GameError`〔`code` を持つ〕とその派生 `InvariantError`・`InvalidDataError`・`ReplayMismatchError`。guidelines §5.6 の「プログラムの誤り」の型の置き場。03 §1.3 に足す）、`src/core/rng.js`・`hash.js`・`seeds.js`・`math.js`・`text.js`（03 §3.1・§3.2・guidelines §4.3 D3）、`src/config/` の雛形（03 §1.3 のファイル分け。中身は空の `Object.freeze({})` と持ち主のコメント。`version.js` は T1a）、`test/fixtures/golden_rng.json`・`tools/golden.mjs`、`test/helpers/builders.js` の骨格、`test/unit/{rng,hash,seeds,math,text}.test.js`。
 - `math.js` は `clamp`・`lerp`・`detExp`・`detLog`・`logistic` だけ。GDD の正規分布の近似（§3.1 の「U₁+…+U₆−3」、§3.8 の「(U₁+…+U₄−2)·√3·3」）は、使う場所（T2a）で乱数を引く順に書く（引き順はエンジンの仕様。03 §3.1）。
 - `text.js`: `normalizeName(s) → string`（D3 の手順。空になったら `''` を返し、おまかせ名に置き換えるのは呼ぶ側〔T8a〕）、`isStoredNameValid(s) → boolean`（V3 用。**UTF-16 の長さ 64 以下と、制御文字・双方向の制御文字・U+FEFF が無いことだけを見る。書記素の数は見ない**。P1-A_tasks §8 ③）。
+- **細目（v0.9.7。F1 で凍結される形。T1b の起動の args〔`tools/workflows/args/impl_T1b.json` の notes、19093c5〕と同じ）**:
+  - **16 進の形**: `hex32` と `checksum32` は小文字で、0 埋めの 8 桁。`hex32(u8)` は `hashBytes(u8)` の 16 進の版（03 §3.1 の「16進8桁で返す版」）。浮動小数のゴールデン値は、`DataView` で float64 をビッグエンディアンの 16 桁の 16 進にする（`toString(16)` や 10 進の丸めは使わない）。
+  - **不正な引数**: `weighted` の負・NaN・Infinity の重みと空の配列、`int` の lo>hi と整数でない境界は `InvariantError`（合計 0 と同じ。guidelines §5.6 のプログラムの誤り）。`codeToSeed` は、文字列以外を含むどんな入力でも投げずに `null` を返す。
+  - **`normalizeName`**（guidelines §4.3 D3 の読み方）:
+    - ① 空白は `String.prototype.trim` が除くのと同じ文字とする（U+3000 を含む）。連続する空白は最初の 1 文字だけを残す（全角の空白を半角にしない）。U+2028・U+2029 は、その前に U+0020 に置き換えておく。
+    - ② 孤立したサロゲートは、制御文字と同じく除く。
+    - ③ 切るのは書記素の境界だけにする。切った後に、末尾の空白をもう一度除く（冪等のため）。1 つの書記素が UTF-16 で 64 を超えるときは、その書記素の前で止める。
+    - ④ `Intl.Segmenter` のロケールは `'ja'` に固定する。書記素を数えるのは 16 個で止める（巨大な入力で遅くならないように）。
+    - `isStoredNameValid` は上のまま（サロゲートも書記素も見ない）。
+  - **`config/` の雛形**: 03 §1.3 の 9 つ（`fight`・`career`・`timing`・`ui`・`audio`・`storage`・`budget`・`backup`・`portrait`）。export の名前はファイル名を大文字にしたもの（`FIGHT` など）、持ち主のコメントは guidelines §5.5（v1.5 の追補）。
+  - **`tools/golden.mjs`**: 引数なしで乱数のゴールデン値を書く。T2a が `--fight` を足すので、引数で出すものを選べる形にしておく。出力はキーの順を固定し、改行は LF にして末尾に改行を付ける（2 回回して同じバイト列になる）。書く先は `test/fixtures/` の中だけ。
+  - **テストの段階とカバレッジ**: quick と full は環境変数 `TEST_TIER` で切り替える（gate が渡す。無いときは quick）。`core/types.js` は typedef だけなので、`test/unit/types.test.js` で実行時に import する。import しないと、`tools/coverage.mjs` の core/** 全体の判定が「テストが import していないファイルがある」で不合格になる。`tools/coverage.mjs` は `CORE_BASE` に `errors.js` を足すだけ（AC-T1b-09）。
 
 ### 2.2 受け入れ基準
 | ID | 基準 |
@@ -243,3 +255,4 @@ REQ-009（外部通信ゼロ・オフライン。QE-16 の起動版）、REQ-031
 | 2026-12-04 17:14 | v0.9.4 | リードQA の DoR 判定（task_T1_2026-12-04、17:08）の §1 の分。**M-1**: AC-T1a-07 の full への切り替えの判定に、追跡していない新しいファイル（`git ls-files --others --exclude-standard`）を足す。リポジトリの根で実行し、git が使えないときは full に倒す。テストのケースも足した（guidelines §7.3 も同じに直した）。**m-1**: AC-T1a-10 に `%5c`・二重エンコード・NUL・`/.git/`・HEAD 200・ほかのメソッド 405 を書き写した。**m-2**: スモークは 4 プロジェクトにそろえる（guidelines §10 に file-chromium を足した。AC-T1a-08 は変えない）。**m-3**: `strings_ja.js` は正式のタイトル。**m-4**: §1.3 に REQ-025・038・050。§1 はこれで固める（T1b・T1c の分は v0.9.5） |
 | 2026-12-04 17:23 | v0.9.5 | リードQA の DoR 判定の §2〜§4 の分。**M-2**: 自己診断に保存領域の印（AC-T1c-14。製品の DB と分けた DB に書く。m-9 の「残らない」の対象外）。**M-3**: 音（AC-T1c-15。試験音・playback・`statechange` の記録）。**M-4**: `devcert.ps1` を `tools/devcert.mjs`（Node 標準の crypto だけ。PC のストアに触れず、CA の秘密鍵はファイルに書かない）に置き換え、AC-T1c-13 を新設。AC-T1c-09 をテストで作った証明書で機械で確かめる形に。§4 に何が変わるかと消し方。**m-4**: §3.3 に REQ-071（と REQ-024）。**m-5**: S-5 の JPEG のバイト数、S-7 の DPR の倍率、ライフサイクルの記録（S-8 の bfcache）。**m-6**: AC-T1b-05 の χ² の閾値（臨界値は計算で確かめた）。**m-7**: §3.5 に QR-010・011・013・049。**m-8**: DR-0 に S-2。**m-9**: プローブの試験用の記録の名前と後片付け。**Q-1**: §2.3 の REQ-016・017 を消した。**Q-2**: dev.mjs の記録の置き場所。T1c を T1c-1・T1c-2 の 2 回に分けた（§3.1）。AC-T1a-06 に道具のテスト（`test/tools/**`）も回すことを書いた（抜けを埋めただけで基準は変えない。03 §10.1・guidelines §10 も同じに）。保存領域の印のキーは `ringline.mark`・DB `ringline-mark`（S-2 の後片付けに巻き込まない）。AC-T1c-09 に IP の SAN の照合と失敗の 2 例 |
 | 2026-12-05 04:54 | v0.9.6 | T1a-1 のコードレビュー（`docs/tech/reviews/code_T1a-1_2026-12-05.md`。承認・条件付き充足）の決定を反映。§1.1: T1a-2 の範囲に ①〜⑦（build.mjs を `tools/check_dist.mjs`・`tools/entry.mjs` に分ける、`<!--` で止める、script の本文の NUL・`<!--`、LINT-01 の一覧〔guidelines §4.1 N2 v1.5〕の共有、`--dev` の出力先 `out/dev/`、`playwright.config.mjs` の例外、TL-01）。§1.2: AC-T1a-02（buildTime の決定性は T1a の間は build-report で見る）・AC-T1a-03（`<!--` は置換せずビルドで止める）・AC-T1a-07（根が git の作業ツリーの外なら full、git の無いコピーは T1c-1 まで `SOURCE_DATE_EPOCH` が要る）・AC-T1a-11（`--dev` の出力先）の注。§1.4: LINT-01・02・11 の追加、範囲に `playwright.config.mjs`、規則ごとの対象。§1.6 のテスト観点。§3: AC-T1c-16（buildTime の退避と dist への埋め込み、define の型の宣言）・17（E2E の WebRTC の網）を T1c-1 に、AC-T1c-18（serve の `--root` の制限）を T1c-2 に。§3.8 に質問の答え。**受け入れ基準の読み方の変更と T1c への追加はリードQA の確認待ち**（DoD の確認のときに） |
+| 2026-12-05 07:20 | v0.9.7 | サブPM の提案で、T1b の起動の args（19093c5）の notes に書いた細目を §2.1 にも写した。どれも F1 で凍結される形なので、T1b の DoD と T2a 以降が読む仕様から抜けないようにした。写したのは、16 進の形、不正な引数、`normalizeName` の読み方（空白・孤立したサロゲート・書記素の境界で切る・ロケール）、`config/` の雛形 9 つと export の名前、`golden.mjs` の出力、`TEST_TIER` と `types.test.js`。受け入れ基準は変えていない |
