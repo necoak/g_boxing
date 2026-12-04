@@ -1909,7 +1909,7 @@ export function migrate(raw) {}
 | コマンド | 中身（guidelines §10） |
 |---|---|
 | `npm run lint` | 静的検査（依存方向・循環・禁止 API・下限の API・`innerHTML` 等・`eval`・外部通信・default export・`console.*`・行数・`:hover` だけの規則）、tsc 3 設定、ビルドして dist を検査（1 ファイル・サイズ予算〔生・gzip〕・外部 URL・CSP の位置と文字列とハッシュ・ホーム画面の meta・音声と画像のファイルが無い・ライブリロードが無い）。60 秒以内 |
-| `npm run check` | コミット前ゲート（05 §4.6）: `lint`＋ユニット quick＋モジュール別カバレッジ（`tools/coverage.mjs`）＋`sim smoke`（T2 完了後）＋E2E スモーク（iphone13-webkit 390×664・pixel7-chromium・desktop-chromium）。目標 5 分・上限 7 分。各段の所要時間を表示。試合エンジンを変えたときは試合のテストを full |
+| `npm run check` | コミット前ゲート（05 §4.6）: `lint`＋ユニット quick＋モジュール別カバレッジ（`tools/coverage.mjs`）＋`sim smoke`（T2 完了後）＋E2E スモーク（iphone13-webkit 390×664・pixel7-chromium・desktop-chromium・file-chromium）。目標 5 分・上限 7 分。各段の所要時間を表示。試合エンジンを変えたときは試合のテストを full |
 | `npm run verify` | `check`（ユニット full）＋`sim accept --phase N`＋E2E 全部＋性能の計測＋オフライン完走。ゲート前 |
 | `npm run soak` | 30 分相当の連続プレイ、QS-05。フェーズの完了前 |
 - `tools/gate.mjs` は段階（lint → ユニット → sim → E2E）を順と並列で回し、各段の所要時間と合否の表を出す（コマンドの中身を 1 か所にまとめるため。scripts に長い `&&` を書かない）。
@@ -1931,14 +1931,17 @@ const js = await esbuild.build({
 const css = await esbuild.build({ entryPoints: ['src/styles/main.css'], bundle: true, minify: !dev, write: false, target: TARGET });
 // 1. アイコン（tools/icon.mjs）: 180/192/512 の PNG と SVG を data URI に
 // 2. マニフェスト JSON を data URI に（encodeURIComponent）
-// 3. JS 内の "</script" を "<\/script" に、"<!--" を "<\!--" に置換（HTML パーサの誤認識防止）
+// 3. JS 内の "</script" を "<\/script" に置換（HTML パーサの誤認識防止）。"<!--" は置換しない: JS に残っていれば BuildError で止める
+//    （"<\!--" への置換は u・v フラグの正規表現を構文の誤りにするため。T1a-1 のレビュー AC-06・BREAK-10・SEC-05）
 // 4. 置換後のスクリプト本文の SHA-256（node:crypto）を計算し、CSP の script-src に 'sha256-…' として書く（§5.6、ADR-0006）
 //    dev ビルドだけ connect-src 'self' とライブリロード用スクリプトのハッシュを足す
 // 5. src/index.html の <!--HEAD--> <!--CSS--> <!--JS--> を置換（<meta charset> → CSP の順で head の先頭）→ dist/index.html を書く
 // 6. metafile からモジュール別の大きさの上位 20 件と import グラフを dist/build-report.json に書く（コミットしない）
 // --check-dist: dist の検査（guidelines §10 の lint ③）。サイズ予算は guidelines §1.1（Phase1: 生 警告 0.8MB／失敗 1.0MB、gzip 失敗 300KB）
 ```
-- `buildTime` は `SOURCE_DATE_EPOCH`（無ければ最後のコミットの時刻）から作り、同じソースから同じ dist ができるようにする（TR-22）。
+- `buildTime` は `SOURCE_DATE_EPOCH`（無ければ最後のコミットの時刻）から作り、同じソースから同じ dist ができるようにする（TR-22）。**最後のコミットの時刻**は、根で実行した `git log -1 --format=%ct -- .`（根の下を変えた最後のコミット。外側のリポジトリの時刻を拾わない）。どちらも無いときは今の時刻を使わず、0（1970-01-01T00:00:00Z）にして `build-report.json` の `buildTimeSource` を `'none'` にし、警告を出す（T1_spec AC-T1c-16。T1a の間は `BuildError` で止める）。
+- 引数: `--dev`（開発のビルド。**既定の出力先は `out/dev/`**。dist に書かない）、`--check-dist`（本番をビルドしてから dist を検査）、`--no-build`（`--check-dist` と一緒に使い、今の dist をビルドし直さずに検査する。網の壊し試験に使う）、`--out <dir>`（出力先。リポジトリの根・その上・`package.json` か `.git` のあるフォルダ、ビルドが作る 2 つのファイル以外がある既存のフォルダには書かない）。
+- **配置の手順**（R で使う。T1a-1 のレビュー SEC-07）: 本番に置くのは、`npm run build` で作り `npm run lint` の dist の検査が緑の `dist/index.html` だけ。置く前に `dist/build-report.json` の `dev` が false、`buildTimeSource` が `'none'` でない、`dist.sha256` が置くファイルの SHA-256 と一致することを確かめる。
 - `--dev` ビルドは、ライブリロード用の小さなスクリプト（`/__reload` の Server-Sent Events を購読して `location.reload()`）を差し込む。本番ビルドには入れない。
 - `__DEV__` が false のとき、esbuild の定数畳み込みで dev 専用コード（deep freeze・追加検査）は消える。
 - esbuild の target は構文しか変換しないので、下限で使えない API は tsc の `lib: ES2022` と `tools/check.mjs` の禁止リスト（guidelines §2.2）で止める。
@@ -2094,8 +2097,8 @@ options
 | `laptop-chromium` | 1280×600・1366×640（→ 横長。高さの配分の式で収める。G0 UX-02）／900×700（→ 縦） | chromium | 副（P1-M6） |
 | `desktop-webkit` | 1366×768 | webkit | 副（任意） |
 | `file-chromium`・`file-edge` | 1366×768、`file:///…/dist/index.html` を直接開く（edge は `channel:'msedge'`） | chromium | REQ-045 |
-- http のプロジェクトは `webServer: { command: 'node tools/serve.mjs --port 4173 --root dist --no-reload', port: 4173 }` で配信。URL に `?debug=1` を付けて `__game.debug` を有効にする。
-- **全テスト共通のフィクスチャ**（guidelines §4.1 N3）: ①`context.route('**/*')` で配信元の文書・`data:`・`blob:` 以外の要求を中止して記録（1 件でもあれば失敗）②`page.on('request')`・`page.on('websocket')` ③`page.on('console')` の error 0 件、`page.on('pageerror')` 0 件 ④`__game.errors()` に CSP 違反（`securitypolicyviolation`）0 件 ⑤終了時に `performance.getEntriesByType('resource')` に外部 URL が無い。
+- http のプロジェクトは `webServer: { command: 'node tools/serve.mjs --port <E2E_PORT> --host 127.0.0.1 --root dist --no-reload', reuseExistingServer: false }` で配信（ポートは環境変数 `E2E_PORT`、既定 4173。並行の実行のため。T1_spec AC-T1a-13）。`appUrl` は http が `'/'`、file が `dist/index.html` の `file://` の URL。`__game.debug` が要るテスト（T1c 以降）は URL に `?debug=1` を付ける。
+- **全テスト共通のフィクスチャ**（guidelines §4.1 N3。`test/e2e/fixtures.mjs`）: ①`context.route('**/*')` で配信元の文書（`appUrl` を baseURL で解いた URL。問い合わせと # は比べない。同じオリジンの別のファイルも外部として数える）・`data:`・`blob:` 以外の要求を `route.abort('failed')` で中止して記録（1 件でもあれば失敗。`'blockedbyclient'` だと WebKit で `<img>` の error が来ない）②`page.on('request')`、WebSocket は `context.routeWebSocket(/.*/)` で全部を横取りして記録し、つながずに閉じる（Chromium は名前を引けない宛先で `page.on('websocket')` を出さないため。`page.on('websocket')` も残す）③`page.on('console')` の error 0 件、`page.on('pageerror')` 0 件 ④CSP 違反（`securitypolicyviolation`）0 件（T1a は `page.addInitScript` で拾い、T1c-1 で `__game.errors()` に切り替える）⑤終了時に `performance.getEntriesByType('resource')` に外部 URL が無い ⑥（T1c-1 から）`RTCPeerConnection`・`webkitRTCPeerConnection`・`RTCDataChannel` を記録して投げる関数に差し替え、記録 0 件（CSP は WebRTC を止めないため。T1_spec AC-T1c-17）。わざと網に掛ける試験は `guard.expectCaught`（捕まえたはず）と `guard.tolerate`（その試験の副作用だけ許す）で宣言する。待ちの述語は関数で書く（文字列の述語は本番の CSP の下のポーリングで EvalError になる）。
 - 操作は原則 `page.tap()`（hasTouch のプロジェクト）。待ち時間は `__game.debug.time.fastForward()` で短縮（実時間を待たない。実時間の確認は E2E-29）。
 - 性能の計測は Chromium で行う（CDP の `Emulation.setCPUThrottlingRate`・`Performance.getMetrics`）。CPU 4 倍を中位スマホの代わりにするときの条件（端末の DPR で回す・PC の速さを `sim bench` の基準値で記録して倍率を補正・目標 50fps／合格 45fps）は guidelines §1.3、ADR-0014 §6。
 - **Windows の WebKit は iOS Safari ではない**（I-019）。E2E の WebKit 合格は「WebKit エンジンでエラーなく動く」ことを意味し、iOS 固有の挙動は実機（DEV）と自己診断 `?selftest=1` で判定する。
@@ -2225,7 +2228,7 @@ P1-C 育成・キャリア・セーブ（Phase1 完成）───────�
 | # | 規約 |
 |---|---|
 | 1 | すべての `.js` の先頭に `// @ts-check`。export するものには JSDoc（引数・戻り値・意味）。型は `core/types.js` の typedef を `@typedef {import('../core/types.js').Boxer} Boxer` で参照する |
-| 2 | ES Modules。import の拡張子 `.js` を省略しない（Node でそのまま動かすため）。**named export のみ**（default export 禁止） |
+| 2 | ES Modules。import の拡張子 `.js` を省略しない（Node でそのまま動かすため）。**named export のみ**（default export 禁止。例外は `playwright.config.mjs` だけ〔Playwright が default export を読むため。T1_spec §1.4 LINT-11〕） |
 | 3 | `core`・`match`・`portrait`（render.js 以外）は DOM と時刻と `Math.random` を使わない。乱数は**必ず `rng` 引数（Rng）経由**で受け取る。モジュールの最上位に乱数や可変の状態を置かない |
 | 4 | 決定性の演算規則（§3.2）。超越関数・`**` 禁止、`core/math.js` を使う。合計の順序は `STAT_KEYS` の順 |
 | 5 | **純粋関数**を基本とし、入力を書き換えない（新しいオブジェクトを返す）。例外は `core/fight` の MatchState（§3.2）だけ。dev ビルドではストアの状態と MatchInput を deep freeze して違反を検出 |
@@ -2329,3 +2332,4 @@ P1-C 育成・キャリア・セーブ（Phase1 完成）───────�
 | 2026-12-04 17:30 | v1.2（B-27 の本数） | 版の番号は上げない。§11.3 の B-27 の「重ければ 100 本」を消し、K=200 の凍結と、測り方の正が 06 §6.2.1 であることを書いた（リードQA の T2 DoR M-1） |
 | 2026-12-04 17:33 | v1.2（実況の雑談のトーン） | 版の番号は上げない。§11.2 の `data.text.test.js` に、実況の雑談のレコードの `tone`（humor・serious）と雑談のユーモアの割合を足した（guidelines T-12 の追記 5） |
 | 2026-12-04 20:17 | v1.2（会長のひとこと・トランクス） | 版の番号は上げない。§11.2 の `data.text.test.js` に会長のひとことの `tone` とユーモアの割合（guidelines 追記 6）、`portrait.test.js` の UI-R2 を 04 v1.2.1 に合わせた（トランクスの色は替えず、相手の両脇に腰ゴムの色の縦の線。REQ-09） |
+| 2026-12-05 04:54 | v1.2（T1a-1 のレビュー） | 版の番号は上げない。T1a-1 のコードレビュー（`docs/tech/reviews/code_T1a-1_2026-12-05.md`）から: §10.1 の check の E2E スモークに file-chromium（4 プロジェクト。guidelines §10 とそろえた）。§10.2 の手順 3: `<!--` は置換せず、JS に残っていれば BuildError（AC-06・BREAK-10・SEC-05）。buildTime の「最後のコミットの時刻」の定義（`git log -1 --format=%ct -- .`）と、どちらも無いときの 0・`'none'`（T1c-1 から）。build.mjs の引数（`--dev` の出力先 `out/dev/`・`--check-dist`・`--no-build`・`--out`）。配置の手順（SEC-07）。§11.4 の webServer（`E2E_PORT`・`--host 127.0.0.1`）と共通フィクスチャ（`route.abort('failed')`・`routeWebSocket`・T1a の CSP 違反の拾い方・WebRTC の網）。§13 規約 2 の default export の例外（`playwright.config.mjs`） |

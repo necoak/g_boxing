@@ -1,6 +1,6 @@
 # 技術指針（テックリード）
 
-- 版: **v1.4**（2026-12-04。P1-A の開始: devDependencies の版、名前の正規化と保存の検証、config の持ち主。変更履歴の最終行）
+- 版: **v1.5**（2026-12-05。T1a-1 のコードレビューから: §4.1 N2 の一覧・N3 ⑥・CSP が止めないもの、§7.3 の 10 秒の当てる先。変更履歴の最終行）
 - 作成: テックリード（`tech-lead`。05 §5 で技術判断を委譲されたロール）
 - 参照した版: 00（19:54）、02 GDD v1.0（20:34）、03 技術設計 v1.0（21:03）、04 UI設計 v1.0（21:15）、05（21:17）、06 テスト戦略 v0.9 ドラフト（21:40）、`docs/qa/risk_register.md` v0.9、`docs/pmo/issues.md`（21:09）
 - 位置づけ: 開発者・レビュアー・QA が守る**非機能・セキュリティ・保守性・テストのしやすさ・ユニットテストの充足基準**の正。個々の判断の理由は ADR（`docs/tech/adr/`）に書く。
@@ -210,11 +210,13 @@
 | # | 層 | 規則・検査 | どこで |
 |---|---|---|---|
 | N1 | CSP | §4.2 のメタを `<head>` の 2 番目（`<meta charset>` の次）、どの `<script>`・`<style>` よりも前に置く | ビルド、`lint`（SC-02） |
-| N2 | 静的検査（src と dist） | 禁止: `fetch(`、`XMLHttpRequest`、`WebSocket`、`EventSource`、`sendBeacon`、`importScripts`、動的 `import(`、`new Worker(`、`navigator.serviceWorker`、`window.open`、`location.assign/replace` と `location.href =`（`location.reload()` は可）、`<a href="http`、`<form`、`<iframe`、`<link rel="preconnect\|dns-prefetch\|prefetch\|preload\|modulepreload">`、`http://`・`https://`・`ws://`・`wss://`・`//ホスト` の文字列（許可は `http://www.w3.org/2000/svg`・`http://www.w3.org/1999/xlink`・`http://www.w3.org/1999/xhtml` だけ）、本番の dist にライブリロード（`__reload`）が無いこと | `lint`（SC-01） |
-| N3 | E2E の監視 | 全テスト共通のフィクスチャ: ①`context.route('**/*')` で配信元の文書・`data:`・`blob:` 以外の要求を**中止して記録**（記録が 1 件でもあれば失敗）②`page.on('request')`・`page.on('websocket')` ③`securitypolicyviolation` イベントを `__game.errors()` に記録し 0 件 ④終了時に `performance.getEntriesByType('resource')` に外部 URL が無い | すべての E2E |
+| N2 | 静的検査（src と dist） | 禁止: `fetch(`、`XMLHttpRequest`、`WebSocket`、`EventSource`、`sendBeacon`、`importScripts`、動的 `import(`、`new Worker(`、`navigator.serviceWorker`、`window.open`、`location.assign/replace` と `location.href =`（`location.reload()` は可）、`<a href="http`、`<form`、`<iframe`、`<link rel="preconnect\|dns-prefetch\|prefetch\|preload\|modulepreload">`、`http://`・`https://`・`ws://`・`wss://`・`//ホスト` の文字列（許可は `http://www.w3.org/2000/svg`・`http://www.w3.org/1999/xlink`・`http://www.w3.org/1999/xhtml` だけ）、本番の dist にライブリロード（`__reload`）が無いこと。**v1.5 で足したもの**（T1a-1 のレビュー SEC-01・SEC-03。DATA-12 の分を含めて 1 つの一覧にし、dist とソースの検査で同じ定数を使う）: ①WebRTC と外部のアプリの入口: `RTCPeerConnection`・`RTCDataChannel`（接頭辞つきの `webkitRTCPeerConnection` なども拾う。先頭に語の区切りを求めない）、`navigator.mediaDevices`、引用符で始まる `'stun:'`・`'stuns:'`・`'turn:'`・`'turns:'`・`'mailto:'`・`'sms:'`・`'tel:'` ②画面の遷移: `location` への直接の代入（`window.`・`document.`・`self.`・`top.`・`parent.`・`globalThis.` の付いたものも）、`open(` の素の呼び出しと `window.`・`self.`・`globalThis.`・`top.`・`parent.` の付いたもの（`indexedDB.open(` などほかのオブジェクトの `open` は対象外）、`<meta http-equiv="refresh"` ③URL の形: `http:`・`https:`・`ws:`・`wss:` の後に区切り（空白・引用符・`<`・`>`・`)`）でない文字が 1 つ以上続くもの（`//` の無い形や `\` を使う形も。URL の解析は特別なスキームの `\` を `/` と同じに読む。プロトコルの比較に使う素の `'https:'` は許す）、`//ホスト`・`\\ホスト`（ドットの無いホストも）。ソースの検査はコメントを除いてから見る（文字列の中は見る） | `lint`（SC-01。LINT-01） |
+| N3 | E2E の監視 | 全テスト共通のフィクスチャ: ①`context.route('**/*')` で配信元の文書・`data:`・`blob:` 以外の要求を**中止して記録**（記録が 1 件でもあれば失敗）②`page.on('request')`・`page.on('websocket')` ③`securitypolicyviolation` イベントを `__game.errors()` に記録し 0 件 ④終了時に `performance.getEntriesByType('resource')` に外部 URL が無い ⑤`console` の error・`pageerror` が 0 件 ⑥（v1.5。T1c-1 から）`addInitScript` で `RTCPeerConnection`・`webkitRTCPeerConnection`・`RTCDataChannel` を「呼ばれたら記録して投げる」関数に差し替え、記録が 0 件。止め方と WebSocket の扱いは 03 §11.4（`route.abort('failed')`、`routeWebSocket` で全部を横取り） | すべての E2E |
 | N4 | オフライン | 読み込んだ後に `context.setOffline(true)` で作成 → 1 試合 → 画像の取り込み → 書き出しまで完走（QE-16） | `verify` |
 | N5 | 実機 | 機内モードで同じ流れ（DEV-12） | 実機 S2・S4 |
 | N6 | レビュー | 外部へ出る API・URL・外部リンクの追加は差し戻し | コードレビュー |
+
+- **CSP が止めないもの**（v1.5）: CSP の `connect-src` は WebRTC の接続を止めない。画面の遷移（`location` への代入・`open(`・meta refresh）も止めない（`navigate-to` はブラウザに実装されていない）。この 2 つは N2 の静的検査と N3 の網（⑥ と ① の route）で守る。T1a-1 のレビューで、接頭辞つきの WebRTC と `turns:` が CSP・route・resource のどれにも掛からずに外へ TCP でつながることを確かめた（SEC-01）。
 
 ### 4.2 CSP（ADR-0006）
 本番（`npm run build`）:
@@ -519,7 +521,7 @@ DoD（qa/README §6.2）の「ユニットテストがある」を、テック�
 
 ### 7.3 性質ベースのテスト（シードを振る大量実行）
 - 依存を足さず、`for (let i = 0; i < N; i++) { const seed = base + step * i; … }` で書く。**失敗したら、そのシードと入力を表示する**（そのまま `sim one` で再現できる形）。
-- 段階: **quick**（`npm run check`。1 本のテストファイルは 10 秒以内）と **full**（`npm run verify`・ゲート前。GDD どおりの件数）。環境変数 `TEST_TIER=full` で切り替える。GDD の受け入れ基準（P1-U1・U2・U6）の**合否は full で判定**する（lead-qa と合意）。
+- 段階: **quick**（`npm run check`。1 本のテストファイルは 10 秒以内。**この 10 秒は `test/unit` のテストに当てる**。道具のテスト〔`test/tools`〕は check の ② の合計の目安〔`tools/budget.mjs` の `DURATION_BUDGETS`〕で見て、1 本がカバレッジ付きで 30 秒を超えたら分ける。v1.5、T1a-1 のレビュー SPEC-06）と **full**（`npm run verify`・ゲート前。GDD どおりの件数）。環境変数 `TEST_TIER=full` で切り替える。GDD の受け入れ基準（P1-U1・U2・U6）の**合否は full で判定**する（lead-qa と合意）。
 - **試合エンジンを変えたコミットは、`check` でも試合のテストを full で回す**: `check` はリポジトリの根で `git diff --name-only HEAD`（ステージ済み・未ステージを含む）と `git ls-files --others --exclude-standard`（**追跡していない新しいファイル**。S-009 ではタスクの間、新しいファイルは未コミットのまま残るため。リードQA の T1 DoR M-1）を合わせて見て、`src/core/fight/**`・`src/core/rng.js`・`hash.js`・`seeds.js`・`math.js`・`src/config/fight.js`・`src/data/styles.js`・`tactics.js`・`choices.js` のどれかが変わっていたら、`test/unit/fight.*.test.js` を `TEST_TIER=full` で実行する（lead-qa と合意。ゲートの前は常に full）。git が使えない・リポジトリの中でないときは full に倒し、段の表に理由を出す（T1_spec AC-T1a-07）。
 
 | 場所 | 性質 | quick | full |
@@ -671,3 +673,4 @@ DoD（qa/README §6.2）の「ユニットテストがある」を、テック�
 | 2026-12-04 17:23 | v1.4（追記 4） | リードQA の T1 DoR から: §7.3 の rng の χ² に閾値（m-6）、§11.3 U-3 の道具を `devcert.mjs` に（M-4。ps1 を置き換え）。§10 の `npm test` に道具のテストを含める（T1_spec AC-T1a-06 の抜けを埋めた） |
 | 2026-12-04 17:33 | v1.4（追記 5） | §6.5 T-12: `tone` を実況の雑談のレコード（`tags` に `'chatter'`）にも必須にした（`'humor'`・`'serious'` のどちらか、`'light'` は使わない）。QU-05 で実況の雑談のユーモアの割合（REQ-023 の 5〜15%）を人生イベントと別に数える（リードQA の問い。T5 の DoR の前に決めた） |
 | 2026-12-04 20:17 | v1.4（追記 6） | §6.5 T-12: `tone` を会長のひとことのレコード（`tags` に `'chairman'`）にも必須にした（humor・serious、light は使わない）。QU-05 で雑談・人生イベントと別に数える（5〜15%。企画オーナーの答え、GDD v1.2.2 §7.1・§8.1） |
+| 2026-12-05 04:54 | v1.5 | T1a-1 のコードレビュー（`docs/tech/reviews/code_T1a-1_2026-12-05.md`）から: §4.1 N2 の一覧を広げた（接頭辞つきの WebRTC、`'stuns:'`・`'turns:'`、`location` への直接の代入・`open(`・meta refresh、`//` の無い URL・`\` を使う URL、ドットの無い `//ホスト`。DATA-12 の分も含めて 1 つの一覧にし、dist とソースで同じ定数を使う。SEC-01・SEC-03）。N3 に ⑤ console・pageerror と ⑥ WebRTC の差し替え（T1c-1 から）。「CSP が止めないもの」の注。§7.3 の「1 本 10 秒」は `test/unit` に当て、道具のテストは ② の合計で見る（SPEC-06） |
