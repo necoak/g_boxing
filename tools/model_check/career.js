@@ -1,5 +1,10 @@
 // キャリアの簡易シミュ（§2.2〜2.6, §5, §6, §7.1, §7.3, §7.6, §7.7, §12.1 の良い戦略bot/無作為bot/時間モデル）
 // 試合は engine.js の本物の試合エンジンで1試合ずつ計算する（付録Bのロジスティック近似ではない）。
+// GDD v1.2 のキャリアの規則のスイッチ（2026-12-04、企画オーナー。既定は切ったままで、前の出力と同じ）:
+//   P.c12tune … 調整試合の勝ちを昇格・称号の勝数（エリート級の相手の基準 OVR の伸びを含む）に数えない（§7.1、BAL-04）
+//   P.c12tend … NPC の作戦の傾向を NPC ごとに重みで抽選し、使う割合を 65／25／10 に（§7.4。npc.js）
+//   P.c12pred … 予想勝率を σ(R)=3.75+10/R・スタイルの係数 2.5・自分は当日の実効値（想定の疲労・前回の計量・ケガ・CD）で計算（§5.2）
+//   入れていない規則: デビュー戦（§5.1）、選手プール・リベンジ・同期（§7.1）
 'use strict';
 import { simulateFight, mulberry32, hash32, STYLES, TACTICS, TACTIC_BEATS, tau } from './engine.js';
 import { KEYS } from './sets.js';
@@ -87,6 +92,21 @@ function effStats(b, weigh, failed) {
   return e;
 }
 
+// GDD §5.2（v1.1〜）の予想勝率の自分側: 当日の実効値（想定の疲労・前回の計量・今のケガ・CD の TGH_eff）。P.c12pred のときだけ使う
+function predictedSelf(b, restAt) {
+  let F = b.F * 0.36;
+  const menus = b.lastMenus || Array(6).fill(null);
+  for (const m of menus) {
+    if (m === null) { F = F > restAt ? Math.max(0, F - 15) : F + 5; continue; } // 1 サイクル目（前回の配分が無い）は良い戦略 bot の規則で 1TP 5 と見なす
+    F = clamp(m === 'rest' ? F - 15 : F + MENU[m].f, 0, 100);
+  }
+  const w = b.lastWeigh || 'std';
+  F = clamp(F + (w === 'std' ? 5 : w === 'hard' ? 12 : 0), 0, 100);
+  const e = effStats({ ...b, F, cutTP: 0 }, w, false);
+  e.TGH *= 1 - b.cd / 250;
+  return e;
+}
+
 function pickTacticGood(b, oppMain) {
   if (!oppMain) return 'N';
   const cs = TACTICS.filter((x) => TACTIC_BEATS[x].includes(oppMain)); // 表の順（P,O,C,B,K）
@@ -137,9 +157,11 @@ export function simulateCareer(seed, opt) {
       for (const of of OFFER) offers.push({ k: of.k, ovr: c.base(clsWins) + of.d + (Math.floor(rng() * 5) - 2), mult: of.mult, R: c.R, pay: c.pay });
     }
     for (const of of offers) {
-      of.npc = genNPC(of.ovr, mulberry32(hash32(seed, 'npc', cycle, of.k)));
+      of.npc = genNPC(of.ovr, mulberry32(hash32(seed, 'npc', cycle, of.k)), undefined, { tend12: P.c12tend });
       of.est0 = scoutCenter(of.npc.stats, 0, rng);
-      of.ph = predictWin(b.stats, b.style, of.est0, of.npc.style, opt.sigma ? opt.sigma(of.R) : 4.0);
+      of.ph = P.c12pred
+        ? predictWin(predictedSelf(b, opt.restAt ?? 55), b.style, of.est0, of.npc.style, 3.75 + 10 / of.R, 2.5) // GDD §5.2: σ(R)=3.75+10/R、スタイルの係数 2.5、自分は当日の実効値
+        : predictWin(b.stats, b.style, of.est0, of.npc.style, opt.sigma ? opt.sigma(of.R) : 4.0);
     }
     let off;
     if (opt.bot === 'good') {
@@ -156,21 +178,22 @@ export function simulateCareer(seed, opt) {
     b.F = b.F * 0.36;
     ageCycle(b, 6);
     let tp = 6; b.cutTP = 0; let scoutLv = 0;
+    const menusUsed = [];
     if (b.injury) { // 【補】治療費が払えれば治療、払えなければ休養1TP
       if (b.money >= reward * 0.3) { b.money -= reward * 0.3; b.injury = null; }
-      else { train(b, 'rest', rng, campRng); tp--; }
+      else { train(b, 'rest', rng, campRng); tp--; menusUsed.push('rest'); }
     }
     if (opt.bot === 'good' || opt.bot === 'casual') {
       const pred = { ...b.stats };
       for (let i = 0; i < tp; i++) {
-        if (b.F > (opt.restAt ?? 55)) { train(b, 'rest', rng, campRng); continue; }
+        if (b.F > (opt.restAt ?? 55)) { train(b, 'rest', rng, campRng); menusUsed.push('rest'); continue; }
         let best = null, bv = -1e9;
         for (const k of ['POW', 'SPD', 'TEC', 'DEF', 'STA', 'TGH']) { const v = b.caps[k] - b.stats[k]; if (v > bv) { bv = v; best = k; } }
-        train(b, STAT_MENU[best], rng, campRng);
+        train(b, STAT_MENU[best], rng, campRng); menusUsed.push(STAT_MENU[best]);
       }
     } else {
       const menus = Object.keys(MENU);
-      for (let i = 0; i < tp; i++) { const m = menus[Math.floor(rng() * menus.length)]; if (m === 'study') scoutLv = Math.min(2, scoutLv + 1); if (m === 'cut') b.cutTP++; train(b, m, rng, campRng); }
+      for (let i = 0; i < tp; i++) { const m = menus[Math.floor(rng() * menus.length)]; if (m === 'study') scoutLv = Math.min(2, scoutLv + 1); if (m === 'cut') b.cutTP++; train(b, m, rng, campRng); menusUsed.push(m); }
     }
     // ---- スカウティング・作戦・計量 ----
     if (opt.bot === 'good') {
@@ -183,6 +206,7 @@ export function simulateCareer(seed, opt) {
     const wf = weigh === 'easy' ? 0 : Math.max(0, (weigh === 'std' ? 0.01 : 0.06) + Math.max(0, Math.floor(b.age) - 28) * 0.01 - 0.02 * b.cutTP);
     b.F = clamp(b.F + (weigh === 'std' ? 5 : weigh === 'hard' ? 12 : 0), 0, 100);
     const failed = rng() < wf;
+    b.lastMenus = menusUsed; b.lastWeigh = weigh;
     if (failed) log.weighFails++;
     log.Fday.push(b.F);
     // ---- ⑥ 試合 ----
@@ -202,7 +226,7 @@ export function simulateCareer(seed, opt) {
       const play = res.endTick * tau(res.R) + (res.roundsReached - 1) * 1.0;
       fs = play + chSec + downSec + dec;
       const fs2 = play / 2 + (chSec - 0.15 * nc) + downSec / 2 + dec;
-      log.timeX2 += fs2 + 35; log.timeX2New += fs2 + (log.fights + 1 <= 5 ? 75 : 45);
+      log.timeX2 += fs2 + 35; log.timeX2New += fs2 + (log.fights <= 5 ? 75 : 45); // 初見の 75 秒は最初の 5 試合（GDD §1.3・§12.1。2026-12-04 に直した。前は 4 試合になっていた）
       log.timeMini += 20; // 任意のミニゲーム（1キャンプ1回・20秒以内）を毎回遊ぶ人の上乗せ
     } else fs = res.endTick * tau(res.R) + (res.roundsReached - 1) * 1.0 + 5.3 * res.nChoices + 2.5 * (res.downs[0] + res.downs[1]);
     log.timeUsed += fs + 35; log.timeNew += fs + (log.fights <= 5 ? 75 : 45);
@@ -243,7 +267,7 @@ export function simulateCareer(seed, opt) {
         else if (lose) { rank = oppR < rank ? rank + 1 : rank + 3; if (rank > 12) { rank = null; outWins = 0; } }
       }
     } else {
-      if (win && !failed) { clsWins++; if (cls === 4) log.eliteWins++; }
+      if (win && !failed && !(P.c12tune && off.k === 'tune')) { clsWins++; if (cls === 4) log.eliteWins++; }
       if (cls < 4 && clsWins >= CLASSES[cls].need) {
         if (opt.phase === 2 && cls === 2) { org = 'nichirin'; rank = 10; }
         else { cls++; clsWins = 0; }
