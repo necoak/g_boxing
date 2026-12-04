@@ -365,3 +365,14 @@
 - 企画オーナーの TL-9（tags に 'light' を足したい）に、別の形で答えた: 文言データを `{id, text, tags, vars, tone?}` にし、`tone` は `'humor'|'serious'|'light'` のちょうど 1 つ、`tags` はカテゴリだけ。`tone` は人生イベントの本文のレコード（単発の件・アークの段）に必須で、ほかのレコードには付けない。'light' はシリアスの件に数え、「笑いのある件」（humor＋light）にも数える
 - 理由: tags に混ぜると humor と serious の同時指定・light の単独指定などを別の規則で禁じる必要があり、QU-05 の数え方（S-008 ①: 本文のタグで件数を数える）が曖昧になる。欄を分ければ列挙の検査 1 つで済む
 - guidelines T-12（v1.4 追記 2）、03 §11.2 の data.text.test。あわせて guidelines の QU-05 の実況の字数を 24 → 20 字に直した（04 Q-02・GDD v1.2）
+
+## 2026-12-04 17:14 テックリード（tech-lead）— T1 の DoR 判定への対応（その 1: §1 T1a）
+- リードQA の DoR 判定（`docs/qa/reviews/task_T1_2026-12-04.md`、17:08。Blocker 0・Major 4・Minor 9・Question 2）を受けた。担当と期限の案（M-1 は T1a-1 の起動の前、M-2〜M-4 は T1c の起動の前、m-6・Q-1 は T1b の起動まで）に合意した。
+- T1_spec v0.9.4 で §1（T1a）を固めた:
+  - **M-1**: AC-T1a-07 の full への切り替えに、追跡していない新しいファイル（`git ls-files --others --exclude-standard`）を足した。リポジトリの根で実行し、git が使えないときは full に倒す。テストのケースも書いた。guidelines §7.3 も同じに直した（v1.4 追記 3）。
+  - **m-1**: AC-T1a-10 に `%5c`・二重エンコード・NUL・`/.git/`・HEAD・405 を書き写した。
+  - **m-2**: E2E スモークは 4 プロジェクトにそろえた（guidelines §10 に file-chromium を足した）。
+  - **m-3**: `strings_ja.js` に正式のタイトルを書く。
+  - **m-4**: §1.3 に REQ-025・038・050 を足した。
+- tech-lead.md の T 番号の最新を T-026 に直した。
+- 残課題: §2〜§4（M-2〜M-4、m-4 の §3.3・m-5〜m-9、Q-1・Q-2）は v0.9.5 で T1b・T1c の起動の前に入れる。06 の 109 行（「git diff で判定」・スモーク 3 つ）はリードQA にそろえてもらう。

@@ -520,7 +520,7 @@ DoD（qa/README §6.2）の「ユニットテストがある」を、テック�
 ### 7.3 性質ベースのテスト（シードを振る大量実行）
 - 依存を足さず、`for (let i = 0; i < N; i++) { const seed = base + step * i; … }` で書く。**失敗したら、そのシードと入力を表示する**（そのまま `sim one` で再現できる形）。
 - 段階: **quick**（`npm run check`。1 本のテストファイルは 10 秒以内）と **full**（`npm run verify`・ゲート前。GDD どおりの件数）。環境変数 `TEST_TIER=full` で切り替える。GDD の受け入れ基準（P1-U1・U2・U6）の**合否は full で判定**する（lead-qa と合意）。
-- **試合エンジンを変えたコミットは、`check` でも試合のテストを full で回す**: `check` は `git diff --name-only HEAD`（ステージ済み・未ステージを含む）を見て、`src/core/fight/**`・`src/core/rng.js`・`hash.js`・`seeds.js`・`math.js`・`src/config/fight.js`・`src/data/styles.js`・`tactics.js`・`choices.js` のどれかが変わっていたら、`test/unit/fight.*.test.js` を `TEST_TIER=full` で実行する（lead-qa と合意。ゲートの前は常に full）。
+- **試合エンジンを変えたコミットは、`check` でも試合のテストを full で回す**: `check` はリポジトリの根で `git diff --name-only HEAD`（ステージ済み・未ステージを含む）と `git ls-files --others --exclude-standard`（**追跡していない新しいファイル**。S-009 ではタスクの間、新しいファイルは未コミットのまま残るため。リードQA の T1 DoR M-1）を合わせて見て、`src/core/fight/**`・`src/core/rng.js`・`hash.js`・`seeds.js`・`math.js`・`src/config/fight.js`・`src/data/styles.js`・`tactics.js`・`choices.js` のどれかが変わっていたら、`test/unit/fight.*.test.js` を `TEST_TIER=full` で実行する（lead-qa と合意。ゲートの前は常に full）。git が使えない・リポジトリの中でないときは full に倒し、段の表に理由を出す（T1_spec AC-T1a-07）。
 
 | 場所 | 性質 | quick | full |
 |---|---|---|---|
@@ -608,7 +608,7 @@ DoD（qa/README §6.2）の「ユニットテストがある」を、テック�
 - B-07 は N=400 だと判定の試合が少なく網として粗い（上限が約 9% まで広がる）。回帰の網としてだけ使い、合否は `sim accept`（full）で決める。
 - QS-08（判定試合の実時間。REQ-029 の 120 秒以内）は `sim smoke` では値を出すだけで、合否は `sim accept`（full）で決める。時間は画面と同じ `match/timeline.js` で計算する（ADR-0012 追補）。
 
-**E2E スモーク**（プロジェクト: iphone13-webkit **390×664**（Safari のタブ表示＝tier C）・pixel7-chromium 412×915・desktop-chromium 1366×768）
+**E2E スモーク**（プロジェクト: iphone13-webkit **390×664**（Safari のタブ表示＝tier C）・pixel7-chromium 412×915・desktop-chromium 1366×768・**file-chromium 1366×768**（`file://` で dist を開く。REQ-045。リードQA の T1 DoR m-2 で 4 つにそろえた。T1_spec AC-T1a-08））
 | 時期 | 流れ |
 |---|---|
 | T1〜T7 の間 | 起動 → タイトル。コンソールエラー 0・例外 0・外部要求 0・CSP 違反 0・横スクロール 0 |
@@ -667,3 +667,4 @@ DoD（qa/README §6.2）の「ユニットテストがある」を、テック�
 | 2026-12-04 | v1.4 | P1-A の開始（`docs/tech/tasks/P1-A_tasks.md` §8）: devDependencies の版を固定（§8 P2。ADR-0008 の追補）、名前の正規化だけ `Intl.Segmenter` を許し保存の検証は書記素を見ない（§4.3 D3・§4.4 V3・§5.2。ADR-0009 の追補）、config の持ち主を P1-A の分割に（§5.5。timing.js は T2c）、D-063 の決定を §11.3 U-3・U-5 に |
 | 2026-12-04 | v1.4（追記） | §5.4 の `tsconfig.node.json` の対象から、既存の道具（`tools/model_check/`・`workflows/`・`pmo/`・`handover/`）と lint のテスト用の違反の入力を除く（ADR-0002 の本文に足した） |
 | 2026-12-04 | v1.4（追記 2） | §6.5 T-12: 文言データにトーンの欄 `tone: 'humor'\|'serious'\|'light'` を足し、`tags` はカテゴリだけに（企画オーナーの TL-9。S-008・PI-026 の数え方を機械で確かめるため）。§9 の QU-05 の実況の字数を 20 字に直した（04 Q-02・GDD v1.2） |
+| 2026-12-04 17:14 | v1.4（追記 3） | リードQA の T1 DoR（task_T1_2026-12-04）から: §7.3 の full への切り替えの判定に追跡していない新しいファイルを足し、git が使えないときは full に倒す（M-1）。§10 の E2E スモークに file-chromium を足して 4 プロジェクトに（m-2。T1_spec AC-T1a-08 とそろえる） |

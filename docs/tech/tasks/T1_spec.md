@@ -1,7 +1,7 @@
 # T1 基盤（T1a・T1b・T1c）のタスク仕様（DoR 用）
 
-- 版: **v0.9.3（案）**／作成: 2026-12-04 06:55・更新: 2026-12-04（変更履歴）／作成者: テックリード（`tech-lead`）
-- 状態: **リードQA の机上レビュー待ち**（DoR の判定。qa/README §6.1）。分割の全体は `docs/tech/tasks/P1-A_tasks.md`。
+- 版: **v0.9.4（案）**／作成: 2026-12-04 06:55・更新: 2026-12-04 17:14（変更履歴）／作成者: テックリード（`tech-lead`）
+- 状態: **リードQA の DoR 判定あり**（`docs/qa/reviews/task_T1_2026-12-04.md`、17:08。T1a-1 は条件付き通過〔M-1〕、T1a-2・T1b は通過、T1c は条件付き通過〔M-2〜M-4〕）。v0.9.4 で §1（T1a）の指摘〔M-1・m-1〜m-4 の T1a の分〕を反映し、§1 はこれで固める。§2〜§4 の指摘は v0.9.5 で反映する（T1b・T1c の起動の前）。分割の全体は `docs/tech/tasks/P1-A_tasks.md`。
 - 正の文書: 03 v1.2（§1.3 ディレクトリ・§3.1〜§3.2・§5.1・§5.6・§7.7・§10・§11・§12〜§14）、`docs/tech/guidelines.md`（§1・§2・§4・§5・§6.2・§7・§8・§10）、ADR-0001〜0015、06（§5.3・§7.1・§9・§13.3）。本書は「T1 で何を作り、何で完了とするか」だけを書き、数値はそれらを参照する。
 - 書き方: 各サブタスクを qa/README §6.1 の 8 項目の順に書く。受け入れ基準の ID は `AC-T1x-nn`。
 
@@ -16,14 +16,14 @@
 ## 1. T1a 開発の道具（ビルド・検査・テストの基盤）
 
 ### 1.1 範囲
-- 作るもの: `package.json`・`package-lock.json`、`tsconfig.core.json`・`tsconfig.web.json`・`tsconfig.node.json`、`.editorconfig`、`.gitignore`（追記）、**`.gitattributes`**（新規。`src/**`・`test/**`・`tools/*.mjs`・`tools/sim/**`・`package*.json`・`tsconfig*.json`・`playwright.config.mjs` を `text eol=lf`、`*.png` を `binary`）、`playwright.config.mjs`、`tools/build.mjs`・`check.mjs`・`coverage.mjs`・`gate.mjs`・`budget.mjs`・`icon.mjs`・`serve.mjs`（http だけ。https は T1c）、`src/index.html`・`src/main.js`・`src/app/boot.js`（最小）・`src/styles/main.css`・`base.css`、`src/config/version.js`、`src/data/strings_ja.js`（タイトルの仮の文言だけ）、`test/e2e/fixtures.mjs`（共通フィクスチャ）・`test/e2e/smoke.spec.mjs`、`test/tools/*.test.js`（道具のテスト）。
+- 作るもの: `package.json`・`package-lock.json`、`tsconfig.core.json`・`tsconfig.web.json`・`tsconfig.node.json`、`.editorconfig`、`.gitignore`（追記）、**`.gitattributes`**（新規。`src/**`・`test/**`・`tools/*.mjs`・`tools/sim/**`・`package*.json`・`tsconfig*.json`・`playwright.config.mjs` を `text eol=lf`、`*.png` を `binary`）、`playwright.config.mjs`、`tools/build.mjs`・`check.mjs`・`coverage.mjs`・`gate.mjs`・`budget.mjs`・`icon.mjs`・`serve.mjs`（http だけ。https は T1c）、`src/index.html`・`src/main.js`・`src/app/boot.js`（最小）・`src/styles/main.css`・`base.css`、`src/config/version.js`、`src/data/strings_ja.js`（タイトル画面の文言だけ。アプリ名は正式のタイトル『リングライン —拳で描く人生曲線—』〔D-063〕と、短い名前「リングライン」〔03 §5.6 の `apple-mobile-web-app-title`・マニフェストの `short_name`〕）、`test/e2e/fixtures.mjs`（共通フィクスチャ）・`test/e2e/smoke.spec.mjs`、`test/tools/*.test.js`（道具のテスト）。
 - **作らないもの**: `app/boot.js` の meta・bootFail・playFail・セーフモード（P1-A_tasks §4 ①。r3 DATA-01 の後）、`tools/replay.mjs`（T3b）、`tools/portraitSheet.mjs`（T6）、`tools/sim.mjs`（T2d）。
 - `package.json`: 03 §10.1 の形。`"version": "0.1.0"`、`"type": "module"`、`"engines": {"node": ">=22"}`、**dependencies なし**、devDependencies は exact で `esbuild` 0.28.2・`typescript` 7.0.2・`@playwright/test` 1.58.2・`@types/node` 22.20.7（guidelines §8、P1-A_tasks §8 ②）。scripts は 03 §10.1 のとおり（`lint`・`check`・`verify`・`soak` の中身は guidelines §10、段の実行は `tools/gate.mjs`）。
 - **実装の単位**（1 回のワークフローに大きすぎるので 2 回に分ける。受け入れ基準は変えない）:
   - **T1a-1 ビルドと E2E の土台**: package.json・lock・tsconfig×3・`.editorconfig`・`.gitignore`・`.gitattributes`・`playwright.config.mjs`、`tools/build.mjs`（`--check-dist` の LINT-01〔dist の分〕〜04・15 を含む）・`icon.mjs`・`budget.mjs`・`serve.mjs`・`coverage.mjs`・`gate.mjs`、最小の `src/`、共通フィクスチャとスモーク、道具のテスト。`lint` はこの時点では tsc×3＋`--check-dist`。AC-T1a-01〜03・05〜13（11 の本番の検査は `--check-dist` の LINT-15）。
   - **T1a-2 静的検査**: `tools/check.mjs`（§1.4 のソースの規則: LINT-01〔ソースの分〕・05〜14）と `test/tools/check.test.js`・`test/tools/fixtures/check/**`、`package.json` の `lint` に `check.mjs` を足す。AC-T1a-04（と、T1a-1 の分を含めた `lint` 全体が緑のまま）。
   - 順序: T1a-1 → T1a-2 → T1b（LINT-08 の決定性の検査を、コアを書く前にそろえる）。
-- `app/boot.js`（最小）: `performance.mark('boot:start')` → `#app` にタイトルの仮画面（アプリ名と版。文言は `data/strings_ja.js`）→ `performance.mark('app:ready')`。T1c が env・viewport・kv・ImageStore のプローブ・`__game` をこの間に差し込む。
+- `app/boot.js`（最小）: `performance.mark('boot:start')` → `#app` にタイトルの仮画面（アプリ名と版。文言は `data/strings_ja.js`。画面の作りは仮で、T4 で作り直す）→ `performance.mark('app:ready')`。T1c が env・viewport・kv・ImageStore のプローブ・`__game` をこの間に差し込む。
 
 ### 1.2 受け入れ基準
 | ID | 基準（機械で判定） |
@@ -34,16 +34,16 @@
 | AC-T1a-04 | `npm run lint` が 60 秒以内に緑。中身は guidelines §10 の ①〜③（静的検査・tsc 3 設定・dist の検査）。**検査の規則ごとに、違反を含む小さな入力で落ち、違反の無い入力で通るテスト**が `test/tools/check.test.js` にある（規則の一覧は §1.4） |
 | AC-T1a-05 | サイズ予算（guidelines §1.1 の Phase1: 生 警告 0.8MB・失敗 1.0MB、gzip -9 失敗 300KB。値は `tools/budget.mjs` の 1 か所）を超える入力で `--check-dist` が落ち、警告の値で警告を出す（テストで確かめる）。`dist/build-report.json` にモジュール別の大きさの上位 20 件と import グラフ、**Node と esbuild の版、dist の SHA-256 と大きさ**がある（PNG の圧縮は Node の zlib の版で変わりうるので、ゲートの記録で同じ dist を作り直せるように版を残す） |
 | AC-T1a-06 | `npm test` が `node:test` で `test/unit/**/*.test.js` を回す。`tools/coverage.mjs` が lcov から guidelines §7.1 の表のモジュール別の判定をして `coverage/summary.md` を出す。**表の対象のファイルをテストが import しないとき、0% として不合格にする**（テストで確かめる）。行・分岐・関数の 3 つを見る。lcov の `\` を `/` に直して照合する |
-| AC-T1a-07 | `npm run check` が ①`lint` ②ユニット quick＋カバレッジ ③`sim smoke`（T2d までは「省略（T2d で有効）」と表示）④E2E スモークの順に回り、**各段の所要時間と合否の表**を出す。②は試合のファイル（guidelines §7.3 の一覧）が `git diff --name-only HEAD` にあるとき `TEST_TIER=full` にする（判定の関数をテストで確かめる）。全体で 7 分以内（目標 5 分） |
+| AC-T1a-07 | `npm run check` が ①`lint` ②ユニット quick＋カバレッジ ③`sim smoke`（T2d までは「省略（T2d で有効）」と表示）④E2E スモークの順に回り、**各段の所要時間と合否の表**を出す。②は試合のファイル（guidelines §7.3 の一覧）が変わったとき `TEST_TIER=full` にする。**変わったかは、リポジトリの根（`git rev-parse --show-toplevel`）で実行した `git diff --name-only HEAD`（ステージ済み・未ステージ）と `git ls-files --others --exclude-standard`（追跡していない新しいファイル。S-009 ではタスクの間、新しいファイルは未コミットのまま残る）を合わせて見る**。git が使えない・リポジトリの中でない・HEAD が無いときは **full に倒し**、段の表に理由を出す。判定の関数（パスの一覧 → full か）と、一覧を集める関数（git の実行を差し替えられる形）をテストで確かめる。ケースに「追跡していない `src/core/fight/x.js` だけで full」「git が失敗して full」「試合の外のファイルだけで quick」を含める（リードQA M-1）。全体で 7 分以内（目標 5 分） |
 | AC-T1a-08 | E2E スモーク（guidelines §10 の「T1〜T7 の間」）が **iphone13-webkit 390×664・pixel7-chromium 412×915・desktop-chromium 1366×768・file-chromium 1366×768** で緑: 起動 → タイトルが見える、`document.documentElement.scrollWidth ≤ clientWidth`、コンソールの error 0・`pageerror` 0・外部への要求 0・CSP 違反 0・`performance.getEntriesByType('resource')` に外部の URL なし |
 | AC-T1a-09 | **共通フィクスチャの壊し試験**: テストの中でわざと外部への要求（例 `https://example.invalid/x.png` の `<img>`）と CSP 違反（インラインのイベント属性）を起こすと、フィクスチャが要求を止めて記録し、そのテストを落とす（`test.fail()` で期待どおりに落ちることを確かめる）。`playwright.config.mjs` に 03 §11.4 の全プロジェクトを定義する（スモークで回すのは上の 4 つ） |
-| AC-T1a-10 | `tools/serve.mjs`: `dist/` だけを配信。`GET /` と `/index.html` は 200、`/../package.json`・`/%2e%2e/package.json`・`/docs/` は 403 か 404、`POST` は 405、ディレクトリの一覧を出さない、`Cache-Control: no-store`。起動時に LAN の IPv4 を全部出す（03 §10.4、guidelines §4.8）。パスの正規化はテストで確かめる |
+| AC-T1a-10 | `tools/serve.mjs`: `dist/` だけを配信。`GET /` と `/index.html` は 200、`HEAD` は同じヘッダーで 200（本文なし）、ほかのメソッド（`POST`・`PUT`・`DELETE` など）は 405。**dist の外を指すパス**（`/../package.json`・`/%2e%2e/package.json`・`/%2e%2e%5cpackage.json`〔`%5c` は ``〕・二重エンコードの `/%252e%252e/package.json`・NUL を含む `/index.html%00.txt`）と `/docs/`・`/.git/` は 400・403・404 のどれか（200 にならず、dist の外のファイルを読まない。リードQA m-1）。ディレクトリの一覧を出さない、`Cache-Control: no-store`。起動時に LAN の IPv4 を全部出す（03 §10.4、guidelines §4.8）。パスの正規化はテストで確かめる |
 | AC-T1a-11 | `--dev` のビルドにはライブリロードのスクリプトと `connect-src 'self'` が入り、本番のビルドには `__reload`・`EventSource`・`connect-src 'self'` が無い（`lint` が検査） |
 | AC-T1a-12 | `.gitignore` に `node_modules/`・`dist/`・`coverage/`・`test-results/`・`playwright-report/`・`.devcert/`・`out/`（見本帳など道具の出力の置き場。D-064）がある。`.gitattributes` が上の内容。`git status` に生成物が出ない |
 | AC-T1a-13 | **並行の実行に耐える**（実装のワークフローでレビュアーが作業用のコピーで同時に回すため）: E2E のサーバーのポートは環境変数 `E2E_PORT` で変えられ、Playwright の `webServer.reuseExistingServer` は false（そのポートに別のサーバーがいたら、古いビルドを試さずに失敗して知らせる）。`npm run check -- --skip=e2e`（または環境変数 `CHECK_SKIP=e2e`）で E2E の段を飛ばし、段の表に「省略」と出る。`coverage/`・`test-results/` はリポジトリの中の決まった場所に出す（コピーごとに分かれる） |
 
 ### 1.3 トレース（REQ・GDD の受け入れ基準）
-REQ-008（単一 HTML。SC-01）・REQ-009（外部通信ゼロ。SC-01・02、共通フィクスチャ）・REQ-010（Node・esbuild）・REQ-031（下限。tsc の lib・SC-06）・REQ-042（ホーム画面の meta。SC-03）・REQ-044（LAN サーバー）・REQ-045（file://。file-chromium のスモーク）。06 §5.3（`check` の構成）・§9（外部通信の多層）・§13.3（SC-01〜06）。dor_backlog §1 **DATA-12**（§1.4 の LINT-01 の追加と LINT-13）。
+REQ-008（単一 HTML。SC-01）・REQ-009（外部通信ゼロ。SC-01・02、共通フィクスチャ）・REQ-010（Node・esbuild）・REQ-031（下限。tsc の lib・SC-06）・REQ-042（ホーム画面の meta。SC-03）・REQ-044（LAN サーバー）・REQ-045（file://。file-chromium のスモーク）・REQ-025・050（音声・画像ファイルを使わない。LINT-04）・REQ-038（ホバーに頼らない。LINT-05）。06 §5.3（`check` の構成）・§9（外部通信の多層）・§13.3（SC-01〜06）。dor_backlog §1 **DATA-12**（§1.4 の LINT-01 の追加と LINT-13）。
 
 ### 1.4 `tools/check.mjs` の規則（AC-T1a-04 の一覧。各規則にテスト）
 - 番号は 03 §11 の静的検査の番号 **LINT-nn** にそろえる（LINT-01〜06 は旧 SC-01〜06。LINT-07 以降はテックリードが空いている次の番号を振る。lead-qa と合意した規則。03 §11.1）。
@@ -77,7 +77,7 @@ REQ-008（単一 HTML。SC-01）・REQ-009（外部通信ゼロ。SC-01・02、�
 | QR-012（file:// の制約） | file-chromium のスモーク（AC-T1a-08） |
 
 ### 1.6 テスト観点
-- ユニット（`test/tools/`。`tsconfig.node.json`）: check の各規則（違反あり・なし）、budget の判定、coverage の集計（import されないファイル・`\` の区切り）、gate の「試合のファイルが変わったか」の判定、serve のパスの正規化、build の CSP のハッシュの計算と置換（`</script`）。
+- ユニット（`test/tools/`。`tsconfig.node.json`）: check の各規則（違反あり・なし）、budget の判定、coverage の集計（import されないファイル・`\` の区切り）、gate の「試合のファイルが変わったか」の判定（追跡していない新しいファイル・git が使えないときの full を含む。AC-T1a-07）、serve のパスの正規化とメソッド（AC-T1a-10 の各パス・HEAD・405）、build の CSP のハッシュの計算と置換（`</script`）。
 - E2E: スモーク 4 プロジェクト＋フィクスチャの壊し試験。
 - 静的: `lint` そのもの。
 - 決定性: ビルドの 2 回一致（AC-T1a-02）。
@@ -221,3 +221,4 @@ REQ-009（外部通信ゼロ・オフライン。QE-16 の起動版）、REQ-031
 | 2026-12-04 | v0.9.1 | §1.4 の規則の番号を R-nn から LINT-nn に（lead-qa と合意した番号の規則。LINT-07〜15 を新しく振った。03 §15 の R-n との重なりも解消）。§1.3 の DATA-12 の参照の誤り（R-11・R-12 → LINT-01・LINT-13）を直した |
 | 2026-12-04 | v0.9.2 | サブPM の実装のワークフローの台本（`tools/workflows/impl_task.js`）の確認から: T1a を T1a-1・T1a-2 の 2 回に分ける（§1.1。基準は変えない）、`.gitattributes` と CRLF の clone でのビルドの一致（AC-T1a-02・12）、並行の実行に耐えること（AC-T1a-13 を新設）、lint と `tsconfig.node.json` の対象から既存の道具（`tools/model_check/` など）とわざと違反した入力を除く（§1.4） |
 | 2026-12-04 | v0.9.3 | AC-T1a-05: build-report に Node・esbuild の版と dist の SHA-256・大きさを書く（アイコンの PNG の圧縮が Node の zlib の版に依存しうるため） |
+| 2026-12-04 17:14 | v0.9.4 | リードQA の DoR 判定（task_T1_2026-12-04、17:08）の §1 の分。**M-1**: AC-T1a-07 の full への切り替えの判定に、追跡していない新しいファイル（`git ls-files --others --exclude-standard`）を足す。リポジトリの根で実行し、git が使えないときは full に倒す。テストのケースも足した（guidelines §7.3 も同じに直した）。**m-1**: AC-T1a-10 に `%5c`・二重エンコード・NUL・`/.git/`・HEAD 200・ほかのメソッド 405 を書き写した。**m-2**: スモークは 4 プロジェクトにそろえる（guidelines §10 に file-chromium を足した。AC-T1a-08 は変えない）。**m-3**: `strings_ja.js` は正式のタイトル。**m-4**: §1.3 に REQ-025・038・050。§1 はこれで固める（T1b・T1c の分は v0.9.5） |
