@@ -215,6 +215,13 @@ function pickAutoV11(self, opts, ctx) {
   if (ctx.kind === 'pinch' && ctx.autoV2) {
     // v1.2（G0 後）: 採点で勝っていればクリンチで逃げ切り、互角か負けていれば打ち返す
     if (s < 0.3) return pick('breathe');
+    // P1-A の試し（v11.autoPinch。既定は undefined で上の v1.2 の規則のまま）:
+    //  'loseOnly' … 採点で負けているときだけ打ち返す（勝ち・互角はクリンチ）
+    //  'loseOrLate' … 負けているか、互角で残り 2R 以内なら打ち返す（ほかはクリンチ）
+    if (ctx.autoPinch === 'loseOnly') return sc < 0 ? pick('hitback') : pick('clinch');
+    if (ctx.autoPinch === 'loseOrLate') return (sc < 0 || (sc === 0 && ctx.R - ctx.rd + 1 <= 2)) ? pick('hitback') : pick('clinch');
+    //  'loseLate' … 負けていて残り 2R 以内のときだけ打ち返す（ほかはクリンチ）
+    if (ctx.autoPinch === 'loseLate') return (sc < 0 && ctx.R - ctx.rd + 1 <= 2) ? pick('hitback') : pick('clinch');
     if (sc > 0) return pick('clinch');
     return pick('hitback');
   }
@@ -334,7 +341,7 @@ export function simulateFight(cfg, P = SPEC_PARAMS) {
   function present(kind, rd) {
     const opts = buildOptions(kind, A, { rd, R }, P);
     const fid = (cfg.forceFirst && nChoices === 0) ? cfg.forceFirst : (cfg.force && cfg.force[kind]);
-    const o = (fid && opts.find((x) => x.id === fid)) || (cfg.policyRandom ? opts[Math.floor(cfg.policyRandom() * opts.length)] : (P.choiceSet === 'v11' ? pickAutoV11(A, opts, { rd, R, cards, opp: B, kind, autoV2: !!(P.v11 && P.v11.autoV2), clutchV2: !!(P.v11 && P.v11.clutchV2) }) : pickOmakase(A, opts, P)));
+    const o = (fid && opts.find((x) => x.id === fid)) || (cfg.policyRandom ? opts[Math.floor(cfg.policyRandom() * opts.length)] : (P.choiceSet === 'v11' ? pickAutoV11(A, opts, { rd, R, cards, opp: B, kind, autoV2: !!(P.v11 && P.v11.autoV2), clutchV2: !!(P.v11 && P.v11.clutchV2), autoPinch: P.v11 && P.v11.autoPinch }) : pickOmakase(A, opts, P)));
     const res = executeChoice(o, A, B, rng, P);
     nChoices++; lastChoiceTick = tick;
     if (P.choiceSet === 'v11') choices.push({ tick, kind, ...res, G, presented: opts.map((x) => x.id) });
