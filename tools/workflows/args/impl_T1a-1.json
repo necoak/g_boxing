@@ -3,7 +3,7 @@
   "task": "T1a-1",
   "taskName": "ビルドと E2E の土台（開発の道具の前半）",
   "spec": "docs/tech/tasks/T1_spec.md の §0 と §1（T1a-1 の分: AC-T1a-01〜03・05〜13。T1a-2 の分〔AC-T1a-04、tools/check.mjs のソースの規則〕は作らない）",
-  "specVersion": "v0.9.4（32adb62。リードQA の DoR は条件付き通過〔M-1〕で、M-1 は AC-T1a-07 に入った。docs/qa/reviews/task_T1_2026-12-04.md）",
+  "specVersion": "v0.9.5（0b2fb2c。リードQA の DoR は条件付き通過〔M-1〕で、M-1 は v0.9.4 で AC-T1a-07 に入った。v0.9.5 の §1 の差は AC-T1a-06 に test/tools を明記したことだけ。docs/qa/reviews/task_T1_2026-12-04.md）",
   "allowedPaths": [
     "package.json",
     "package-lock.json",
@@ -31,7 +31,7 @@
     "test/tools/（check.test.js と fixtures/check/ を除く）",
     "test/unit/（npm test の配線を確かめる最小のテストだけ）"
   ],
-  "notes": "lint と tsconfig.node の対象外は T1_spec §1.4 の一覧（既存の tools/model_check・workflows・pmo・handover と、lint のテスト用にわざと違反させた入力）。T1a-2 の分は作らない。icon.mjs が重くて blocked になりそうなら、PNG のアイコンだけを T1a-2 に回してよい（deviations に書く）。作らないもの: meta・bootFail・セーフモード、replay・portraitSheet・sim（T1_spec §1.1）。package.json の lint は、T1a-1 では tools/check.mjs を含めない（tsc×3 と build --check-dist だけ。check.mjs は T1a-2 で足す。T1_spec §1.1）。物差しは T1_spec の 32adb62 の §0・§1（実行中にテックリードが §2〜§4〔T1b・T1c〕を直して版の表示が上がることがあるが、§0・§1 は変わらない）。test/tools/**/*.test.js も npm test と check の ② で test/unit と一緒に回す（AC-T1a-06 の抜けを埋めるもの。テックリードが v0.9.5 で AC に書く）。test/tools/fixtures/** には *.test.js の名前のファイルを置かない。モジュール別のカバレッジの判定（guidelines §7.1 の表）の対象は src/ だけで、tools/ は対象外。dist の SHA-256 を比べるのは同じ HEAD どうしで行う（実行中にサブPM が docs をコミットすることがあり、buildTime は最後のコミットの時刻〔03 §10.2〕なので、HEAD が変わると SHA も変わる）。",
+  "notes": "lint と tsconfig.node の対象外は T1_spec §1.4 の一覧（既存の tools/model_check・workflows・pmo・handover と、lint のテスト用にわざと違反させた入力）。T1a-2 の分は作らない。icon.mjs が重くて blocked になりそうなら、PNG のアイコンだけを T1a-2 に回してよい（deviations に書く）。作らないもの: meta・bootFail・セーフモード、replay・portraitSheet・sim（T1_spec §1.1）。package.json の lint は、T1a-1 では tools/check.mjs を含めない（tsc×3 と build --check-dist だけ。check.mjs は T1a-2 で足す。T1_spec §1.1）。物差しは T1_spec の 0b2fb2c の §0・§1（実行中にテックリードが §2〜§4〔T1b・T1c〕を直して版の表示が上がることがあるが、§0・§1 は変わらない）。test/tools/**/*.test.js も npm test と check の ② で test/unit と一緒に回す（AC-T1a-06 の抜けを埋めるもの。テックリードが v0.9.5 で AC に書く）。test/tools/fixtures/** には *.test.js の名前のファイルを置かない。モジュール別のカバレッジの判定（guidelines §7.1 の表）の対象は src/ だけで、tools/ は対象外。dist の SHA-256 を比べるのは同じ HEAD どうしで行う（実行中にサブPM が docs をコミットすることがあり、buildTime は最後のコミットの時刻〔03 §10.2〕なので、HEAD が変わると SHA も変わる）。",
   "date": "2026-12-04",
   "e2eLens": "AC",
   "portBase": 5200,

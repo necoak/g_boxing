@@ -1,6 +1,6 @@
 # サブPM 作業ボード
 
-最終更新: 2026-12-04 17:25（サブPM）
+最終更新: 2026-12-04 17:29（サブPM）
 
 サブPM（`sub-pm`）の段取り・依頼中の事項・申し送りを一か所で追うためのメモ。正本は ID ごとに一つ（D-024）: PI＝`pm_inbox.md`、I＝`status.json`（`issues.md` はその写し）、QR＝`docs/qa/risk_register.md`。このボードは正本ではない。
 
@@ -33,7 +33,8 @@
 - **12/04 07:25 ごろ〜16:55 全体が停止**（lead-qa と lead-designer の Bash が rm -f を含み、承認待ちのまま。メイン PM が 16:55 に再開させた）。約束を README §6・sub-pm.md §5・impl_task.js の COMMON に書いた（一時ファイルは scratchpad だけ、リポジトリの外で作らない・消さない、rm を使わず新しい名前、承認が要りそうなコマンドは先にサブPM に相談）。C:dev 直下の g_boxing_tmp_ld20a.log・ld20b.log は残す。07:40 などの見込みは全部無効
 - **リードQA の順（16:56、メイン PM の依頼で組み直し）**: ①T1a-1 の DoR（最優先。T1a-1 の起動を止めている。できれば T1a-2 も）②T1b・T1c の DoR ③T2_spec の DoR（ハーネスの物差し・ld19 の許容・BAL-06 の扱いを含む。T2a は 5 本目）④根の実測（B1 は 10 本目。計算を裏で回せるなら ②③ と並行）⑤r3 DATA-01 の前倒しの賛否（P1-A の終わりまで）⑥PI-026 の推奨（P2-1 の DoR まで）⑦REQ-09 と 00 キャラ絵 4 の照合（P1-B の T6 の DoR まで）
 - 12/04 07:19 T1a-1 の起動の args を `tools/workflows/args/impl_T1a-1.json` に置いた（テックリードの lensNotes 入り、spec は T1_spec v0.9.3〔ae3c23c〕。workDir は起動のときに足す）。テックリードは S-009 の順（T1c を T2a の前）を了承。T2_spec は F1 の前に出す
-- **ユーザーにお願いすること（T1c の完了後。メイン PM 経由）**: ①`tools/devcert.ps1` の実行（Windows の現在のユーザーの証明書ストアに開発用の CA とサーバー証明書、90 日。**ストアを書き換えるので必ずユーザー本人の実行か承認**）②iPhone に CA を入れて信頼する（LAN の http で CA を開いてプロファイルとして入れ、証明書信頼設定で信頼。消す手順は docs/tech/device_setup.md）③DR-0（チェックリストはリードQA の device_checklist）。材料は T1_spec §4
+- **ユーザーにお願いすること（T1c-2 の完了後。メイン PM 経由。17:29 に T-028 で変更）**: ①iPhone に開発用の CA を入れて信頼する（LAN の http で CA を開いてプロファイルとして入れ、証明書信頼設定で信頼。消す手順は docs/tech/device_setup.md。信頼するかはユーザーの判断なので CA の指紋を見せる）②DR-0（チェックリストはリードQA の device_checklist）。**PC で証明書を作る作業は無くなった**（devcert.mjs はストアに触れず、DR-0 の前にテックリードかサブPM が `npm run devcert` で作る）。材料は T1_spec §4
+- T1c-2 の args を作るときの lensNotes（テックリード 17:29）: DET か SEC に「devcert.mjs の DER の落とし穴: INTEGER の先頭の 0、RSA の署名アルゴリズムは NULL のパラメーター付き・ECDSA は省略、IP の SAN は 4 オクテット、発行者名はバイト単位で CA の subject と一致」「ワークフローの中では本物の .devcert/ を作らない（テストは out/ の下だけ）」
 - 12/04 07:17 impl_task.js v2（6b7ef19）: テックリードの確認を反映（lensNotes・specIssue／specIssues・lowDeclined・repoDir・portBase・E2E 以外は `check -- --skip=e2e`・DET は CRLF に変えて SHA-256・allowedPaths に明示したファイルは触らない場所の例外）。モックで 7 通り（混在・例外パス・medium 未修正・やり直し・早期 return・反証役 null・args なし）を確認。**S-009**: 同じツリーで 1 本ずつ順に、T1a-1 → T1a-2 → T1b → T1c（区切り点）→ T2a → T2b → T2c → T2d → T3a → B1
 - T1a-1 の args の案（DoR 合格の後に起動を依頼）: task T1a-1、spec「docs/tech/tasks/T1_spec.md の §0 と §1（T1a-1 の分: AC-T1a-01〜03・05〜13）」、allowedPaths はテックリードの一覧（package.json・package-lock.json・tsconfig.core/web/node.json・.editorconfig・.gitignore〔追記〕・.gitattributes〔新規〕・playwright.config.mjs、tools/ の build・icon・budget・serve・coverage・gate の .mjs、src/ の index.html・main.js・app/boot.js・styles/main.css・styles/base.css・config/version.js・data/strings_ja.js、test/e2e/・test/tools/〔check.test.js と fixtures/check/ を除く〕・test/unit/〔配線の最小のテストだけ〕）、notes「lint と tsconfig.node の対象外は T1_spec §1.4 の一覧。T1a-2 の分は作らない。icon.mjs が重ければ PNG のアイコンだけ T1a-2 へ（deviations に書く）」、workDir はセッションのスクラッチ、最大 14 エージェント
 - 12/04 07:12 テックリードの本返事（P1-A_tasks・T1_spec v0.9.1）をコミット（c594254）。§8 の 5〜7 を T-023（キャリアのハーネス。物差しの可否はリードQA の同意の後に確定）・T-024（テストの番号の振り方）・T-025（テックリードは製品コードを書かない、core/types.js は F1 以降テックリードの承認制）に転記。PI-027 は取り下げ（T-023。D-060 は変えない。リードQA が物差しに不可としたときだけ新しい PI）
