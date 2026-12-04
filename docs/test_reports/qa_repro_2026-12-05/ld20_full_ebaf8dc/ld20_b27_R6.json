@@ -1,0 +1,287 @@
+{
+ "meta": {
+  "tool": "docs/qa/tools/repro_choice.mjs",
+  "params": "ld20",
+  "R": 6,
+  "part": "b27merge",
+  "ovr": {},
+  "date": "2026-12-04T12:10:39.510Z",
+  "mergedFrom": [
+   "C:/Users/necoak/AppData/Local/Temp/claude/89fc2101dad3325e/0e70331e-0ae2-41c4-91a9-d76876de09a9/scratchpad/full_ld20_ebaf8dc_201751/ld20_b27_R6_s0.json",
+   "C:/Users/necoak/AppData/Local/Temp/claude/89fc2101dad3325e/0e70331e-0ae2-41c4-91a9-d76876de09a9/scratchpad/full_ld20_ebaf8dc_201751/ld20_b27_R6_s1.json",
+   "C:/Users/necoak/AppData/Local/Temp/claude/89fc2101dad3325e/0e70331e-0ae2-41c4-91a9-d76876de09a9/scratchpad/full_ld20_ebaf8dc_201751/ld20_b27_R6_s2.json",
+   "C:/Users/necoak/AppData/Local/Temp/claude/89fc2101dad3325e/0e70331e-0ae2-41c4-91a9-d76876de09a9/scratchpad/full_ld20_ebaf8dc_201751/ld20_b27_R6_s3.json",
+   "C:/Users/necoak/AppData/Local/Temp/claude/89fc2101dad3325e/0e70331e-0ae2-41c4-91a9-d76876de09a9/scratchpad/full_ld20_ebaf8dc_201751/ld20_b27_R6_s4.json",
+   "C:/Users/necoak/AppData/Local/Temp/claude/89fc2101dad3325e/0e70331e-0ae2-41c4-91a9-d76876de09a9/scratchpad/full_ld20_ebaf8dc_201751/ld20_b27_R6_s5.json",
+   "C:/Users/necoak/AppData/Local/Temp/claude/89fc2101dad3325e/0e70331e-0ae2-41c4-91a9-d76876de09a9/scratchpad/full_ld20_ebaf8dc_201751/ld20_b27_R6_s6.json",
+   "C:/Users/necoak/AppData/Local/Temp/claude/89fc2101dad3325e/0e70331e-0ae2-41c4-91a9-d76876de09a9/scratchpad/full_ld20_ebaf8dc_201751/ld20_b27_R6_s7.json",
+   "C:/Users/necoak/AppData/Local/Temp/claude/89fc2101dad3325e/0e70331e-0ae2-41c4-91a9-d76876de09a9/scratchpad/full_ld20_ebaf8dc_201751/ld20_b27_R6_s8.json",
+   "C:/Users/necoak/AppData/Local/Temp/claude/89fc2101dad3325e/0e70331e-0ae2-41c4-91a9-d76876de09a9/scratchpad/full_ld20_ebaf8dc_201751/ld20_b27_R6_s9.json",
+   "C:/Users/necoak/AppData/Local/Temp/claude/89fc2101dad3325e/0e70331e-0ae2-41c4-91a9-d76876de09a9/scratchpad/full_ld20_ebaf8dc_201751/ld20_b27_R6_s10.json",
+   "C:/Users/necoak/AppData/Local/Temp/claude/89fc2101dad3325e/0e70331e-0ae2-41c4-91a9-d76876de09a9/scratchpad/full_ld20_ebaf8dc_201751/ld20_b27_R6_s11.json",
+   "C:/Users/necoak/AppData/Local/Temp/claude/89fc2101dad3325e/0e70331e-0ae2-41c4-91a9-d76876de09a9/scratchpad/full_ld20_ebaf8dc_201751/ld20_b27_R6_s12.json",
+   "C:/Users/necoak/AppData/Local/Temp/claude/89fc2101dad3325e/0e70331e-0ae2-41c4-91a9-d76876de09a9/scratchpad/full_ld20_ebaf8dc_201751/ld20_b27_R6_s13.json",
+   "C:/Users/necoak/AppData/Local/Temp/claude/89fc2101dad3325e/0e70331e-0ae2-41c4-91a9-d76876de09a9/scratchpad/full_ld20_ebaf8dc_201751/ld20_b27_R6_s14.json",
+   "C:/Users/necoak/AppData/Local/Temp/claude/89fc2101dad3325e/0e70331e-0ae2-41c4-91a9-d76876de09a9/scratchpad/full_ld20_ebaf8dc_201751/ld20_b27_R6_s15.json"
+  ],
+  "K": 200
+ },
+ "b27": {
+  "pinch": {
+   "scenes": 1000,
+   "presented": {
+    "clinch": 1000,
+    "footwork": 1000,
+    "hitback": 1000
+   },
+   "shards": [
+    "0/16",
+    "1/16",
+    "2/16",
+    "3/16",
+    "4/16",
+    "5/16",
+    "6/16",
+    "7/16",
+    "8/16",
+    "9/16",
+    "10/16",
+    "11/16",
+    "12/16",
+    "13/16",
+    "14/16",
+    "15/16"
+   ],
+   "win": {
+    "clinch": {
+     "best": 386.33333333333337,
+     "share": 0.38633333333333336,
+     "judged": true
+    },
+    "footwork": {
+     "best": 39.33333333333333,
+     "share": 0.03933333333333333,
+     "judged": true
+    },
+    "hitback": {
+     "best": 574.3333333333333,
+     "share": 0.5743333333333333,
+     "judged": true
+    },
+    "maxJudgedShare": 0.5743333333333333
+   },
+   "koAvoid": {
+    "clinch": {
+     "best": 633.1666666666666,
+     "share": 0.6331666666666667,
+     "judged": true
+    },
+    "footwork": {
+     "best": 228.16666666666669,
+     "share": 0.22816666666666668,
+     "judged": true
+    },
+    "hitback": {
+     "best": 138.66666666666666,
+     "share": 0.13866666666666666,
+     "judged": true
+    },
+    "maxJudgedShare": 0.6331666666666667
+   },
+   "koWin": {
+    "clinch": {
+     "best": 36.83333333333333,
+     "share": 0.03683333333333333,
+     "judged": true
+    },
+    "footwork": {
+     "best": 29.833333333333336,
+     "share": 0.029833333333333337,
+     "judged": true
+    },
+    "hitback": {
+     "best": 933.3333333333333,
+     "share": 0.9333333333333332,
+     "judged": true
+    },
+    "maxJudgedShare": 0.9333333333333332
+   }
+  },
+  "chance": {
+   "scenes": 1000,
+   "presented": {
+    "body": 1000,
+    "jabpoint": 811,
+    "rush": 1000,
+    "bait": 189
+   },
+   "shards": [
+    "0/16",
+    "1/16",
+    "2/16",
+    "3/16",
+    "4/16",
+    "5/16",
+    "6/16",
+    "7/16",
+    "8/16",
+    "9/16",
+    "10/16",
+    "11/16",
+    "12/16",
+    "13/16",
+    "14/16",
+    "15/16"
+   ],
+   "win": {
+    "body": {
+     "best": 116,
+     "share": 0.116,
+     "judged": true
+    },
+    "jabpoint": {
+     "best": 375.5,
+     "share": 0.4630086313193588,
+     "judged": true
+    },
+    "rush": {
+     "best": 471,
+     "share": 0.471,
+     "judged": true
+    },
+    "bait": {
+     "best": 37.5,
+     "share": 0.1984126984126984,
+     "judged": false
+    },
+    "maxJudgedShare": 0.471
+   },
+   "koAvoid": {
+    "body": {
+     "best": 314.33333333333337,
+     "share": 0.31433333333333335,
+     "judged": true
+    },
+    "jabpoint": {
+     "best": 270.5,
+     "share": 0.33353884093711467,
+     "judged": true
+    },
+    "rush": {
+     "best": 343.83333333333337,
+     "share": 0.3438333333333334,
+     "judged": true
+    },
+    "bait": {
+     "best": 71.33333333333333,
+     "share": 0.37742504409171074,
+     "judged": false
+    },
+    "maxJudgedShare": 0.3438333333333334
+   },
+   "koWin": {
+    "body": {
+     "best": 94.33333333333333,
+     "share": 0.09433333333333332,
+     "judged": true
+    },
+    "jabpoint": {
+     "best": 219.33333333333334,
+     "share": 0.27044800657624335,
+     "judged": true
+    },
+    "rush": {
+     "best": 638.3333333333334,
+     "share": 0.6383333333333334,
+     "judged": true
+    },
+    "bait": {
+     "best": 48,
+     "share": 0.25396825396825395,
+     "judged": false
+    },
+    "maxJudgedShare": 0.6383333333333334
+   }
+  },
+  "clutch": {
+   "scenes": 1000,
+   "presented": {
+    "allin": 1000,
+    "guard": 1000,
+    "spurt": 1000
+   },
+   "shards": [
+    "0/16",
+    "1/16",
+    "2/16",
+    "3/16",
+    "4/16",
+    "5/16",
+    "6/16",
+    "7/16",
+    "8/16",
+    "9/16",
+    "10/16",
+    "11/16",
+    "12/16",
+    "13/16",
+    "14/16",
+    "15/16"
+   ],
+   "win": {
+    "allin": {
+     "best": 511,
+     "share": 0.511,
+     "judged": true
+    },
+    "guard": {
+     "best": 277,
+     "share": 0.277,
+     "judged": true
+    },
+    "spurt": {
+     "best": 212,
+     "share": 0.212,
+     "judged": true
+    },
+    "maxJudgedShare": 0.511
+   },
+   "koAvoid": {
+    "allin": {
+     "best": 91.83333333333333,
+     "share": 0.09183333333333332,
+     "judged": true
+    },
+    "guard": {
+     "best": 807.8333333333335,
+     "share": 0.8078333333333335,
+     "judged": true
+    },
+    "spurt": {
+     "best": 100.33333333333333,
+     "share": 0.10033333333333333,
+     "judged": true
+    },
+    "maxJudgedShare": 0.8078333333333335
+   },
+   "koWin": {
+    "allin": {
+     "best": 973.3333333333334,
+     "share": 0.9733333333333334,
+     "judged": true
+    },
+    "guard": {
+     "best": 20.833333333333332,
+     "share": 0.020833333333333332,
+     "judged": true
+    },
+    "spurt": {
+     "best": 5.833333333333333,
+     "share": 0.005833333333333333,
+     "judged": true
+    },
+    "maxJudgedShare": 0.9733333333333334
+   }
+  }
+ }
+}

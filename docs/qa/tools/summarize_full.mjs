@@ -61,5 +61,12 @@ if (fs.existsSync(f10)) {
   const t = JSON.parse(fs.readFileSync(f10, 'utf8'));
   const v = t.b10c['-1'];
   out.push(`- B-10c（選択なし、${PN}）: r=−1 ${pct(v)}%（下限 28%。${v < 0.28 ? 'fail' : 'pass（区間は run_all.js が N を出さないので値だけで判定）'}）。r=0 ${pct(t.b10c['0'])}%、r=+1 ${pct(t.b10c['1'])}%`);
+  // B-10a（作戦ごとに 3,000 試合。run_all.js の固定値。GDD §13: 5 作戦すべて 45〜55%）
+  if (t.b10a) {
+    const cells = Object.entries(t.b10a).map(([k, p]) => { const c = ci(p, 3000); return `${k} ${pct(p)}% [${pct(c[0])}, ${pct(c[1])}] ${range(p, c, 0.45, 0.55)}`; });
+    out.push(`- B-10a（選択なし、${PN}、作戦ごとに 3,000 試合、目標 45〜55%）: ${cells.join('／')}`);
+  }
+  if (t.b10b) out.push(`- B-10b（作戦選択の重み、平均 ≥30pt）: ${pct(t.b10b.meanSpread)}pt（${t.b10b.meanSpread < 0.30 ? 'fail' : 'pass'}。区間なし）`);
+  if (t.b11) out.push(`- B-11（参考。run_all.js の旧定義〔Lv0＝無作為、作戦の傾向 50／30／20〕で、GDD v1.2 の定義ではないので合否に使わない）: Lv0 ${pct(t.b11.lv0)}% → Lv1 ${pct(t.b11.lv1)}%（差 ${pct(t.b11.lv1 - t.b11.lv0)}pt）`);
 }
 console.log(out.join('\n'));
