@@ -102,3 +102,11 @@ defineParams('ld20', LD20);
 //   B-01（チャンスの分だけ、各R 20,000）22.4／32.2／40.1／46.5／51.5、B-07 3.9〜4.6%、QS-09 の目安（10R）チャンス 最良−オート 0.4pt・勝負どころ 0.7pt
 export const LD21 = { ...LD20, v11: { ...LD20.v11, chanceV2: true, chanceRounds: 2, autoChance: 'jabN', allinPow: 2.6, spurtAtk: 1.3 } };
 defineParams('ld21', LD21);
+// ld21g（段階 2 の勝負どころの別の候補。企画オーナー、2026-12-05。まだ測っていない。合間に B-25 → B-27 の順で測る）: ld21 の勝負どころを、
+//   一発に懸けろの POWER ×2.4・スパートの攻撃 ×1.3・ガードの被弾 ×0.85→×0.9 に（一発に懸けろを強くする代わりに、6R で最悪のガードを弱めて差を作る。6R の一発に懸けろの B-27 の余裕のため）
+export const LD21G = { ...LD21, v11: { ...LD21.v11, allinPow: 2.4, guardHit: 0.9 } };
+defineParams('ld21g', LD21G);
+// ld21s（段階 2 のチャンスの本命。企画オーナー、2026-12-05。まだ測っていない）: ld21 のチャンスの長さを、成功の効果（と「効果は半分」）だけラウンドで数え、
+//   失敗の反動は今の tick のまま（v11.chanceV2OkOnly。ピンチの D-055 と同じ形。ld21 は失敗の反動も 2 ラウンド先まで延びていた）
+export const LD21S = { ...LD21, v11: { ...LD21.v11, chanceV2OkOnly: true } };
+defineParams('ld21s', LD21S);

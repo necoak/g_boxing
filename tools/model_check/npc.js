@@ -7,7 +7,7 @@ const DEV = { IN: [2, -2, -4, -4, 6, 4, -2], OUT: [-6, 6, 2, 4, 0, -4, -2], SLG:
 const TEND = { IN: ['P', 'B', 'K'], OUT: ['O', 'C', 'P'], SLG: ['K', 'P', 'B'], CTR: ['C', 'O', 'K'] };
 const TRAITS = ['guardDrop', 'staminaPoor', 'bodyWeak', 'glassJaw', 'slow', 'sturdy', 'adversity'];
 // GDD v1.2 §7.4 の作戦傾向の重み（P,O,C,B,K の順）。opt.tend12 のときだけ使う（主・副・第三を NPC ごとに抽選し、使う割合は 65／25／10）
-const TEND_W12 = { IN: [30, 15, 10, 25, 20], OUT: [20, 30, 25, 15, 10], SLG: [25, 15, 10, 20, 30], CTR: [15, 25, 30, 10, 20], BF: [20, 20, 20, 20, 20] };
+export const TEND_W12 = { IN: [30, 15, 10, 25, 20], OUT: [20, 30, 25, 15, 10], SLG: [25, 15, 10, 20, 30], CTR: [15, 25, 30, 10, 20], BF: [20, 20, 20, 20, 20] };
 
 export function gauss(rng) { // Box-Muller
   let u = 0; while (u === 0) u = rng();

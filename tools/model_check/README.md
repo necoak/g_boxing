@@ -41,3 +41,11 @@ I-031（スタイル相性の水準依存）・I-030（世界王座）・D-047�
 - 既定の出力が変わったのは 1 か所だけ: ×2・初見の時間（`timeX2New`）で、75 秒を当てる試合を「最初の 4 試合」から「最初の 5 試合」に直した（GDD §1.3・§12.1）。`run_career.js` の `timeX2NewMin` が変わる（ld16 の good・F>40 で 29.45 → 29.95 分）
 - オートの時間の欄 `timeAuto`・`timeX2Auto`（選択の停止 0 秒。REQ-07 の見積り用）を `simulateCareer` の戻り値に足した。`run_career.js` の出力には出さない
 - `career_c12.mjs`: スイッチを 1 段ずつ足した効きを測る（`run`・`report`・`calib`）。結果と読みは `docs/test_reports/career_c12_2026-12-04.md`。出力は引数のフォルダに書き、`results/` には書かない
+
+## P1-A の試合の選択肢の段階 2（2026-12-04〜05、lead-designer）
+- `engine.js` に試しのスイッチを足した（**既定ではどれも使わない**）。組は `fixes.js` の ld21・ld21s・ld21g。
+  - `v11.chanceV2`・`v11.chanceRounds`: チャンスの効果の長さを tick ではなくラウンドで数える（今のラウンドから chanceRounds ラウンド先の終わりまで）。
+  - `v11.chanceV2OkOnly`: そのうち成功の効果（と「効果は半分」）だけをラウンドで数え、失敗の反動は tick のまま（ピンチの D-055 と同じ形）。
+  - `v11.autoChance: 'jabN'`: 作戦おまかせのチャンスのおまかせを、3 つ目の枠（ジャブでポイント、無ければ誘ってカウンター）に。
+- `qs09.mjs`: 環境変数 `QS_TAC` で A の作戦を変えられる（既定 N）。
+- `b11_v12.mjs`: B-11 を GDD v1.2 の定義（§7.4 の重みの作戦傾向・使う割合 65／25／10、Lv0＝よくある作戦に勝つ bot、BF は無作為）で測る。`run_all.js` の b11 は旧定義のまま。`npc.js` の `TEND_W12` を export した。

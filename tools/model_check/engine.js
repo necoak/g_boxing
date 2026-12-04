@@ -203,7 +203,8 @@ function buildOptionsV11(kind, self, ctx, P) {
     if (C.chanceV2) {
       const r2 = Math.min(R, rd + (C.chanceRounds ?? 1));
       const conv = (l) => (l || []).map((e) => (e.left !== undefined ? (({ left, ...x }) => ({ ...x, rFrom: rd, rTo: r2 }))(e) : e));
-      for (const o of opts) { o.ok = conv(o.ok); if (o.ng) o.ng = conv(o.ng); }
+      // v11.chanceV2OkOnly: 成功の効果（と「効果は半分」）だけをラウンドで数え、失敗の反動（ng の表。ラッシュの被カウンター・自分の v、誘ってカウンターの EVA−6）は tick のまま（ピンチの D-055 と同じ形）
+      for (const o of opts) { o.ok = conv(o.ok); if (o.ng && !C.chanceV2OkOnly) o.ng = conv(o.ng); }
     }
   } else {
     opts.push({ id: 'spurt', tag: '攻め', sw: 'M', p0: 0.70, stat: 'STA', ok: [RD('wAtk', 'mul', C.spurtAtk ?? 1.25, rd, R), RD('stCost', 'mul', P.spurtSt ?? 1.15, rd, R, { cost: true }), ...(C.spurtScore ? [RD('scoreAdj', 'add', C.spurtScore, rd, R)] : [])], ngHalf: true });
