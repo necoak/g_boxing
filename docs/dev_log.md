@@ -874,3 +874,7 @@
 
 ## 2026-12-05 07:05 PMO（status.json 07:05:04 版）
 - やったこと: D-070（PI-031 の P-LD-07 を条件付きで採用、22f9357）と S-015（確かめの段取り、c98a7a0）を P1-13・P1-27・P1-24（T1b の起動は企画オーナーの探索の後）の note と I-038 の対応に反映。P1-27 に GDD v1.2.4（e8ccbe9）・T2_spec v0.9.8（2502ea1）。活動に S-014 の追記（e09e03d）など 4 件。T1a-2（wf_899e4e42-f37）は開発者が実装中のまま（P1-1 は 52%）。check_status OK（未完了 H/M/L = 5/11/2）。
+
+## 2026-12-05 07:12 テックリード（D-070: チャンスの設定の枠）
+- やったこと: D-070（P-LD-07 の条件つきの採用）と S-015 を受けて、確かめの前に T2_spec を v0.9.9 にした。AC-T2b-13 を新設した。`config/fight.js` の `chanceDurRule`（`'ticks'`／`'rounds'`）・`chanceRounds`（2）・`autoChanceRule`（`'v12'`／`'jabNB'`）で、model_check の `chanceV2`・`chanceV2OkOnly`・`autoChance:'jabNB'` と同じ振る舞いになる。'rounds' は成功の効果と「効果は半分」だけを延ばし、失敗の反動・即時・試合終了までの効果は変えない。テストは期限の境界、変えないもの、'jabNB' の表、不正な値、`--fight-config`。既定は確かめが終わるまで前の規則のまま。AC-T2b-06 の性質テストを規則のキーのすべての値に広げた。AC-T2d-08 に、切り替えた後に ld19 に合わせるキーを書いた。§2.7 も直し、handover の宿題 ① を更新した。
+- 残課題: 確かめ（リードQA の repro_full と QS-09）が pass なら、T2b の起動の前に、AC-T2b-13 の既定を `'rounds'`・`'jabNB'` に 2 つ同時に切り替え、03（Effect の dur と autoChoice のチャンスの規則）を直す。T2b は DoR を通過済みなので、AC-T2b-13 と AC-T2b-06 の追加はリードQA に読み直してもらう（サブPM に依頼済み）。T1a-2 のレビューは返り値が届いてから。
