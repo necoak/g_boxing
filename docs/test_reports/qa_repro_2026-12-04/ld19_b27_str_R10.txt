@@ -1,0 +1,4 @@
+== B-27 ld19 R=10 pinch: 場面 1000、K=200（16 分割を合算）
+   win: clinch 47.1%（提示 1000） footwork 8.6%（提示 996） hitback 44.0%（提示 1000） breathe 100.0%（提示 4・報告だけ） | 最大 47.1%
+   koAvoid: clinch 56.5%（提示 1000） footwork 24.3%（提示 996） hitback 19.3%（提示 1000） breathe 12.5%（提示 4・報告だけ） | 最大 56.5%
+   koWin: clinch 11.6%（提示 1000） footwork 10.3%（提示 996） hitback 77.8%（提示 1000） breathe 75.0%（提示 4・報告だけ） | 最大 77.8%

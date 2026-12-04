@@ -1,0 +1,111 @@
+{
+ "meta": {
+  "tool": "docs/qa/tools/repro_choice.mjs",
+  "params": "ld19",
+  "R": 6,
+  "part": "b27merge",
+  "ovr": {},
+  "date": "2026-12-04T08:17:47.833Z",
+  "mergedFrom": [
+   "C:/Users/necoak/AppData/Local/Temp/claude/89fc2101dad3325e/0e70331e-0ae2-41c4-91a9-d76876de09a9/scratchpad/out_b27/str_R6_s0.json",
+   "C:/Users/necoak/AppData/Local/Temp/claude/89fc2101dad3325e/0e70331e-0ae2-41c4-91a9-d76876de09a9/scratchpad/out_b27/str_R6_s1.json",
+   "C:/Users/necoak/AppData/Local/Temp/claude/89fc2101dad3325e/0e70331e-0ae2-41c4-91a9-d76876de09a9/scratchpad/out_b27/str_R6_s2.json",
+   "C:/Users/necoak/AppData/Local/Temp/claude/89fc2101dad3325e/0e70331e-0ae2-41c4-91a9-d76876de09a9/scratchpad/out_b27/str_R6_s3.json",
+   "C:/Users/necoak/AppData/Local/Temp/claude/89fc2101dad3325e/0e70331e-0ae2-41c4-91a9-d76876de09a9/scratchpad/out_b27/str_R6_s4.json",
+   "C:/Users/necoak/AppData/Local/Temp/claude/89fc2101dad3325e/0e70331e-0ae2-41c4-91a9-d76876de09a9/scratchpad/out_b27/str_R6_s5.json",
+   "C:/Users/necoak/AppData/Local/Temp/claude/89fc2101dad3325e/0e70331e-0ae2-41c4-91a9-d76876de09a9/scratchpad/out_b27/str_R6_s6.json",
+   "C:/Users/necoak/AppData/Local/Temp/claude/89fc2101dad3325e/0e70331e-0ae2-41c4-91a9-d76876de09a9/scratchpad/out_b27/str_R6_s7.json",
+   "C:/Users/necoak/AppData/Local/Temp/claude/89fc2101dad3325e/0e70331e-0ae2-41c4-91a9-d76876de09a9/scratchpad/out_b27/str_R6_s8.json",
+   "C:/Users/necoak/AppData/Local/Temp/claude/89fc2101dad3325e/0e70331e-0ae2-41c4-91a9-d76876de09a9/scratchpad/out_b27/str_R6_s9.json",
+   "C:/Users/necoak/AppData/Local/Temp/claude/89fc2101dad3325e/0e70331e-0ae2-41c4-91a9-d76876de09a9/scratchpad/out_b27/str_R6_s10.json",
+   "C:/Users/necoak/AppData/Local/Temp/claude/89fc2101dad3325e/0e70331e-0ae2-41c4-91a9-d76876de09a9/scratchpad/out_b27/str_R6_s11.json",
+   "C:/Users/necoak/AppData/Local/Temp/claude/89fc2101dad3325e/0e70331e-0ae2-41c4-91a9-d76876de09a9/scratchpad/out_b27/str_R6_s12.json",
+   "C:/Users/necoak/AppData/Local/Temp/claude/89fc2101dad3325e/0e70331e-0ae2-41c4-91a9-d76876de09a9/scratchpad/out_b27/str_R6_s13.json",
+   "C:/Users/necoak/AppData/Local/Temp/claude/89fc2101dad3325e/0e70331e-0ae2-41c4-91a9-d76876de09a9/scratchpad/out_b27/str_R6_s14.json",
+   "C:/Users/necoak/AppData/Local/Temp/claude/89fc2101dad3325e/0e70331e-0ae2-41c4-91a9-d76876de09a9/scratchpad/out_b27/str_R6_s15.json"
+  ],
+  "K": 200
+ },
+ "b27": {
+  "pinch": {
+   "scenes": 1000,
+   "presented": {
+    "clinch": 1000,
+    "footwork": 1000,
+    "hitback": 1000
+   },
+   "shards": [
+    "0/16",
+    "1/16",
+    "2/16",
+    "3/16",
+    "4/16",
+    "5/16",
+    "6/16",
+    "7/16",
+    "8/16",
+    "9/16",
+    "10/16",
+    "11/16",
+    "12/16",
+    "13/16",
+    "14/16",
+    "15/16"
+   ],
+   "win": {
+    "clinch": {
+     "best": 421.33333333333337,
+     "share": 0.4213333333333334,
+     "judged": true
+    },
+    "footwork": {
+     "best": 62.83333333333333,
+     "share": 0.06283333333333332,
+     "judged": true
+    },
+    "hitback": {
+     "best": 515.8333333333334,
+     "share": 0.5158333333333334,
+     "judged": true
+    },
+    "maxJudgedShare": 0.5158333333333334
+   },
+   "koAvoid": {
+    "clinch": {
+     "best": 597.3333333333334,
+     "share": 0.5973333333333334,
+     "judged": true
+    },
+    "footwork": {
+     "best": 218.83333333333337,
+     "share": 0.21883333333333338,
+     "judged": true
+    },
+    "hitback": {
+     "best": 183.83333333333337,
+     "share": 0.18383333333333338,
+     "judged": true
+    },
+    "maxJudgedShare": 0.5973333333333334
+   },
+   "koWin": {
+    "clinch": {
+     "best": 49.66666666666667,
+     "share": 0.04966666666666667,
+     "judged": true
+    },
+    "footwork": {
+     "best": 50.666666666666664,
+     "share": 0.050666666666666665,
+     "judged": true
+    },
+    "hitback": {
+     "best": 899.6666666666667,
+     "share": 0.8996666666666667,
+     "judged": true
+    },
+    "maxJudgedShare": 0.8996666666666667
+   }
+  }
+ }
+}

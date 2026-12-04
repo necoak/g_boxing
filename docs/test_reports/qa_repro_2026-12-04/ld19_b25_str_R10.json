@@ -1,0 +1,208 @@
+{
+ "meta": {
+  "tool": "docs/qa/tools/repro_choice.mjs",
+  "params": "ld19",
+  "R": 10,
+  "part": "b25",
+  "ovr": {
+   "v11": {
+    "p2HbOppV": 1.4,
+    "p2HbPow": 2,
+    "p2HbSelfV": 1
+   }
+  },
+  "date": "2026-12-03T21:50:40.995Z",
+  "baseFights": 35499,
+  "choicesPerFight": 1.9336037634862955,
+  "zeroChoiceRate": 0.04788867292036395
+ },
+ "b25": {
+  "pinch": {
+   "scenes": 17484,
+   "groups": [
+    {
+     "ids": [
+      "clinch",
+      "footwork",
+      "hitback"
+     ],
+     "n": 17383,
+     "means": {
+      "hitback": 0.40499338434102283,
+      "clinch": 0.40407294483115686,
+      "footwork": 0.34266237128228727
+     }
+    },
+    {
+     "ids": [
+      "breathe",
+      "clinch",
+      "hitback"
+     ],
+     "n": 101,
+     "means": {
+      "breathe": 0.38613861386138615,
+      "clinch": 0.297029702970297,
+      "hitback": 0.297029702970297
+     }
+    }
+   ],
+   "win": {
+    "value": 0.06233101305873555,
+    "ci95": [
+     0.05366798508375632,
+     0.07099404103371477
+    ],
+    "groupsUsed": 1,
+    "scenesUsed": 17383,
+    "allGroupsWeighted": 0.06248570121253718
+   },
+   "koAvoid": {
+    "value": 0.015474889259621469,
+    "ci95": [
+     0.008045885376742806,
+     0.02290389314250013
+    ],
+    "groupsUsed": 1,
+    "scenesUsed": 17383,
+    "allGroupsWeighted": 0.015785861358956762
+   },
+   "koWin": {
+    "value": 0.061381809814186276,
+    "ci95": [
+     0.05388239934669337,
+     0.06888122028167919
+    ],
+    "groupsUsed": 1,
+    "scenesUsed": 17383,
+    "allGroupsWeighted": 0.06154198123999085
+   }
+  },
+  "chance": {
+   "scenes": 11315,
+   "groups": [
+    {
+     "ids": [
+      "body",
+      "jabpoint",
+      "rush"
+     ],
+     "n": 8985,
+     "means": {
+      "jabpoint": 0.7646633277685031,
+      "body": 0.7493600445186421,
+      "rush": 0.7378408458542014
+     }
+    },
+    {
+     "ids": [
+      "bait",
+      "body",
+      "rush"
+     ],
+     "n": 2330,
+     "means": {
+      "rush": 0.7733905579399142,
+      "bait": 0.7448497854077253,
+      "body": 0.7373390557939914
+     }
+    }
+   ],
+   "win": {
+    "value": 0.028722934158197082,
+    "ci95": [
+     0.019356932817932,
+     0.038088935498462165
+    ],
+    "groupsUsed": 2,
+    "scenesUsed": 11315,
+    "allGroupsWeighted": 0.028722934158197082
+   },
+   "koAvoid": {
+    "value": 0.010075121520106053,
+    "ci95": [
+     0.0026586461877491996,
+     0.017491596852462907
+    ],
+    "groupsUsed": 2,
+    "scenesUsed": 11315,
+    "allGroupsWeighted": 0.010075121520106053
+   },
+   "koWin": {
+    "value": 0.021210782147591693,
+    "ci95": [
+     0.012343098719342346,
+     0.03007846557584104
+    ],
+    "groupsUsed": 2,
+    "scenesUsed": 11315,
+    "allGroupsWeighted": 0.021210782147591693
+   }
+  },
+  "clutch": {
+   "scenes": 5000,
+   "groups": [
+    {
+     "ids": [
+      "allin",
+      "guard",
+      "spurt"
+     ],
+     "n": 5000,
+     "means": {
+      "allin": 0.6371,
+      "guard": 0.6047,
+      "spurt": 0.592
+     }
+    }
+   ],
+   "win": {
+    "value": 0.0451,
+    "ci95": [
+     0.029588023926103553,
+     0.06061197607389645
+    ],
+    "groupsUsed": 1,
+    "scenesUsed": 5000,
+    "allGroupsWeighted": 0.0451
+   },
+   "koAvoid": {
+    "value": 0.0324,
+    "ci95": [
+     0.02323306032781979,
+     0.04156693967218021
+    ],
+    "groupsUsed": 1,
+    "scenesUsed": 5000,
+    "allGroupsWeighted": 0.0324
+   },
+   "koWin": {
+    "value": 0.092,
+    "ci95": [
+     0.08007221118776861,
+     0.10392778881223139
+    ],
+    "groupsUsed": 1,
+    "scenesUsed": 5000,
+    "allGroupsWeighted": 0.092
+   }
+  }
+ },
+ "b26": {
+  "pinch": {
+   "hitback": 0.7934111187371311,
+   "clinch": 0.20081217112788835,
+   "breathe": 0.005776710134980554
+  },
+  "chance": {
+   "body": 0.9764913831197526,
+   "jabpoint": 0.02200618647812638,
+   "rush": 0.0015024304021210783
+  },
+  "clutch": {
+   "guard": 0.525,
+   "allin": 0.295,
+   "spurt": 0.18
+  }
+ }
+}
