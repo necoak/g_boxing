@@ -5,6 +5,8 @@
 //   node docs/qa/tools/repro_choice.mjs --params ld15 --R 10 --part b25 [--target 5000] [--maxN 200000] [--out f.json]
 //   node docs/qa/tools/repro_choice.mjs --params ld15 --R 10 --part b27 --kinds pinch [--scenes 1000] [--K 200] [--shard s/n] [--out f.json]
 //   node docs/qa/tools/repro_choice.mjs --part b27merge --in a.json,b.json,... [--out f.json]   （--shard で分けた結果を足し合わせる）
+//   node docs/qa/tools/repro_choice.mjs --params ld20 --R 10 --part qs09 [--kinds pinch,chance,clutch] [--scenes 1000] [--K1 100] [--K2 100] [--shard s/n] [--out f.json]
+//   node docs/qa/tools/repro_choice.mjs --part qs09merge --in a.json,b.json,... [--out f.json]   （QS-09 のオートの質。2026-12-05 に足した）
 //  --shard s/n: 最初の --scenes 場面のうち、番号 % n === s の場面だけを回す（前景の時間に収めるため。足し合わせれば分けない場合と同じ値）
 //   環境変数 OVR（JSON）で係数を上書きできる（model_check と同じ）。
 //
@@ -150,6 +152,67 @@ if (part === 'b25') {
     console.log(`== B-27 ${name} R=${R} ${k}: 場面 ${res.scenes}、K=${K27}`);
     for (const m of METRICS) console.log(`   ${m}: ` + Object.entries(res[m]).filter(([id]) => id !== 'maxJudgedShare').map(([id, x]) => `${id} ${pct(x.share)}%（提示 ${presented[id]}${x.judged ? '' : '・報告だけ'}）`).join(' ') + ` | 最大 ${res[m].maxJudgedShare === null ? '-' : pct(res[m].maxJudgedShare)}%`);
   }
+} else if (part === 'qs09') {
+  // QS-09（オートの質）の QA の再現（2026-12-05、D-068 のため）。06 §13 の QS-09 は試合全体の比べ方だが、model_check のエンジンは
+  // 「n 番目の選択だけを決める」ことができないので、B-25・B-27 と同じ「最初の選択の場面」に絞って比べる（2 つ目以降の選択はどれもオート）。
+  // 場面の取り方は B-27 と同じ（種類ごとに最初の --scenes 場面）。各選択肢の続きを K1＋K2 本、選択肢の間で種を共有して回す
+  // （種は B-27 と同じ式で j＝0〜K1＋K2−1。K1＝K2＝100 なら B-27 の K＝200 と同じ本数）。最初の K1 本（S1）で最良を選び、
+  // 残りの K2 本（S2）で評価する（選ぶのと測るのに同じ種を使うと、当たりくじで最良が高く出るため）。
+  //  ①オート＝基の試合でおまかせが選んだ選択肢の S2 の平均 ②最良を選ぶ bot＝S1 で平均が最も高い選択肢の S2 の平均（同点は等分）
+  //  ③一様無作為＝提示された選択肢の S2 の平均の平均（期待値）。②−① と ③−① を場面ごとの対の差で出す。
+  //  全体の値は、走査した試合のうち最初の選択がその種類だった割合で重み付ける（選択の無い試合は 3 つとも同じなので差 0）。
+  const K1 = +(args.K1 || 100), K2 = +(args.K2 || 100);
+  const scenes = {}; const firstCount = {}; for (const k of kinds) { scenes[k] = []; firstCount[k] = 0; }
+  let i = 0;
+  for (; i < maxN && kinds.some((k) => scenes[k].length < S27); i++) {
+    const base = simulateFight(cfgOf(i), P);
+    if (!base.choices.length) continue;
+    const c0 = base.choices[0];
+    if (kinds.includes(c0.kind)) { firstCount[c0.kind]++; if (scenes[c0.kind].length < S27) scenes[c0.kind].push({ i, presented: [...c0.presented].sort(), auto: c0.id }); }
+  }
+  // 重みは「どの種類も S27 場面そろうまで走査した試合」での割合（先にそろった種類も数え続ける）
+  out.meta.scan = { fights: i, firstCount }; out.meta.K1 = K1; out.meta.K2 = K2; out.qs09 = {};
+  const shard = args.shard ? args.shard.split('/').map(Number) : null;
+  for (const k of kinds) {
+    const acc = { n: 0, sA: 0, sB: 0, sR: 0, s21: 0, q21: 0, s31: 0, q31: 0, agree: 0, bestPick: {}, autoPick: {} };
+    for (const [idx, sc] of scenes[k].entries()) {
+      if (shard && idx % shard[1] !== shard[0]) continue;
+      const sel = {}, ev = {}; for (const id of sc.presented) { sel[id] = 0; ev[id] = 0; }
+      for (let j = 0; j < K1 + K2; j++) {
+        const reseed = (sc.i * 1009 + j * 7919 + 12345) >>> 0;
+        for (const id of sc.presented) {
+          const w = metricsOf(simulateFight(cfgOf(sc.i, { forceFirst: id, reseedAfterFirst: reseed }), P)).win;
+          if (j < K1) sel[id] += w; else ev[id] += w;
+        }
+      }
+      for (const id of sc.presented) ev[id] /= K2;
+      const top = Math.max(...sc.presented.map((id) => sel[id]));
+      const tops = sc.presented.filter((id) => sel[id] === top);
+      const a = ev[sc.auto], b = tops.reduce((s, id) => s + ev[id], 0) / tops.length, r = sc.presented.reduce((s, id) => s + ev[id], 0) / sc.presented.length;
+      acc.n++; acc.sA += a; acc.sB += b; acc.sR += r;
+      acc.s21 += b - a; acc.q21 += (b - a) ** 2; acc.s31 += r - a; acc.q31 += (r - a) ** 2;
+      if (tops.includes(sc.auto)) acc.agree += 1 / tops.length;
+      for (const id of tops) acc.bestPick[id] = (acc.bestPick[id] || 0) + 1 / tops.length;
+      acc.autoPick[sc.auto] = (acc.autoPick[sc.auto] || 0) + 1;
+    }
+    out.qs09[k] = { shard: args.shard || null, raw: acc };
+  }
+  qs09Print(out);
+} else if (part === 'qs09merge') {
+  const files = (args.in || '').split(',').filter(Boolean).map((f) => JSON.parse(fs.readFileSync(f, 'utf8')));
+  out.meta.mergedFrom = (args.in || '').split(',').map((f) => f.split(/[\\/]/).pop());
+  Object.assign(out.meta, { params: files[0]?.meta?.params, R: files[0]?.meta?.R, K1: files[0]?.meta?.K1, K2: files[0]?.meta?.K2, scan: files[0]?.meta?.scan });
+  out.qs09 = {};
+  for (const k of [...new Set(files.flatMap((f) => Object.keys(f.qs09 || {})))]) {
+    const acc = { n: 0, sA: 0, sB: 0, sR: 0, s21: 0, q21: 0, s31: 0, q31: 0, agree: 0, bestPick: {}, autoPick: {} };
+    for (const f of files) {
+      const x = f.qs09[k]?.raw; if (!x) continue;
+      for (const key of ['n', 'sA', 'sB', 'sR', 's21', 'q21', 's31', 'q31', 'agree']) acc[key] += x[key];
+      for (const key of ['bestPick', 'autoPick']) for (const [id, c] of Object.entries(x[key])) acc[key][id] = (acc[key][id] || 0) + c;
+    }
+    out.qs09[k] = { shards: files.length, raw: acc };
+  }
+  qs09Print(out);
 } else if (part === 'b27merge') {
   const files = (args.in || '').split(',').filter(Boolean).map((f) => JSON.parse(fs.readFileSync(f, 'utf8')));
   out.meta.mergedFrom = (args.in || '').split(',');
@@ -173,5 +236,25 @@ if (part === 'b25') {
     console.log(`== B-27 ${out.meta.params} R=${out.meta.R} ${k}: 場面 ${res.scenes}、K=${out.meta.K}（${shards.length} 分割を合算）`);
     for (const m of METRICS) console.log(`   ${m}: ` + Object.entries(res[m]).filter(([id]) => id !== 'maxJudgedShare').map(([id, x]) => `${id} ${pct(x.share)}%（提示 ${presented[id]}${x.judged ? '' : '・報告だけ'}）`).join(' ') + ` | 最大 ${res[m].maxJudgedShare === null ? '-' : pct(res[m].maxJudgedShare)}%`);
   }
+}
+// QS-09 の集計と表示（qs09・qs09merge で共通）。値は勝率の pt。区間は場面ごとの対の差の標準誤差から 1.96·SE。
+function qs09Print(o) {
+  const stat = (s, q, n) => { const m = s / n; const v = n > 1 ? (q - n * m * m) / (n - 1) : 0; const se = Math.sqrt(Math.max(0, v) / n); return { value: m, se, ci95: [m - 1.96 * se, m + 1.96 * se] }; };
+  const scan = o.meta.scan || { fights: 0, firstCount: {} };
+  let w21 = 0, v21 = 0, w31 = 0, v31 = 0;
+  console.log(`== QS-09（最初の選択の場面）${o.meta.params} R=${o.meta.R} K1=${o.meta.K1} K2=${o.meta.K2}（走査 ${scan.fights} 試合）`);
+  for (const [k, e] of Object.entries(o.qs09)) {
+    const a = e.raw; if (!a.n) continue;
+    const d21 = stat(a.s21, a.q21, a.n), d31 = stat(a.s31, a.q31, a.n);
+    const w = scan.fights ? (scan.firstCount[k] || 0) / scan.fights : 0;
+    e.summary = { n: a.n, auto: a.sA / a.n, best: a.sB / a.n, rand: a.sR / a.n, d21, d31, agree: a.agree / a.n, weight: w };
+    w21 += w * d21.value; v21 += w * w * d21.se ** 2; w31 += w * d31.value; v31 += w * w * d31.se ** 2;
+    const f = (d) => `${pct(d.value)}pt [${pct(d.ci95[0])}, ${pct(d.ci95[1])}]`;
+    console.log(`${k}: 場面 ${a.n}（重み ${pct(w)}%）| ①オート ${pct(a.sA / a.n)} ②最良 ${pct(a.sB / a.n)} ③無作為 ${pct(a.sR / a.n)} | ②−① ${f(d21)} | ③−① ${f(d31)} | オートが最良と同じ ${pct(a.agree / a.n)}%`);
+    console.log(`   最良の選び: ` + Object.entries(a.bestPick).map(([id, c]) => `${id} ${pct(c / a.n)}%`).join(' ') + ` | オートの選び: ` + Object.entries(a.autoPick).map(([id, c]) => `${id} ${pct(c / a.n)}%`).join(' '));
+  }
+  const s21 = Math.sqrt(v21), s31 = Math.sqrt(v31);
+  o.qs09_all = { d21: { value: w21, ci95: [w21 - 1.96 * s21, w21 + 1.96 * s21] }, d31: { value: w31, ci95: [w31 - 1.96 * s31, w31 + 1.96 * s31] } };
+  console.log(`全体（試合あたり、種類の重み付き）: ②−① ${pct(w21)}pt [${pct(w21 - 1.96 * s21)}, ${pct(w21 + 1.96 * s21)}] | ③−① ${pct(w31)}pt [${pct(w31 - 1.96 * s31)}, ${pct(w31 + 1.96 * s31)}]`);
 }
 if (args.out) fs.writeFileSync(args.out, JSON.stringify(out, null, 1));
