@@ -3,7 +3,7 @@
   "task": "T1b",
   "taskName": "決定性の土台（純粋なコア）",
   "spec": "docs/tech/tasks/T1_spec.md の §0 と §2（T1b: AC-T1b-01〜10）。T1a の受け入れ基準（AC-T1a-01〜13）と npm run check を壊さない",
-  "specVersion": "v0.9.7（c5ffd7b。T1b の args の notes の細目を §2.1 に写した版。受け入れ基準は v0.9.5 から変わっていない。T1 の DoR は v0.9.5〔0b2fb2c〕で通過〔docs/qa/reviews/task_T1_2026-12-04.md、解消の確認 4e143e6〕。§2.1 の細目はリードQA が読み直す。T1a-2 のレビューで T1_spec が変わったら、起動の前にハッシュを入れ直す）",
+  "specVersion": "v0.9.8（ca7fca1。リードQA の T1b の DoR の読み直し〔0778b97、条件付き通過〕の M-5〔normalizeName の順序〕・m-10〔int の境界〕を反映した版。AC-T1b-05・08 に追加。v0.9.7〔c5ffd7b〕は T1b の args の細目を §2.1 に写した版。T1 の DoR は v0.9.5〔0b2fb2c〕で通過〔docs/qa/reviews/task_T1_2026-12-04.md〕。M-5・m-10 の解消はリードQA が確かめる。T1a-2 のレビューで T1_spec が変わったら、起動の前にハッシュを入れ直す）",
   "allowedPaths": [
     "src/core/types.js（新規。F1 の分＝03 §2.1〜§2.3 の typedef を写す）",
     "src/core/errors.js（新規。GameError〔code つき〕と InvariantError・InvalidDataError・ReplayMismatchError）",
