@@ -2,11 +2,11 @@
   "schema": 1,
   "meta": {
     "project": "g_boxing",
-    "updatedAt": "2026-12-04T17:26:58+09:00",
+    "updatedAt": "2026-12-04T17:30:11+09:00",
     "updatedBy": "PMO",
     "currentStepId": "P1-9",
     "headline": "P1-A: T1 の DoR が出た（T1a-1 は条件付き通過、T1a-2・T1b は通過、T1c は直し待ち）。T1a-1 の実装ワークフローの起動待ち。P1-9 はタスク分割の v1.0 を待つ。",
-    "nextAction": "T1a-1 の実装ワークフローを起動（メイン PM）→ テックリードのレビュー → コミット → T1a-2 → T1b → T1c（区切り点）。分割を v1.0 にして P1-9 を済に",
+    "nextAction": "T1a-1 の実装ワークフローを起動（メイン PM）→ テックリードのレビュー → コミット → T1a-2 → T1b → T1c-1 → T1c-2（区切り点）。分割を v1.0 にして P1-9 を済に",
     "waitingOnUser": "なし"
   },
   "steps": [
@@ -233,7 +233,7 @@
       "startedAt": "",
       "doneAt": "",
       "deliverable": "package.json・tsconfig・tools/（build・check・coverage・gate・budget・serve）・playwright.config.mjs・E2E スモーク・src/index.html の骨格（dist/ は追跡しない、T-019）",
-      "note": "タスク分割 docs/tech/tasks/P1-A_tasks.md（v0.9、T-022） の T1a。完了条件: npm run build で dist/index.html 1 枚、lint・test・check が緑、E2E スモークが 4 プロジェクトで緑。devDependencies の版は T-020。依存なし（最初のタスク）。ワークフローは 2 回（T1a-1 ビルドと E2E の土台 → T1a-2 静的検査、T1_spec §1.1）。S-009: 実装のワークフローは同じ作業ツリーで 1 本ずつ順に（T1a-1 → T1a-2 → T1b → T1c → T2a → T2b → T2c → T2d → T3a → B1）。07 §4 の区切ってよい点は T1c（P1-25）の完了（S-009。DR-0 は待たない）。DoR（3308ddb）: T1a-1 は条件付き通過（M-1 は T1_spec v0.9.4 に反映）、T1a-2 は通過。T1a-1 の実装ワークフロー（最大 14 エージェント）の起動をサブPM がメイン PM に依頼済み（12/04 17:2x）"
+      "note": "タスク分割 docs/tech/tasks/P1-A_tasks.md（v0.9、T-022） の T1a。完了条件: npm run build で dist/index.html 1 枚、lint・test・check が緑、E2E スモークが 4 プロジェクトで緑。devDependencies の版は T-020。依存なし（最初のタスク）。ワークフローは 2 回（T1a-1 ビルドと E2E の土台 → T1a-2 静的検査、T1_spec §1.1）。S-009: 実装のワークフローは同じ作業ツリーで 1 本ずつ順に（T1a-1 → T1a-2 → T1b → T1c-1 → T1c-2 → T2a → T2b → T2c → T2d → T3a → B1）。07 §4 の区切ってよい点は T1c-2（P1-31）の完了（S-009・T-028。DR-0 は待たない）。DoR（3308ddb）: T1a-1 は条件付き通過（M-1 は T1_spec v0.9.4 に反映）、T1a-2 は通過。T1a-1 の実装ワークフロー（最大 14 エージェント）の起動をサブPM がメイン PM に依頼済み（12/04 17:2x）"
     },
     {
       "order": 16,
@@ -256,17 +256,32 @@
       "phase": "P1-A",
       "phaseName": "開発基盤と試合エンジン",
       "session": "P1-A",
-      "name": "ブラウザの基盤と実機の準備（T1c: platform・__game・自己診断・ローカル https・スパイクの PC の分）",
+      "name": "ブラウザの基盤と自己診断（T1c-1: platform・__game・自己診断）",
       "owner": "開発者（ワークフロー）・テックリード（レビュー）",
       "status": "todo",
       "progress": 0,
       "startedAt": "",
       "doneAt": "",
-      "deliverable": "src/platform/・app/debug.js・自己診断 ?selftest=1・tools/devcert.ps1・serve --https、docs/test_reports/spike_P1-A.md、docs/tech/device_setup.md",
-      "note": "タスク分割 docs/tech/tasks/P1-A_tasks.md（v0.9、T-022） の T1c。S-009 の順で T1b の後・T2a の前。完了が 07 §4 の区切り点。完了条件: E2E スモークに __game と CSP 違反 0、自己診断が PC で全項目、serve --https を PC の Chrome で開ける、手順書と DR-0 の依頼の材料。D-063 案A のローカル https の道具はここで作る。スパイク S-1・S-2・S-7 の PC の分（I-006）。DoR（3308ddb）は M-2〜M-4 が条件で、テックリードが T1_spec v0.9.5 で直す"
+      "deliverable": "src/platform/（env・viewport・kv・lifecycle・images のプローブ）・app/debug.js・errors.js・log.js・自己診断 ?selftest=1",
+      "note": "タスク分割 docs/tech/tasks/P1-A_tasks.md（v0.9.3、T-022・T-028） の T1c-1（T-028 で T1c を 2 回に分けた）。S-009 の順で T1b の後・T1c-2 の前。完了条件の要点: E2E スモークに __game と CSP 違反 0、自己診断が PC で全項目（詳細は T1_spec v0.9.5）。DoR（3308ddb）の条件 M-2〜M-4 は T1_spec v0.9.5（0b2fb2c）で直した"
     },
     {
       "order": 18,
+      "id": "P1-31",
+      "phase": "P1-A",
+      "phaseName": "開発基盤と試合エンジン",
+      "session": "P1-A",
+      "name": "実機の準備（T1c-2: devcert.mjs・serve の https・dev.mjs・手順書・スパイクの PC の結果）",
+      "owner": "開発者（ワークフロー）・テックリード（レビュー）",
+      "status": "todo",
+      "progress": 0,
+      "startedAt": "",
+      "doneAt": "",
+      "deliverable": "tools/devcert.mjs・serve --https・tools/dev.mjs、docs/tech/device_setup.md、docs/test_reports/spike_P1-A.md（PC の分）",
+      "note": "タスク分割 docs/tech/tasks/P1-A_tasks.md（v0.9.3、T-022・T-028） の T1c-2。S-009 の順で T1c-1 の後・T2a の前。完了が 07 §4 の区切り点。D-063 案A のローカル https の道具は devcert.mjs（T-028: Node の crypto だけで、PC の証明書ストアに触れない。書くのはリポジトリの .devcert/ だけ）。スパイク S-1・S-2・S-7 の PC の分（I-006）。完了の後に DR-0 の依頼の材料（iPhone に CA を入れる手順と DR-0 のチェックリスト）がそろう"
+    },
+    {
+      "order": 19,
       "id": "P1-26",
       "phase": "P1-A",
       "phaseName": "開発基盤と試合エンジン",
@@ -278,10 +293,10 @@
       "startedAt": "",
       "doneAt": "",
       "deliverable": "docs/test_reports/device_DR-0_<日付>.md、docs/qa/device_checklist.md",
-      "note": "06 §7.3 の DR-0（開発基盤の完成時）。T1c（P1-25）の完了後。ユーザーにお願いすること: PC で tools/devcert.ps1 を実行（証明書ストアに書くので承認を取る）、iPhone に CA を入れて信頼、スパイクの実機の分（S-1・S-3〜S-8）と自己診断のスクリーンショット（T1_spec.md §4。依頼はサブPM → メイン PM → ユーザー）。I-019・I-035 はこの結果で再採点。P1-A の区切り点はこれを待たない"
+      "note": "06 §7.3 の DR-0（開発基盤の完成時）。T1c-2（P1-31）の完了後。ユーザーにお願いすることは 2 つだけ（T-028）: ①iPhone に開発用の CA を入れて信頼する ②DR-0（スパイクの実機の分 S-1・S-3〜S-8 と自己診断のスクリーンショット）。依頼はサブPM → メイン PM → ユーザー。I-019・I-035 はこの結果で再採点。P1-A の区切り点はこれを待たない"
     },
     {
-      "order": 19,
+      "order": 20,
       "id": "P1-2",
       "phase": "P1-A",
       "phaseName": "開発基盤と試合エンジン",
@@ -293,10 +308,10 @@
       "startedAt": "",
       "doneAt": "",
       "deliverable": "src/core/fight/・config/fight.js・data/styles・tactics・traits・test/fixtures/match_*.json（F2）",
-      "note": "タスク分割 docs/tech/tasks/P1-A_tasks.md（v0.9、T-022） の T2a。GDD §3。完了条件: P1-U1（選択なし）・P1-U2・P1-U4、試合のゴールデン値、E2E-18 が Chromium・WebKit で緑。依存: F1（P1-24）。画面は作らない。S-009 の順で T1c（区切り点）の後。タスク仕様は docs/tech/tasks/T2_spec.md（v0.9、3c181b2。T2a〜T2d と B1 の入口）。DoR は通過（task_T2_2026-12-04.md、23654db）"
+      "note": "タスク分割 docs/tech/tasks/P1-A_tasks.md（v0.9、T-022） の T2a。GDD §3。完了条件: P1-U1（選択なし）・P1-U2・P1-U4、試合のゴールデン値、E2E-18 が Chromium・WebKit で緑。依存: F1（P1-24）。画面は作らない。S-009 の順で T1c-2（区切り点）の後。タスク仕様は docs/tech/tasks/T2_spec.md（v0.9、3c181b2。T2a〜T2d と B1 の入口）。DoR は通過（task_T2_2026-12-04.md、23654db）"
     },
     {
-      "order": 20,
+      "order": 21,
       "id": "P1-27",
       "phase": "P1-A",
       "phaseName": "開発基盤と試合エンジン",
@@ -311,7 +326,7 @@
       "note": "タスク分割 docs/tech/tasks/P1-A_tasks.md（v0.9、T-022） の T2b。GDD §4。完了条件: P1-U5・P1-U7（fight.auto.test、QU-09、SPEC-01・05 の性質テスト）・P1-U1（ランダムな選択ログ）。依存: F2（P1-2）。S-009 の順で T2a の後。DoR は通過（23654db）"
     },
     {
-      "order": 21,
+      "order": 22,
       "id": "P1-28",
       "phase": "P1-A",
       "phaseName": "開発基盤と試合エンジン",
@@ -326,7 +341,7 @@
       "note": "タスク分割 docs/tech/tasks/P1-A_tasks.md（v0.9、T-022） の T2c。完了条件: P1-U3・timeline.test（P1-T1 の計算・P1-U7 の時間）・review.test。config/timing.js と timeline の持ち主（ADR-0012 追補）。依存: F2（P1-2）。DoR は通過（23654db）"
     },
     {
-      "order": 22,
+      "order": 23,
       "id": "P1-29",
       "phase": "P1-A",
       "phaseName": "開発基盤と試合エンジン",
@@ -341,7 +356,7 @@
       "note": "タスク分割 docs/tech/tasks/P1-A_tasks.md（v0.9、T-022） の T2d。完了条件: B-01〜B-14・B-09b・B-25〜B-27・QS-08・QS-09 が出力される、sim smoke 30 秒以内、bench の基準値、one --svg（P1-12 の企画受け入れに使う）。依存: T2a（choices・auto は T2b、duration は T2c）。キャリアの指標は T-023 のキャリアのハーネス（tools/sim/careerHarness.js、sim careers --harness・sim time --harness。src/ には足さない）で測る。リードQA は G1 の物差しとして条件つきで可（23654db）、T-023 の確定待ち（I-042）"
     },
     {
-      "order": 23,
+      "order": 24,
       "id": "P1-23",
       "phase": "P1-A",
       "phaseName": "開発基盤と試合エンジン",
@@ -356,7 +371,7 @@
       "note": "03 §12 の T3a（P1-A の末）。タスク分割 docs/tech/tasks/P1-A_tasks.md（v0.9、T-022）。完了で凍結点 F3（P1-B から SAVE_SCHEMA を付けて保存するため、T-010）。BackupMeta は F3 から外し、r3 DATA-01 などを直したときに凍結する（F3m、P1-A_tasks.md §4 ⑥）。依存: F1。S-009 の順で T2d の後・B1 の前（B1 で値を変えると check の結果が動くので重ねない）"
     },
     {
-      "order": 24,
+      "order": 25,
       "id": "P1-13",
       "phase": "P1-A",
       "phaseName": "開発基盤と試合エンジン",
@@ -371,7 +386,7 @@
       "note": "タスク分割 docs/tech/tasks/P1-A_tasks.md（v0.9、T-022）の B1（依存 T2a〜T2d）。役割は S-007: つまみと係数は企画オーナー、原因の実測と合否はリードQA（全 R の再現の値が正、D-062）、バランス担当は常駐しない、値の受け口は T2_spec。持ち込み: I-038（達成が危ない目標 5 つ）・I-031（BAL-07 の B-09b）・I-037・I-007。根の実測（S-011、qa_repro_2026-12-04、23654db）: B-01 の根はおまかせのピンチの規則、6R のピンチの B-27 の根は打ち返せの強さ（D-062 の「根が同じ」は当たらない）。次は企画オーナーが段階 1 の案を決め、コミットのハッシュでリードQA に渡す（再現 35〜40 分）。キャリアの指標は T-023 のキャリアのハーネスで測る（リードQA は条件つきで可、T-023 の確定待ち。I-042）。目標は緩めない"
     },
     {
-      "order": 25,
+      "order": 26,
       "id": "P1-30",
       "phase": "P1-A",
       "phaseName": "開発基盤と試合エンジン",
@@ -386,7 +401,7 @@
       "note": "タスク分割 docs/tech/tasks/P1-A_tasks.md（v0.9、T-022） の「G1 の準備」（依存 B1）。06 §15.1 の P1-A の「終わり」。QS-08 は G1 の前に回す（ADR-0012 追補）。このあと企画受け入れ（P1-12）→ G1（P1-3）"
     },
     {
-      "order": 26,
+      "order": 27,
       "id": "P1-12",
       "phase": "P1-A",
       "phaseName": "開発基盤と試合エンジン",
@@ -401,7 +416,7 @@
       "note": "D-052 で P1-A に配置。企画オーナーが試合ログと sim CLI の SVG グラフ（画面は作らない）で、試合時間・決着の分布・グラフの振れ方を確かめる。合格が G1 に進む条件（I-023）"
     },
     {
-      "order": 27,
+      "order": 28,
       "id": "P1-3",
       "phase": "P1-A",
       "phaseName": "開発基盤と試合エンジン",
@@ -416,7 +431,7 @@
       "note": "D-052 で P1-A の終了ゲートに（旧 P1）。進入条件: 企画受け入れ（試合シム・軽量、P1-12）の合格"
     },
     {
-      "order": 28,
+      "order": 29,
       "id": "P1-14",
       "phase": "P1-A",
       "phaseName": "開発基盤と試合エンジン",
@@ -431,7 +446,7 @@
       "note": "D-052 で追加。07 §3 終了時の手順 3〜4: 各エージェントの引継書 → サブPM → PMO（status.json）→ README §5 → 機械チェック → 検証ワークフロー → 指摘の修正 → コミット"
     },
     {
-      "order": 29,
+      "order": 30,
       "id": "P1-15",
       "phase": "P1-B",
       "phaseName": "試合画面と肖像（縦切り）",
@@ -446,7 +461,7 @@
       "note": "D-052 で追加。実装に着手する前に、DoR（受け入れ基準・関連リスクと対処・テスト観点・テスト用フック）を満たすかを判定する（05 §4.3）。テックリードの設計レビューも同時に行う（D-016）"
     },
     {
-      "order": 30,
+      "order": 31,
       "id": "P1-4",
       "phase": "P1-B",
       "phaseName": "試合画面と肖像（縦切り）",
@@ -461,7 +476,7 @@
       "note": "D-052 で P1-B に配置（旧 P1）。シーン管理と画面の骨組み（縦持ち・PC 横長）、試合画面（グラフ・重ね表示・マーカー・2D ボクサー・演出・実況・速度操作・選択肢 UI・オート）、サウンド"
     },
     {
-      "order": 31,
+      "order": 32,
       "id": "P1-5",
       "phase": "P1-B",
       "phaseName": "試合画面と肖像（縦切り）",
@@ -476,7 +491,7 @@
       "note": "D-052 で P1-B に配置（旧 P1）。標準絵の生成器・プリセット・ボクサー作成画面・ユーザー画像の取り込みとトリミング・IndexedDB。前半に肖像の見本帳をユーザーが承認する（I-005）"
     },
     {
-      "order": 32,
+      "order": 33,
       "id": "P1-16",
       "phase": "P1-B",
       "phaseName": "試合画面と肖像（縦切り）",
@@ -491,7 +506,7 @@
       "note": "D-052 で追加（07 §2 P1-B のユーザーとの接点）。06 §7.3 の DR-1（試合画面の見え方・音・肖像・画像の取り込み）。実機の 1 回目は P1-A の DR-0（P1-26）。https が要る項目はローカル https（D-063 案A）"
     },
     {
-      "order": 33,
+      "order": 34,
       "id": "P1-17",
       "phase": "P1-B",
       "phaseName": "試合画面と肖像（縦切り）",
@@ -506,7 +521,7 @@
       "note": "D-052 で追加。合格・条件付き合格・不合格を判定。合格が G1b に進む条件（05 §4.5）"
     },
     {
-      "order": 34,
+      "order": 35,
       "id": "P1-18",
       "phase": "P1-B",
       "phaseName": "試合画面と肖像（縦切り）",
@@ -521,7 +536,7 @@
       "note": "D-052 で新設（07 §2 P1-B）。保証するもの: 縦持ちの画面配置・試合 1 回の通し・肖像とユーザー画像の保存・性能・外部通信ゼロの一部。保証しないもの: キャリア・セーブの移行・キャリアのバランス・1 キャリアの時間（G2）。進入条件: P1-17 の合格"
     },
     {
-      "order": 35,
+      "order": 36,
       "id": "P1-19",
       "phase": "P1-B",
       "phaseName": "試合画面と肖像（縦切り）",
@@ -536,7 +551,7 @@
       "note": "D-052 で追加。07 §3 終了時の手順 3〜4: 各エージェントの引継書 → サブPM → PMO（status.json）→ README §5 → 機械チェック → 検証ワークフロー → 指摘の修正 → コミット"
     },
     {
-      "order": 36,
+      "order": 37,
       "id": "P1-20",
       "phase": "P1-C",
       "phaseName": "育成・キャリア・セーブ（Phase1 完成）",
@@ -551,7 +566,7 @@
       "note": "D-052 で追加。実装に着手する前に、DoR（受け入れ基準・関連リスクと対処・テスト観点・テスト用フック）を満たすかを判定する（05 §4.3）。テックリードの設計レビューも同時に行う（D-016）"
     },
     {
-      "order": 37,
+      "order": 38,
       "id": "P1-6",
       "phase": "P1-C",
       "phaseName": "育成・キャリア・セーブ（Phase1 完成）",
@@ -566,7 +581,7 @@
       "note": "D-052 で P1-C 前半に配置（旧 P1）。オファー・スカウティング・作戦・ペース・計量・予報・答え合わせ、練習とミニゲーム、ケガ・疲労、クラス制のキャリア、加齢・引退と人生グラフ、セーブ・書き出し・読み込み・移行、7 日削除への対策とホーム画面への移し方（I-035）、プレイ時間の記録。D-057: 会長のひとこと・選手プール・称号 5 段・会長の肖像を前倒しで入れる（膨らんだら会長のひとこと→称号の順に削る。選手プールは削らない）。読み込み時の殿堂は Phase1 では置き換え"
     },
     {
-      "order": 38,
+      "order": 39,
       "id": "P1-21",
       "phase": "P1-C",
       "phaseName": "育成・キャリア・セーブ（Phase1 完成）",
@@ -581,7 +596,7 @@
       "note": "D-052 で追加（07 §4 の既定の区切り）。07 §3 終了時の手順 3〜4: 各エージェントの引継書 → サブPM → PMO（status.json）→ README §5 → 機械チェック → 検証ワークフロー → 指摘の修正 → コミット"
     },
     {
-      "order": 39,
+      "order": 40,
       "id": "P1-7",
       "phase": "P1-C",
       "phaseName": "育成・キャリア・セーブ（Phase1 完成）",
@@ -596,7 +611,7 @@
       "note": "D-052 で P1-C 後半に配置（旧 P1）。自動回帰（npm run check）、バランス、ペルソナ別テストプレイ（05 §4.6）"
     },
     {
-      "order": 40,
+      "order": 41,
       "id": "P1-10",
       "phase": "P1-C",
       "phaseName": "育成・キャリア・セーブ（Phase1 完成）",
@@ -611,7 +626,7 @@
       "note": "D-052 で P1-C 後半に配置。iPhone の実機だけ（Android は実機なし、D-043・D-046）。任意でユーザーが 1 キャリアを実測（D-017）。チェックリストは QA が用意する（I-020）"
     },
     {
-      "order": 41,
+      "order": 42,
       "id": "P1-11",
       "phase": "P1-C",
       "phaseName": "育成・キャリア・セーブ（Phase1 完成）",
@@ -626,7 +641,7 @@
       "note": "D-052 で P1-C 後半に配置。合格・条件付き合格・不合格を判定。合格が G2 に進む条件（05 §4.5）"
     },
     {
-      "order": 42,
+      "order": 43,
       "id": "P1-8",
       "phase": "P1-C",
       "phaseName": "育成・キャリア・セーブ（Phase1 完成）",
@@ -641,7 +656,7 @@
       "note": "D-052 で P1-C 後半の終了ゲートに（旧 P1）。進入条件: 企画受け入れ（P1-11）の合格（D-014）"
     },
     {
-      "order": 43,
+      "order": 44,
       "id": "P1-22",
       "phase": "P1-C",
       "phaseName": "育成・キャリア・セーブ（Phase1 完成）",
@@ -656,7 +671,7 @@
       "note": "D-052 で追加。07 §3 終了時の手順 3〜4: 各エージェントの引継書 → サブPM → PMO（status.json）→ README §5 → 機械チェック → 検証ワークフロー → 指摘の修正 → コミット"
     },
     {
-      "order": 44,
+      "order": 45,
       "id": "P2-5",
       "phase": "P2",
       "phaseName": "人生イベント・ランキング・タイトル",
@@ -671,7 +686,7 @@
       "note": "実装に着手する前に、DoR（受け入れ基準・関連リスクと対処・テスト観点・テスト用フック）を満たすかを判定する（05 §4.3）。テックリードの設計レビューも同時に行う（D-016）"
     },
     {
-      "order": 45,
+      "order": 46,
       "id": "P2-1",
       "phase": "P2",
       "phaseName": "人生イベント・ランキング・タイトル",
@@ -686,7 +701,7 @@
       "note": ""
     },
     {
-      "order": 46,
+      "order": 47,
       "id": "P2-2",
       "phase": "P2",
       "phaseName": "人生イベント・ランキング・タイトル",
@@ -701,7 +716,7 @@
       "note": ""
     },
     {
-      "order": 47,
+      "order": 48,
       "id": "P2-3",
       "phase": "P2",
       "phaseName": "人生イベント・ランキング・タイトル",
@@ -716,7 +731,7 @@
       "note": ""
     },
     {
-      "order": 48,
+      "order": 49,
       "id": "P2-6",
       "phase": "P2",
       "phaseName": "人生イベント・ランキング・タイトル",
@@ -731,7 +746,7 @@
       "note": "LAN サーバー経由でユーザーに依頼。チェックリストは QA が用意する（I-020）"
     },
     {
-      "order": 49,
+      "order": 50,
       "id": "P2-7",
       "phase": "P2",
       "phaseName": "人生イベント・ランキング・タイトル",
@@ -746,7 +761,7 @@
       "note": "合格・条件付き合格・不合格を判定。合格が G3 に進む条件（05 §4.5）"
     },
     {
-      "order": 50,
+      "order": 51,
       "id": "P2-4",
       "phase": "P2",
       "phaseName": "人生イベント・ランキング・タイトル",
@@ -761,7 +776,7 @@
       "note": "進入条件: 企画受け入れ（P2-7）の合格（D-014）"
     },
     {
-      "order": 51,
+      "order": 52,
       "id": "P2-8",
       "phase": "P2",
       "phaseName": "人生イベント・ランキング・タイトル",
@@ -776,7 +791,7 @@
       "note": "D-052 で追加。07 §3 終了時の手順 3〜4: 各エージェントの引継書 → サブPM → PMO（status.json）→ README §5 → 機械チェック → 検証ワークフロー → 指摘の修正 → コミット"
     },
     {
-      "order": 52,
+      "order": 53,
       "id": "P3-5",
       "phase": "P3",
       "phaseName": "世代継承・殿堂・記録",
@@ -791,7 +806,7 @@
       "note": "実装に着手する前に、DoR（受け入れ基準・関連リスクと対処・テスト観点・テスト用フック）を満たすかを判定する（05 §4.3）。テックリードの設計レビューも同時に行う（D-016）"
     },
     {
-      "order": 53,
+      "order": 54,
       "id": "P3-1",
       "phase": "P3",
       "phaseName": "世代継承・殿堂・記録",
@@ -806,7 +821,7 @@
       "note": ""
     },
     {
-      "order": 54,
+      "order": 55,
       "id": "P3-2",
       "phase": "P3",
       "phaseName": "世代継承・殿堂・記録",
@@ -821,7 +836,7 @@
       "note": ""
     },
     {
-      "order": 55,
+      "order": 56,
       "id": "P3-3",
       "phase": "P3",
       "phaseName": "世代継承・殿堂・記録",
@@ -836,7 +851,7 @@
       "note": ""
     },
     {
-      "order": 56,
+      "order": 57,
       "id": "P3-7",
       "phase": "P3",
       "phaseName": "世代継承・殿堂・記録",
@@ -851,7 +866,7 @@
       "note": "LAN サーバー経由でユーザーに依頼。チェックリストは QA が用意する（I-020）。G4 の前に実施（I-023 で決定）"
     },
     {
-      "order": 57,
+      "order": 58,
       "id": "P3-6",
       "phase": "P3",
       "phaseName": "世代継承・殿堂・記録",
@@ -866,7 +881,7 @@
       "note": "合格・条件付き合格・不合格を判定。合格が G4 に進む条件（05 §4.5）"
     },
     {
-      "order": 58,
+      "order": 59,
       "id": "P3-4",
       "phase": "P3",
       "phaseName": "世代継承・殿堂・記録",
@@ -881,7 +896,7 @@
       "note": "進入条件: 企画受け入れ（P3-6）の合格（D-014）"
     },
     {
-      "order": 59,
+      "order": 60,
       "id": "P3-8",
       "phase": "P3",
       "phaseName": "世代継承・殿堂・記録",
@@ -896,7 +911,7 @@
       "note": "D-052 で追加。07 §3 終了時の手順 3〜4: 各エージェントの引継書 → サブPM → PMO（status.json）→ README §5 → 機械チェック → 検証ワークフロー → 指摘の修正 → コミット"
     },
     {
-      "order": 60,
+      "order": 61,
       "id": "R-2",
       "phase": "R",
       "phaseName": "リリース",
@@ -911,7 +926,7 @@
       "note": "05 §4.6。G4 の修正後の最終実機スモークをこの判定会の中で行う（I-023 で決定）"
     },
     {
-      "order": 61,
+      "order": 62,
       "id": "R-1",
       "phase": "R",
       "phaseName": "リリース",
@@ -926,7 +941,7 @@
       "note": "push はユーザーの明示指示まで禁止"
     },
     {
-      "order": 62,
+      "order": 63,
       "id": "R-3",
       "phase": "R",
       "phaseName": "リリース",
@@ -1004,9 +1019,9 @@
       "status": "open",
       "title": "ユーザー画像の保存容量と保存先（IndexedDB の容量、file:// での可否、画像込み書き出しファイルの肥大）",
       "owner": "テックリード",
-      "stepId": "P1-25",
+      "stepId": "P1-31",
       "raisedAt": "2026-11-07T20:10:00+09:00",
-      "action": "T1c（P1-25）のスパイク S-1 で PC の IndexedDB の可否と容量を確かめ、iPhone は DR-0（P1-26）で確かめる"
+      "action": "T1c-2（P1-31）のスパイク S-1 で PC の IndexedDB の可否と容量を確かめ、iPhone は DR-0（P1-26）で確かめる"
     },
     {
       "id": "I-007",
@@ -1149,7 +1164,7 @@
       "owner": "テックリード",
       "stepId": "P1-26",
       "raisedAt": "2026-11-07T20:10:00+09:00",
-      "action": "T1c で自己診断とローカル https を作り、DR-0（P1-26）で iPhone の実機で確かめる（リードQA が DR-0 の後に再採点）"
+      "action": "T1c-1・T1c-2 で自己診断とローカル https を作り、DR-0（P1-26）で iPhone の実機で確かめる（リードQA が DR-0 の後に再採点）"
     },
     {
       "status": "open",
@@ -1479,6 +1494,7 @@
     }
   ],
   "activity": [
+    { "at": "2026-12-04T17:29:23+09:00", "actor": "テックリード", "text": "TL 決定（T-028）: ローカル https の道具を devcert.mjs に（Node の crypto だけ、PC の証明書ストアに触れない）。T1c を T1c-1（ブラウザの基盤と自己診断）と T1c-2（実機の準備）に分け、区切り点は T1c-2 の完了。ユーザーの手は iPhone に CA を入れることと DR-0 だけ" },
     { "at": "2026-12-04T17:25:29+09:00", "actor": "サブPM", "text": "S-011: 根の読み直し（B-01 の根はおまかせの規則、6R のピンチの B-27 の根は打ち返せの強さ。D-062 は書き換えない）。PI-028（r3 DATA-01 の直しを P1-B の冒頭に前倒しするか、推奨 ②）を起票、PI-026 は企画オーナー・リードQA の推奨が ③ でそろいメイン PM の判断待ち" },
     { "at": "2026-12-04T17:24:24+09:00", "actor": "リードQA", "text": "根の実測（qa_repro_2026-12-04）と T2 の DoR（T2a〜T2c 通過、T2d は条件付き通過、キャリアのハーネスは条件つきで可）。06 v0.9.2 で REQ-023 の数え方を確定" },
     { "at": "2026-12-04T17:16:05+09:00", "actor": "テックリード", "text": "TL 決定（T-027）: npm run check の full への切り替えに、追跡していない新しいファイルも含める（git が無いときは full）。E2E スモークは 4 プロジェクト。T1_spec v0.9.4（32adb62）で DoR の M-1 を反映" },
@@ -1507,7 +1523,6 @@
     { "at": "2026-11-09T07:31:07+09:00", "actor": "PM", "text": "D-062: G0 合格（第 2・3 回とも high 0、P0 で直す medium はすべて閉じた）。P1 に送るもの: BAL-07・BAL-06、第 3 回の DATA-01（P1-C の DoR の必須）、達成が危ない目標 5 つ（P1-A）" },
     { "at": "2026-11-09T07:26:41+09:00", "actor": "サブPM", "text": "G0 第 3 回のレポートを作成。S-006: 第 3 回の low 8 件を受け入れ、P1-C の DoR に送る" },
     { "at": "2026-11-09T07:24:40+09:00", "actor": "ワークフロー", "text": "G0 第 3 回（DATA の再攻撃、wf_bfacf482-6e1）が終了: 提起 9、確定 high 0・medium 1・low 8、反証 0" },
-    { "at": "2026-11-09T07:21:27+09:00", "actor": "リードQA", "text": "ld19 の再現が完了。PI-022 は既定の ②（P1-A の「達成が危ない目標」へ）で、最終の組は ld19。D-058 の P0 分を閉じた" },
-    { "at": "2026-11-09T06:49:36+09:00", "actor": "PMO", "text": "ld18 の記録を独立の再現の結果で訂正（ピンチの合格は 10R だけ）。I-007 の次の一手を分類に" }
+    { "at": "2026-11-09T07:21:27+09:00", "actor": "リードQA", "text": "ld19 の再現が完了。PI-022 は既定の ②（P1-A の「達成が危ない目標」へ）で、最終の組は ld19。D-058 の P0 分を閉じた" }
   ]
 }
