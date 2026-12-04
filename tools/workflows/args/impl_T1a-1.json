@@ -3,7 +3,7 @@
   "task": "T1a-1",
   "taskName": "ビルドと E2E の土台（開発の道具の前半）",
   "spec": "docs/tech/tasks/T1_spec.md の §0 と §1（T1a-1 の分: AC-T1a-01〜03・05〜13。T1a-2 の分〔AC-T1a-04、tools/check.mjs のソースの規則〕は作らない）",
-  "specVersion": "v0.9.3（ae3c23c）※DoR の判定で版が変わったら直す",
+  "specVersion": "v0.9.4（32adb62。リードQA の DoR は条件付き通過〔M-1〕で、M-1 は AC-T1a-07 に入った。docs/qa/reviews/task_T1_2026-12-04.md）",
   "allowedPaths": [
     "package.json",
     "package-lock.json",
@@ -38,7 +38,7 @@
   "lensNotes": {
     "AC": "AC-T1a-08・09 の E2E は 4 プロジェクト（iphone13-webkit・pixel7-chromium・desktop-chromium・file-chromium）で流す。AC-T1a-09 は test.fail() で期待どおりに落ちることを確かめる。AC-T1a-10 は curl でパスの各形を確かめる。AC-T1a-13 は、2 つのコピーを別のポートで同時に回して確かめる。",
     "BREAK": "1 か所ずつ壊して、テストか検査が落ちるかを見る: budget の警告と失敗の閾値／coverage.mjs の判定（import されないファイルが 0% で落ちるか、\\ の区切り、関数のカバレッジ）／gate.mjs の TEST_TIER の判定／build の CSP のハッシュ（本文を 1 文字変えて --check-dist が落ちるか）／共通フィクスチャ（外部への要求・CSP 違反・pageerror・console の error を 1 つずつ注入する）。",
-    "SEC": "serve.mjs のパス（..・%2e%2e・%5c・二重エンコード・大文字小文字・末尾のドット・NUL・長い URL）／POST と PUT が 405、ディレクトリの一覧が出ない／dist の外を読まない／本番の dist に __reload・EventSource・connect-src 'self' が無い／CSP の文字列が guidelines §4.2 と完全に一致する。",
+    "SEC": "serve.mjs のパス（..・%2e%2e・%5c・二重エンコード・大文字小文字・末尾のドット・NUL・長い URL）／POST と PUT が 405、HEAD は 200（guidelines §4.8 は GET・HEAD だけ。DoR m-1）、ディレクトリの一覧が出ない／dist の外を読まない／本番の dist に __reload・EventSource・connect-src 'self' が無い／CSP の文字列が guidelines §4.2 と完全に一致する。",
     "DET": "2 回のビルドの一致／CRLF のコピーでの一致／SOURCE_DATE_EPOCH があるときと無いとき／.git を消したコピーでの buildTime の扱い（03 §10.2 のとおりか。黙って今の時刻を使うのは不可）／icon の PNG が同じ Node で 2 回一致するか／npm ci と lock の整合／空白と日本語を含むパス。",
     "SPEC": "T1_spec §1.1 の「作らないもの」（meta・bootFail・セーフモード、replay・portraitSheet・sim）と T1a-2 の分（check.mjs のソースの規則）を作っていないか／devDependencies が exact で T-020 の版か／scripts が 03 §10.1 のとおりか（lint だけは T1_spec §1.1 の T1a-1 の形: tsc×3 と build --check-dist だけで、check.mjs は含めない）／.gitignore・.gitattributes の中身が AC-T1a-12 のとおりか／全ファイルに // @ts-check と JSDoc があるか、named export か／dist を追跡していないか。"
   }
