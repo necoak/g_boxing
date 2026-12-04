@@ -18,7 +18,8 @@ if (mode === 'calib') {
   const agg = {};
   for (let i = 0; i < +Ns; i++) {
     const l = simulateCareer(10007 + 31 * i, { P, phase: 1, bot: 'good', sigma: (R) => 3.75 + 10 / R, restAt: 40, style: STYLES[i % 5] });
-    for (const x of l.fx) { const a = (agg[x.R + 'R ' + x.k] ||= { n: 0, ph: 0, w: 0 }); a.n++; a.ph += x.ph; a.w += x.win ? 1 : 0; }
+    // 環境変数 CALIB_TAC=1 で、作戦を読んだ試合（スカウティング Lv1 以上で主作戦に勝つ作戦）と、おまかせ（N）の試合に分けて出す（2026-12-05。予想勝率は作戦の読みを含まないので、ずれの根を見る）
+    for (const x of l.fx) { const key = x.R + 'R ' + x.k + (process.env.CALIB_TAC ? (x.tac === 'N' ? ' N' : ' 読み') : ''); const a = (agg[key] ||= { n: 0, ph: 0, w: 0 }); a.n++; a.ph += x.ph; a.w += x.win ? 1 : 0; }
   }
   for (const [k, a] of Object.entries(agg).sort()) { const p = a.w / a.n, h = 1.96 * Math.sqrt(p * (1 - p) / a.n); console.log(`${stg} ${k}: 試合 ${a.n} 予想 ${(100 * a.ph / a.n).toFixed(1)} 実際 ${(100 * p).toFixed(1)} [${(100 * (p - h)).toFixed(1)}, ${(100 * (p + h)).toFixed(1)}]`); }
   process.exit(0);

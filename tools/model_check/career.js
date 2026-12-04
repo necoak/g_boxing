@@ -243,7 +243,7 @@ export function simulateCareer(seed, opt) {
     if (rng() < 0.03 + dmgPct / 2000 + (koLoss ? 0.10 : 0)) { b.injury = { stat: ['POW', 'TGH', 'SPD', 'DEF'][Math.floor(rng() * 4)] }; b.injuries++; }
     const dCD = (P.cdBase ?? 3.5) + (P.cdDmg ?? 0.02) * dmgPct + (P.cdDown ?? 1.5) * res.downs[0] + (koLoss ? (P.cdKO ?? 5) : 0);
     b.cd += dCD;
-    (log.fx ||= []).push({ R: res.R, dmgPct, dCD, downs: res.downs[0], koLoss, win, ph: off.ph, Fday: log.Fday[log.Fday.length - 1], ovr: ovr(b.stats), oppOvr: ovr(off.npc.stats), cd: b.cd, k: off.k, org });
+    (log.fx ||= []).push({ R: res.R, dmgPct, dCD, downs: res.downs[0], koLoss, win, ph: off.ph, Fday: log.Fday[log.Fday.length - 1], ovr: ovr(b.stats), oppOvr: ovr(off.npc.stats), cd: b.cd, k: off.k, org, tac: tactic });
     log.cdHist.push(b.cd);
     let mn = 0; for (let i = 0; i < res.endTick - (res.method === 'DEC' || res.method === 'DRAW' ? 0 : 1); i++) mn = Math.min(mn, res.G[i]);
     b.stats.HRT = Math.min(b.caps.HRT, b.stats.HRT + 0.5 + (win && mn <= -40 ? 1.0 : 0));
