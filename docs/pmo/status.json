@@ -2,11 +2,11 @@
   "schema": 1,
   "meta": {
     "project": "g_boxing",
-    "updatedAt": "2026-12-04T17:04:20+09:00",
+    "updatedAt": "2026-12-04T17:26:58+09:00",
     "updatedBy": "PMO",
     "currentStepId": "P1-9",
-    "headline": "P1-A: テックリードのタスク分割（T1a〜T1c・T2a〜T2d・T3a・B1）と T1 のタスク仕様ができ、リードQA の DoR の判定待ち。バランスは 5 つの目標の根の実測から。",
-    "nextAction": "T1 の DoR 合格 → 実装のワークフローを 1 本ずつ順に（S-009: T1a-1 → T1a-2 → T1b → T1c〔区切り点〕→ T2a…）。並行でリードQA の根の実測 → 企画オーナーがつまみを決める",
+    "headline": "P1-A: T1 の DoR が出た（T1a-1 は条件付き通過、T1a-2・T1b は通過、T1c は直し待ち）。T1a-1 の実装ワークフローの起動待ち。P1-9 はタスク分割の v1.0 を待つ。",
+    "nextAction": "T1a-1 の実装ワークフローを起動（メイン PM）→ テックリードのレビュー → コミット → T1a-2 → T1b → T1c（区切り点）。分割を v1.0 にして P1-9 を済に",
     "waitingOnUser": "なし"
   },
   "steps": [
@@ -214,11 +214,11 @@
       "name": "P1-A のタスク分割と T1 の DoR（タスク仕様の QA 机上レビュー）",
       "owner": "リードQA・テックリード",
       "status": "doing",
-      "progress": 50,
+      "progress": 80,
       "startedAt": "2026-12-04T06:32:02+09:00",
       "doneAt": "",
       "deliverable": "docs/tech/tasks/P1-A_tasks.md・T1_spec.md、docs/qa/reviews/（DoR の判定）",
-      "note": "D-052 で P1-A に配置。12/04 06:32 開始。テックリードのタスク分割 v0.9 と T1（T1a〜T1c）のタスク仕様 v0.9（DoR の 8 項目）を 06:58 にコミット（5c19189）。完了の条件はタスク分割の確定（v1.0）と T1 の DoR 合格（リードQA の判定）。進捗 50% は「2 つの下書きができ、どちらも判定待ち」の見積り。T2a 以降のタスクの DoR は各ステップの最初に行う（05 §4.3）"
+      "note": "D-052 で P1-A に配置。12/04 06:32 開始。完了の条件はタスク分割の確定（P1-A_tasks.md v1.0）と T1 の DoR 合格。T1 の DoR は 17:08 に判定済み（docs/qa/reviews/task_T1_2026-12-04.md、3308ddb）: T1a-1 は条件付き通過（M-1 は T1_spec v0.9.4 に反映、32adb62）、T1a-2・T1b は通過、T1c は M-2〜M-4 が条件（テックリードが v0.9.5 で直す）。残りは分割の v1.0（今は v0.9.2、テックリードに依頼中）。進捗 80% は「DoR は済み、分割の確定だけ残る」の見積り。v1.0 になったら済にしてダッシュボードを同期（サブPM）。T2a 以降の DoR は各ステップの最初に行う（05 §4.3）"
     },
     {
       "order": 15,
@@ -233,7 +233,7 @@
       "startedAt": "",
       "doneAt": "",
       "deliverable": "package.json・tsconfig・tools/（build・check・coverage・gate・budget・serve）・playwright.config.mjs・E2E スモーク・src/index.html の骨格（dist/ は追跡しない、T-019）",
-      "note": "タスク分割 docs/tech/tasks/P1-A_tasks.md（v0.9、T-022） の T1a。完了条件: npm run build で dist/index.html 1 枚、lint・test・check が緑、E2E スモークが 4 プロジェクトで緑。devDependencies の版は T-020。依存なし（最初のタスク）。ワークフローは 2 回（T1a-1 ビルドと E2E の土台 → T1a-2 静的検査、T1_spec §1.1）。S-009: 実装のワークフローは同じ作業ツリーで 1 本ずつ順に（T1a-1 → T1a-2 → T1b → T1c → T2a → T2b → T2c → T2d → T3a → B1）。07 §4 の区切ってよい点は T1c（P1-25）の完了（S-009。DR-0 は待たない）"
+      "note": "タスク分割 docs/tech/tasks/P1-A_tasks.md（v0.9、T-022） の T1a。完了条件: npm run build で dist/index.html 1 枚、lint・test・check が緑、E2E スモークが 4 プロジェクトで緑。devDependencies の版は T-020。依存なし（最初のタスク）。ワークフローは 2 回（T1a-1 ビルドと E2E の土台 → T1a-2 静的検査、T1_spec §1.1）。S-009: 実装のワークフローは同じ作業ツリーで 1 本ずつ順に（T1a-1 → T1a-2 → T1b → T1c → T2a → T2b → T2c → T2d → T3a → B1）。07 §4 の区切ってよい点は T1c（P1-25）の完了（S-009。DR-0 は待たない）。DoR（3308ddb）: T1a-1 は条件付き通過（M-1 は T1_spec v0.9.4 に反映）、T1a-2 は通過。T1a-1 の実装ワークフロー（最大 14 エージェント）の起動をサブPM がメイン PM に依頼済み（12/04 17:2x）"
     },
     {
       "order": 16,
@@ -248,7 +248,7 @@
       "startedAt": "",
       "doneAt": "",
       "deliverable": "src/core/types.js（F1 分）・errors.js・rng.js・hash.js・seeds.js・math.js・text.js、test/fixtures/golden_rng.json",
-      "note": "タスク分割 docs/tech/tasks/P1-A_tasks.md（v0.9、T-022） の T1b。完了条件: ゴールデン値の固定、カバレッジ 100・95・100（guidelines §7.1）。依存: T1a（P1-1）。完了で F1（以後 core/types.js はテックリードだけが編集）。名前の正規化は T-021"
+      "note": "タスク分割 docs/tech/tasks/P1-A_tasks.md（v0.9、T-022） の T1b。完了条件: ゴールデン値の固定、カバレッジ 100・95・100（guidelines §7.1）。依存: T1a（P1-1）。完了で F1（以後 core/types.js はテックリードだけが編集）。名前の正規化は T-021。DoR は通過（3308ddb）"
     },
     {
       "order": 17,
@@ -263,7 +263,7 @@
       "startedAt": "",
       "doneAt": "",
       "deliverable": "src/platform/・app/debug.js・自己診断 ?selftest=1・tools/devcert.ps1・serve --https、docs/test_reports/spike_P1-A.md、docs/tech/device_setup.md",
-      "note": "タスク分割 docs/tech/tasks/P1-A_tasks.md（v0.9、T-022） の T1c。S-009 の順で T1b の後・T2a の前。完了が 07 §4 の区切り点。完了条件: E2E スモークに __game と CSP 違反 0、自己診断が PC で全項目、serve --https を PC の Chrome で開ける、手順書と DR-0 の依頼の材料。D-063 案A のローカル https の道具はここで作る。スパイク S-1・S-2・S-7 の PC の分（I-006）"
+      "note": "タスク分割 docs/tech/tasks/P1-A_tasks.md（v0.9、T-022） の T1c。S-009 の順で T1b の後・T2a の前。完了が 07 §4 の区切り点。完了条件: E2E スモークに __game と CSP 違反 0、自己診断が PC で全項目、serve --https を PC の Chrome で開ける、手順書と DR-0 の依頼の材料。D-063 案A のローカル https の道具はここで作る。スパイク S-1・S-2・S-7 の PC の分（I-006）。DoR（3308ddb）は M-2〜M-4 が条件で、テックリードが T1_spec v0.9.5 で直す"
     },
     {
       "order": 18,
@@ -293,7 +293,7 @@
       "startedAt": "",
       "doneAt": "",
       "deliverable": "src/core/fight/・config/fight.js・data/styles・tactics・traits・test/fixtures/match_*.json（F2）",
-      "note": "タスク分割 docs/tech/tasks/P1-A_tasks.md（v0.9、T-022） の T2a。GDD §3。完了条件: P1-U1（選択なし）・P1-U2・P1-U4、試合のゴールデン値、E2E-18 が Chromium・WebKit で緑。依存: F1（P1-24）。画面は作らない。S-009 の順で T1c（区切り点）の後。タスク仕様は docs/tech/tasks/T2_spec.md（v0.9、3c181b2。T2a〜T2d と B1 の入口）"
+      "note": "タスク分割 docs/tech/tasks/P1-A_tasks.md（v0.9、T-022） の T2a。GDD §3。完了条件: P1-U1（選択なし）・P1-U2・P1-U4、試合のゴールデン値、E2E-18 が Chromium・WebKit で緑。依存: F1（P1-24）。画面は作らない。S-009 の順で T1c（区切り点）の後。タスク仕様は docs/tech/tasks/T2_spec.md（v0.9、3c181b2。T2a〜T2d と B1 の入口）。DoR は通過（task_T2_2026-12-04.md、23654db）"
     },
     {
       "order": 20,
@@ -308,7 +308,7 @@
       "startedAt": "",
       "doneAt": "",
       "deliverable": "src/core/fight/{choices,modifiers,eligible}.js・data/choices.js（EFFECT_KEYS）",
-      "note": "タスク分割 docs/tech/tasks/P1-A_tasks.md（v0.9、T-022） の T2b。GDD §4。完了条件: P1-U5・P1-U7（fight.auto.test、QU-09、SPEC-01・05 の性質テスト）・P1-U1（ランダムな選択ログ）。依存: F2（P1-2）。S-009 の順で T2a の後"
+      "note": "タスク分割 docs/tech/tasks/P1-A_tasks.md（v0.9、T-022） の T2b。GDD §4。完了条件: P1-U5・P1-U7（fight.auto.test、QU-09、SPEC-01・05 の性質テスト）・P1-U1（ランダムな選択ログ）。依存: F2（P1-2）。S-009 の順で T2a の後。DoR は通過（23654db）"
     },
     {
       "order": 21,
@@ -323,7 +323,7 @@
       "startedAt": "",
       "doneAt": "",
       "deliverable": "src/core/fight/forecast.js・review.js、match/timeline.js・config/timing.js、core/career/timeModel.js（式だけ）",
-      "note": "タスク分割 docs/tech/tasks/P1-A_tasks.md（v0.9、T-022） の T2c。完了条件: P1-U3・timeline.test（P1-T1 の計算・P1-U7 の時間）・review.test。config/timing.js と timeline の持ち主（ADR-0012 追補）。依存: F2（P1-2）"
+      "note": "タスク分割 docs/tech/tasks/P1-A_tasks.md（v0.9、T-022） の T2c。完了条件: P1-U3・timeline.test（P1-T1 の計算・P1-U7 の時間）・review.test。config/timing.js と timeline の持ち主（ADR-0012 追補）。依存: F2（P1-2）。DoR は通過（23654db）"
     },
     {
       "order": 22,
@@ -338,7 +338,7 @@
       "startedAt": "",
       "doneAt": "",
       "deliverable": "tools/sim.mjs・tools/sim/（sets・metrics・targets・report・worker・careerHarness）、core/career/offers.js の予想勝率とスカウティングの幅",
-      "note": "タスク分割 docs/tech/tasks/P1-A_tasks.md（v0.9、T-022） の T2d。完了条件: B-01〜B-14・B-09b・B-25〜B-27・QS-08・QS-09 が出力される、sim smoke 30 秒以内、bench の基準値、one --svg（P1-12 の企画受け入れに使う）。依存: T2a（choices・auto は T2b、duration は T2c）。キャリアの指標は T-023 のキャリアのハーネス（tools/sim/careerHarness.js、sim careers --harness・sim time --harness。src/ には足さない）で測る。G1 の物差しに使えるか、B-30 以外を合否か報告かはリードQA が決める（I-042）"
+      "note": "タスク分割 docs/tech/tasks/P1-A_tasks.md（v0.9、T-022） の T2d。完了条件: B-01〜B-14・B-09b・B-25〜B-27・QS-08・QS-09 が出力される、sim smoke 30 秒以内、bench の基準値、one --svg（P1-12 の企画受け入れに使う）。依存: T2a（choices・auto は T2b、duration は T2c）。キャリアの指標は T-023 のキャリアのハーネス（tools/sim/careerHarness.js、sim careers --harness・sim time --harness。src/ には足さない）で測る。リードQA は G1 の物差しとして条件つきで可（23654db）、T-023 の確定待ち（I-042）"
     },
     {
       "order": 23,
@@ -368,7 +368,7 @@
       "startedAt": "",
       "doneAt": "",
       "deliverable": "docs/test_reports/（バランス）",
-      "note": "タスク分割 docs/tech/tasks/P1-A_tasks.md（v0.9、T-022） の B1（依存 T2a〜T2d）。役割は S-007: つまみと係数は企画オーナー、原因の実測と合否はリードQA（全 R の再現の値が正、D-062）、バランス担当は常駐しない、値の受け口はテックリードが T2 のタスク仕様で決める。持ち込み: I-038（達成が危ない目標 5 つ）・I-031（BAL-07 の B-09b）・I-037・I-007。キャリアの指標は T-023 のキャリアのハーネスで測る（D-060 の条件は変えない。テックリードの案は B-30 を G1 の合否、ほかは報告で合否は G2。確定はリードQA の同意の後、I-042）。前段: 企画オーナーの試作 model_check での段取りの案（ld20）は 12/04 から。リードQA の根の実測は、16:56 の組み直しで DoR（T1a-1 → T1b・T1c → T2_spec）の後の 4 番目。目標は緩めない"
+      "note": "タスク分割 docs/tech/tasks/P1-A_tasks.md（v0.9、T-022）の B1（依存 T2a〜T2d）。役割は S-007: つまみと係数は企画オーナー、原因の実測と合否はリードQA（全 R の再現の値が正、D-062）、バランス担当は常駐しない、値の受け口は T2_spec。持ち込み: I-038（達成が危ない目標 5 つ）・I-031（BAL-07 の B-09b）・I-037・I-007。根の実測（S-011、qa_repro_2026-12-04、23654db）: B-01 の根はおまかせのピンチの規則、6R のピンチの B-27 の根は打ち返せの強さ（D-062 の「根が同じ」は当たらない）。次は企画オーナーが段階 1 の案を決め、コミットのハッシュでリードQA に渡す（再現 35〜40 分）。キャリアの指標は T-023 のキャリアのハーネスで測る（リードQA は条件つきで可、T-023 の確定待ち。I-042）。目標は緩めない"
     },
     {
       "order": 25,
@@ -1355,10 +1355,10 @@
       "id": "I-038",
       "kind": "リスク",
       "severity": "medium",
-      "title": "P1-A の「達成が危ない目標」5 つ（チャンスの B-25 10R 2.4・6R 3.0pt、勝負どころの B-25 4.6・5.1pt、6R のピンチの B-27 打ち返せ 62.5%、10R の B-01 50.4%、B-10c r=−1 27.6%。D-058・D-062）（QR-030・QR-032）",
+      "title": "P1-A の「達成が危ない目標」5 つ（チャンスの B-25 10R 2.4・6R 3.0pt、勝負どころの B-25 4.6・5.1pt、6R のピンチの B-27 打ち返せ 62.5%、10R の B-01 50.4%、B-10c r=−1 27.6%。D-058・D-062。根は S-011: B-01 はおまかせの規則、6R の B-27 は打ち返せの強さ）（QR-030・QR-032）",
       "owner": "企画オーナー（つまみと係数）・リードQA（合否）",
       "stepId": "P1-13",
-      "action": "リードQA の根の実測（B-01＝おまかせの規則、6R の B-27＝打ち返せ。DoR の後の 4 番目）を受けて、企画オーナーがつまみを決める（S-007）"
+      "action": "企画オーナーが段階 1 の案を決め、コミットのハッシュでリードQA に渡す（再現 35〜40 分）"
     },
     {
       "status": "open",
@@ -1369,7 +1369,7 @@
       "title": "G0 第 3 回の DATA-01（未来の版の読み取り専用で meta を書かない決まりと、起動の手順 0 で bootFail を保存することの食い違い）と low 8 件（r3 DATA-02〜09）を P1-C で直す（QR-020）",
       "owner": "テックリード・リードQA",
       "stepId": "P1-20",
-      "action": "P1-C の冒頭でテックリードが bootFail の置き場を決めて直す（DoR の必須。low 8 件も DoR で扱う。登録は docs/qa/dor_backlog.md。D-062・S-006）"
+      "action": "PI-028 の判断待ち（推奨は r3 DATA-01 の設計の直しを P1-B の冒頭〔T4a の DoR の前〕に前倒し。期限は P1-A の終わり）"
     },
     {
       "id": "I-040",
@@ -1402,7 +1402,7 @@
       "owner": "テックリード（測る手段）・リードQA（G1 の物差しに使えるかの判断）",
       "stepId": "P1-13",
       "raisedAt": "2026-12-04T07:02:10+09:00",
-      "action": "リードQA が、ハーネスを G1 の物差しに使えるかと、B-30 以外を合否にするか報告にするかを決める（不可なら pm_inbox に新しい PI）"
+      "action": "テックリードが T-023 の確定を知らせる（リードQA は T2 の DoR でハーネスを条件つきで可、23654db）"
     },
     {
       "id": "I-043",
@@ -1413,7 +1413,7 @@
       "owner": "メイン PM",
       "stepId": "P2-5",
       "raisedAt": "2026-12-04T07:02:10+09:00",
-      "action": "リードQA が PI-026 に推奨を書く（企画オーナーの推奨は ③ 笑いのある件は全体の 45% まで）→ P2-1 の DoR の前にメイン PM が判断"
+      "action": "PI-026 の推奨がそろった（企画オーナー・リードQA とも ③ 笑いのある件は 45% まで）。P2-1 の DoR の前にメイン PM が判断"
     }
   ],
   "gates": [
@@ -1479,6 +1479,10 @@
     }
   ],
   "activity": [
+    { "at": "2026-12-04T17:25:29+09:00", "actor": "サブPM", "text": "S-011: 根の読み直し（B-01 の根はおまかせの規則、6R のピンチの B-27 の根は打ち返せの強さ。D-062 は書き換えない）。PI-028（r3 DATA-01 の直しを P1-B の冒頭に前倒しするか、推奨 ②）を起票、PI-026 は企画オーナー・リードQA の推奨が ③ でそろいメイン PM の判断待ち" },
+    { "at": "2026-12-04T17:24:24+09:00", "actor": "リードQA", "text": "根の実測（qa_repro_2026-12-04）と T2 の DoR（T2a〜T2c 通過、T2d は条件付き通過、キャリアのハーネスは条件つきで可）。06 v0.9.2 で REQ-023 の数え方を確定" },
+    { "at": "2026-12-04T17:16:05+09:00", "actor": "テックリード", "text": "TL 決定（T-027）: npm run check の full への切り替えに、追跡していない新しいファイルも含める（git が無いときは full）。E2E スモークは 4 プロジェクト。T1_spec v0.9.4（32adb62）で DoR の M-1 を反映" },
+    { "at": "2026-12-04T17:08:20+09:00", "actor": "リードQA", "text": "T1 の DoR を判定（task_T1_2026-12-04.md、Blocker 0・Major 4・Minor 9）: T1a-1 は M-1 を条件に条件付き通過、T1a-2・T1b は通過、T1c は M-2〜M-4 が条件" },
     { "at": "2026-12-04T17:02:03+09:00", "actor": "テックリード", "text": "TL 決定（T-026）: 文言データに tone の欄（humor・serious・light のどれか 1 つ。light はシリアスの件の軽い一言で「笑いのある件」に数える）。人生イベントの本文に必ず付け、QU-05 が割合を数える" },
     { "at": "2026-12-04T17:00:05+09:00", "actor": "サブPM", "text": "S-010: model_check の持ち主は企画オーナー。career.js に試合の関数を差し込む口は T2d の開発者のエージェントが足す（既定の出力が変わらないことが受け入れ基準）" },
     { "at": "2026-12-04T16:56:47+09:00", "actor": "リードQA", "text": "順を組み直した（メイン PM の依頼）: ①T1a-1 の DoR（最優先）②T1b・T1c の DoR ③T2_spec の DoR ④根の実測（B-01・6R の B-27）" },
@@ -1504,10 +1508,6 @@
     { "at": "2026-11-09T07:26:41+09:00", "actor": "サブPM", "text": "G0 第 3 回のレポートを作成。S-006: 第 3 回の low 8 件を受け入れ、P1-C の DoR に送る" },
     { "at": "2026-11-09T07:24:40+09:00", "actor": "ワークフロー", "text": "G0 第 3 回（DATA の再攻撃、wf_bfacf482-6e1）が終了: 提起 9、確定 high 0・medium 1・low 8、反証 0" },
     { "at": "2026-11-09T07:21:27+09:00", "actor": "リードQA", "text": "ld19 の再現が完了。PI-022 は既定の ②（P1-A の「達成が危ない目標」へ）で、最終の組は ld19。D-058 の P0 分を閉じた" },
-    { "at": "2026-11-09T06:49:36+09:00", "actor": "PMO", "text": "ld18 の記録を独立の再現の結果で訂正（ピンチの合格は 10R だけ）。I-007 の次の一手を分類に" },
-    { "at": "2026-11-09T06:48:37+09:00", "actor": "リードQA", "text": "ld18 を本番の K で独立に再現: ピンチは 10R 合格・6R の B-27 は打ち返せ 62.5% で不合格、B-07 は全 R 合格、B-01 は 10R で 50.4%（上限の際）。サブPM が PI-022 でメイン PM に即時に上げた" },
-    { "at": "2026-11-09T06:45:48+09:00", "actor": "ワークフロー", "text": "G0 第 3 回（DATA の再攻撃、3 エージェント）を起動" },
-    { "at": "2026-11-09T06:39:14+09:00", "actor": "PMO", "text": "02:51〜06:36 の停止と再開、D-058 の枠の延長（08:30）、第 3 回の再攻撃の条件、臨時の ui-designer を反映" },
-    { "at": "2026-11-09T06:37:14+09:00", "actor": "PM", "text": "06:36 に再開。止まった時点の作業を保存（48aee2b）し、.playwright-mcp/ を .gitignore に入れた。以後、止まったときは最初に起きた人がサブPM に知らせる" }
+    { "at": "2026-11-09T06:49:36+09:00", "actor": "PMO", "text": "ld18 の記録を独立の再現の結果で訂正（ピンチの合格は 10R だけ）。I-007 の次の一手を分類に" }
   ]
 }
