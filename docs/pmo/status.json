@@ -2,10 +2,10 @@
   "schema": 1,
   "meta": {
     "project": "g_boxing",
-    "updatedAt": "2026-12-04T17:30:11+09:00",
+    "updatedAt": "2026-12-04T17:31:09+09:00",
     "updatedBy": "PMO",
     "currentStepId": "P1-9",
-    "headline": "P1-A: T1 の DoR が出た（T1a-1 は条件付き通過、T1a-2・T1b は通過、T1c は直し待ち）。T1a-1 の実装ワークフローの起動待ち。P1-9 はタスク分割の v1.0 を待つ。",
+    "headline": "P1-A: T1 の DoR はすべて条件なしの通過（T1a-1〜T1c-2）。T1a-1 の実装ワークフローの起動待ち。P1-9 はタスク分割の v1.0 を待つ。",
     "nextAction": "T1a-1 の実装ワークフローを起動（メイン PM）→ テックリードのレビュー → コミット → T1a-2 → T1b → T1c-1 → T1c-2（区切り点）。分割を v1.0 にして P1-9 を済に",
     "waitingOnUser": "なし"
   },
@@ -218,7 +218,7 @@
       "startedAt": "2026-12-04T06:32:02+09:00",
       "doneAt": "",
       "deliverable": "docs/tech/tasks/P1-A_tasks.md・T1_spec.md、docs/qa/reviews/（DoR の判定）",
-      "note": "D-052 で P1-A に配置。12/04 06:32 開始。完了の条件はタスク分割の確定（P1-A_tasks.md v1.0）と T1 の DoR 合格。T1 の DoR は 17:08 に判定済み（docs/qa/reviews/task_T1_2026-12-04.md、3308ddb）: T1a-1 は条件付き通過（M-1 は T1_spec v0.9.4 に反映、32adb62）、T1a-2・T1b は通過、T1c は M-2〜M-4 が条件（テックリードが v0.9.5 で直す）。残りは分割の v1.0（今は v0.9.2、テックリードに依頼中）。進捗 80% は「DoR は済み、分割の確定だけ残る」の見積り。v1.0 になったら済にしてダッシュボードを同期（サブPM）。T2a 以降の DoR は各ステップの最初に行う（05 §4.3）"
+      "note": "D-052 で P1-A に配置。12/04 06:32 開始。完了の条件はタスク分割の確定（P1-A_tasks.md v1.0）と T1 の DoR 合格。T1 の DoR は 17:08 に判定（docs/qa/reviews/task_T1_2026-12-04.md、3308ddb）、17:30 に指摘 15 件の解消を確認し、T1a-1・T1a-2・T1b・T1c-1・T1c-2 は条件なしの通過（4e143e6）。残りは分割の v1.0（今は v0.9.2、テックリードに依頼中）。進捗 80% は「DoR は済み、分割の確定（テックリード）だけ残る」の見積り。v1.0 になったら済にしてダッシュボードを同期（サブPM）。T2a 以降の DoR は各ステップの最初に行う（05 §4.3）"
     },
     {
       "order": 15,
@@ -233,7 +233,7 @@
       "startedAt": "",
       "doneAt": "",
       "deliverable": "package.json・tsconfig・tools/（build・check・coverage・gate・budget・serve）・playwright.config.mjs・E2E スモーク・src/index.html の骨格（dist/ は追跡しない、T-019）",
-      "note": "タスク分割 docs/tech/tasks/P1-A_tasks.md（v0.9、T-022） の T1a。完了条件: npm run build で dist/index.html 1 枚、lint・test・check が緑、E2E スモークが 4 プロジェクトで緑。devDependencies の版は T-020。依存なし（最初のタスク）。ワークフローは 2 回（T1a-1 ビルドと E2E の土台 → T1a-2 静的検査、T1_spec §1.1）。S-009: 実装のワークフローは同じ作業ツリーで 1 本ずつ順に（T1a-1 → T1a-2 → T1b → T1c-1 → T1c-2 → T2a → T2b → T2c → T2d → T3a → B1）。07 §4 の区切ってよい点は T1c-2（P1-31）の完了（S-009・T-028。DR-0 は待たない）。DoR（3308ddb）: T1a-1 は条件付き通過（M-1 は T1_spec v0.9.4 に反映）、T1a-2 は通過。T1a-1 の実装ワークフロー（最大 14 エージェント）の起動をサブPM がメイン PM に依頼済み（12/04 17:2x）"
+      "note": "タスク分割 docs/tech/tasks/P1-A_tasks.md（v0.9、T-022） の T1a。完了条件: npm run build で dist/index.html 1 枚、lint・test・check が緑、E2E スモークが 4 プロジェクトで緑。devDependencies の版は T-020。依存なし（最初のタスク）。ワークフローは 2 回（T1a-1 ビルドと E2E の土台 → T1a-2 静的検査、T1_spec §1.1）。S-009: 実装のワークフローは同じ作業ツリーで 1 本ずつ順に（T1a-1 → T1a-2 → T1b → T1c-1 → T1c-2 → T2a → T2b → T2c → T2d → T3a → B1）。07 §4 の区切ってよい点は T1c-2（P1-31）の完了（S-009・T-028。DR-0 は待たない）。DoR: T1a-1・T1a-2 とも条件なしの通過（3308ddb、解消の確認 4e143e6）。T1a-1 の実装ワークフロー（最大 14 エージェント）の起動をサブPM がメイン PM に依頼済み（12/04 17:2x）"
     },
     {
       "order": 16,
@@ -248,7 +248,7 @@
       "startedAt": "",
       "doneAt": "",
       "deliverable": "src/core/types.js（F1 分）・errors.js・rng.js・hash.js・seeds.js・math.js・text.js、test/fixtures/golden_rng.json",
-      "note": "タスク分割 docs/tech/tasks/P1-A_tasks.md（v0.9、T-022） の T1b。完了条件: ゴールデン値の固定、カバレッジ 100・95・100（guidelines §7.1）。依存: T1a（P1-1）。完了で F1（以後 core/types.js はテックリードだけが編集）。名前の正規化は T-021。DoR は通過（3308ddb）"
+      "note": "タスク分割 docs/tech/tasks/P1-A_tasks.md（v0.9、T-022） の T1b。完了条件: ゴールデン値の固定、カバレッジ 100・95・100（guidelines §7.1）。依存: T1a（P1-1）。完了で F1（以後 core/types.js はテックリードだけが編集）。名前の正規化は T-021。DoR は条件なしの通過（3308ddb、4e143e6）"
     },
     {
       "order": 17,
@@ -263,7 +263,7 @@
       "startedAt": "",
       "doneAt": "",
       "deliverable": "src/platform/（env・viewport・kv・lifecycle・images のプローブ）・app/debug.js・errors.js・log.js・自己診断 ?selftest=1",
-      "note": "タスク分割 docs/tech/tasks/P1-A_tasks.md（v0.9.3、T-022・T-028） の T1c-1（T-028 で T1c を 2 回に分けた）。S-009 の順で T1b の後・T1c-2 の前。完了条件の要点: E2E スモークに __game と CSP 違反 0、自己診断が PC で全項目（詳細は T1_spec v0.9.5）。DoR（3308ddb）の条件 M-2〜M-4 は T1_spec v0.9.5（0b2fb2c）で直した"
+      "note": "タスク分割 docs/tech/tasks/P1-A_tasks.md（v0.9.3、T-022・T-028） の T1c-1（T-028 で T1c を 2 回に分けた）。S-009 の順で T1b の後・T1c-2 の前。完了条件の要点: E2E スモークに __game と CSP 違反 0、自己診断が PC で全項目（詳細は T1_spec v0.9.5）。DoR は条件なしの通過（3308ddb の M-2〜M-4 は T1_spec v0.9.5〔0b2fb2c〕で直し、4e143e6 で解消を確認）"
     },
     {
       "order": 18,
@@ -278,7 +278,7 @@
       "startedAt": "",
       "doneAt": "",
       "deliverable": "tools/devcert.mjs・serve --https・tools/dev.mjs、docs/tech/device_setup.md、docs/test_reports/spike_P1-A.md（PC の分）",
-      "note": "タスク分割 docs/tech/tasks/P1-A_tasks.md（v0.9.3、T-022・T-028） の T1c-2。S-009 の順で T1c-1 の後・T2a の前。完了が 07 §4 の区切り点。D-063 案A のローカル https の道具は devcert.mjs（T-028: Node の crypto だけで、PC の証明書ストアに触れない。書くのはリポジトリの .devcert/ だけ）。スパイク S-1・S-2・S-7 の PC の分（I-006）。完了の後に DR-0 の依頼の材料（iPhone に CA を入れる手順と DR-0 のチェックリスト）がそろう"
+      "note": "タスク分割 docs/tech/tasks/P1-A_tasks.md（v0.9.3、T-022・T-028） の T1c-2。S-009 の順で T1c-1 の後・T2a の前。完了が 07 §4 の区切り点。D-063 案A のローカル https の道具は devcert.mjs（T-028: Node の crypto だけで、PC の証明書ストアに触れない。書くのはリポジトリの .devcert/ だけ）。スパイク S-1・S-2・S-7 の PC の分（I-006）。完了の後に DR-0 の依頼の材料（iPhone に CA を入れる手順と DR-0 のチェックリスト）がそろう。DoR は条件なしの通過（4e143e6）"
     },
     {
       "order": 19,
@@ -1494,6 +1494,7 @@
     }
   ],
   "activity": [
+    { "at": "2026-12-04T17:30:01+09:00", "actor": "リードQA", "text": "T1 の DoR の指摘 15 件をすべて解消と確認（4e143e6）。T1a-1・T1a-2・T1b・T1c-1・T1c-2 は条件なしの通過。P1-9 の残りはタスク分割の v1.0" },
     { "at": "2026-12-04T17:29:23+09:00", "actor": "テックリード", "text": "TL 決定（T-028）: ローカル https の道具を devcert.mjs に（Node の crypto だけ、PC の証明書ストアに触れない）。T1c を T1c-1（ブラウザの基盤と自己診断）と T1c-2（実機の準備）に分け、区切り点は T1c-2 の完了。ユーザーの手は iPhone に CA を入れることと DR-0 だけ" },
     { "at": "2026-12-04T17:25:29+09:00", "actor": "サブPM", "text": "S-011: 根の読み直し（B-01 の根はおまかせの規則、6R のピンチの B-27 の根は打ち返せの強さ。D-062 は書き換えない）。PI-028（r3 DATA-01 の直しを P1-B の冒頭に前倒しするか、推奨 ②）を起票、PI-026 は企画オーナー・リードQA の推奨が ③ でそろいメイン PM の判断待ち" },
     { "at": "2026-12-04T17:24:24+09:00", "actor": "リードQA", "text": "根の実測（qa_repro_2026-12-04）と T2 の DoR（T2a〜T2c 通過、T2d は条件付き通過、キャリアのハーネスは条件つきで可）。06 v0.9.2 で REQ-023 の数え方を確定" },
@@ -1522,7 +1523,6 @@
     { "at": "2026-11-09T07:33:36+09:00", "actor": "PMO", "text": "G0 合格を反映（P0-7 完了、gates の G0 を passed、current を P0-8 ユーザー承認 8b に）。I-012・I-030・I-034 を閉じ、I-015 を保留に。I-038（P1-A の達成が危ない目標 5 つ）と I-039（P1-C の DoR の必須）を起票" },
     { "at": "2026-11-09T07:31:07+09:00", "actor": "PM", "text": "D-062: G0 合格（第 2・3 回とも high 0、P0 で直す medium はすべて閉じた）。P1 に送るもの: BAL-07・BAL-06、第 3 回の DATA-01（P1-C の DoR の必須）、達成が危ない目標 5 つ（P1-A）" },
     { "at": "2026-11-09T07:26:41+09:00", "actor": "サブPM", "text": "G0 第 3 回のレポートを作成。S-006: 第 3 回の low 8 件を受け入れ、P1-C の DoR に送る" },
-    { "at": "2026-11-09T07:24:40+09:00", "actor": "ワークフロー", "text": "G0 第 3 回（DATA の再攻撃、wf_bfacf482-6e1）が終了: 提起 9、確定 high 0・medium 1・low 8、反証 0" },
-    { "at": "2026-11-09T07:21:27+09:00", "actor": "リードQA", "text": "ld19 の再現が完了。PI-022 は既定の ②（P1-A の「達成が危ない目標」へ）で、最終の組は ld19。D-058 の P0 分を閉じた" }
+    { "at": "2026-11-09T07:24:40+09:00", "actor": "ワークフロー", "text": "G0 第 3 回（DATA の再攻撃、wf_bfacf482-6e1）が終了: 提起 9、確定 high 0・medium 1・low 8、反証 0" }
   ]
 }
