@@ -110,3 +110,8 @@ defineParams('ld21g', LD21G);
 //   失敗の反動は今の tick のまま（v11.chanceV2OkOnly。ピンチの D-055 と同じ形。ld21 は失敗の反動も 2 ラウンド先まで延びていた）
 export const LD21S = { ...LD21, v11: { ...LD21.v11, chanceV2OkOnly: true } };
 defineParams('ld21s', LD21S);
+// ld22（段階 2 の組の本命。企画オーナー、2026-12-05 05 時）: チャンスは ld21s（成功の効果を 2 ラウンド先の終わりまで、失敗の反動は tick のまま）、
+//   チャンスのおまかせは作戦 N と B のとき 3 つ目の枠（autoChance 'jabNB'。ld21s の 'jabN' では作戦 B のときボディを選び、QS-09 の目安で最良−オート 5.9pt・無作為−オート +2.8pt だった）、
+//   勝負どころは ld21g（一発に懸けろ ×2.4・スパート ×1.3・ガードの被弾 ×0.9）。相性指数の読み合いの係数 mR は 1.35 のまま（B-10c のための 1.20 は段階 3 で別に入れる）
+export const LD22 = { ...LD21S, v11: { ...LD21S.v11, autoChance: 'jabNB', allinPow: 2.4, guardHit: 0.9 } };
+defineParams('ld22', LD22);

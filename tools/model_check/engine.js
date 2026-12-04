@@ -246,6 +246,8 @@ function pickAutoV11(self, opts, ctx) {
   if (ctx.kind === 'chance') {
     // P1-A の試し（v11.autoChance。既定は undefined で v1.2 の規則のまま）: 'jabN' … 作戦おまかせ（N）のときの③を「ボディ」から「ジャブでポイント（無ければ誘ってカウンター）」に（リードを守る）
     if (ctx.autoChance === 'jabN' && tac === 'N' && oh >= 0.35 && s >= 0.4) return pick('jabpoint', 'bait', 'body'); // 無ければ誘ってカウンター
+    //   'jabNB' … 'jabN' に加えて、作戦 B（ボディ攻め）のときも 3 つ目の枠に（ラウンドで数える長い効果では、ボディは平均で最悪の選択肢になるため。2026-12-05）
+    if (ctx.autoChance === 'jabNB' && (tac === 'N' || tac === 'B') && oh >= 0.35 && s >= 0.4) return pick('jabpoint', 'bait', 'body');
     if (oh < 0.35) return pick('rush');
     if (s < 0.4) return pick('jabpoint', 'body');
     if (tac === 'P' || tac === 'K') return pick('rush');

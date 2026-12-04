@@ -202,7 +202,7 @@ export function simulateCareer(seed, opt) {
       if (b.money >= reward * 0.8) { b.money -= reward * 0.8; scoutLv = 2; }
       else if (b.money >= reward * 0.3) { b.money -= reward * 0.3; scoutLv = 1; }
     }
-    const tactic = opt.bot === 'good' ? (scoutLv >= 1 ? pickTacticGood(b, off.npc.tend[0]) : 'N') : opt.bot === 'casual' ? 'N' : [...TACTICS, 'N'][Math.floor(rng() * 6)];
+    const tactic = opt.bot === 'good' ? (scoutLv >= 1 && !opt.noRead ? pickTacticGood(b, off.npc.tend[0]) : 'N') : opt.bot === 'casual' ? 'N' : [...TACTICS, 'N'][Math.floor(rng() * 6)];
     const pace = opt.bot !== 'random' ? 'even' : ['early', 'even', 'late'][Math.floor(rng() * 3)];
     const weigh = opt.bot !== 'random' ? 'std' : ['easy', 'std', 'hard'][Math.floor(rng() * 3)];
     const wf = weigh === 'easy' ? 0 : Math.max(0, (weigh === 'std' ? 0.01 : 0.06) + Math.max(0, Math.floor(b.age) - 28) * 0.01 - 0.02 * b.cutTP);

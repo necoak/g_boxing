@@ -17,7 +17,8 @@ if (mode === 'calib') {
   const P = { ...getParams(name), cdBase: 2.5, timeV12: true, ...({ off: {}, t: { c12tune: true }, tt: { c12tune: true, c12tend: true }, ttp: { c12tune: true, c12tend: true, c12pred: true } })[stg] };
   const agg = {};
   for (let i = 0; i < +Ns; i++) {
-    const l = simulateCareer(10007 + 31 * i, { P, phase: 1, bot: 'good', sigma: (R) => 3.75 + 10 / R, restAt: 40, style: STYLES[i % 5] });
+    // 環境変数 CALIB_NOREAD=1 で、良い戦略 bot に作戦を読ませない（いつもおまかせ N）。読みの分を除いた較正を見る（2026-12-05）
+    const l = simulateCareer(10007 + 31 * i, { P, phase: 1, bot: 'good', sigma: (R) => 3.75 + 10 / R, restAt: 40, style: STYLES[i % 5], noRead: !!process.env.CALIB_NOREAD });
     // 環境変数 CALIB_TAC=1 で、作戦を読んだ試合（スカウティング Lv1 以上で主作戦に勝つ作戦）と、おまかせ（N）の試合に分けて出す（2026-12-05。予想勝率は作戦の読みを含まないので、ずれの根を見る）
     for (const x of l.fx) { const key = x.R + 'R ' + x.k + (process.env.CALIB_TAC ? (x.tac === 'N' ? ' N' : ' 読み') : ''); const a = (agg[key] ||= { n: 0, ph: 0, w: 0 }); a.n++; a.ph += x.ph; a.w += x.win ? 1 : 0; }
   }
