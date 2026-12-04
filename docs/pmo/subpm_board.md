@@ -28,6 +28,10 @@
 | 12/04 06:50 | lead-designer・lead-qa | PI-026（笑いのある件の割合の上限）の推奨とユーザー確認の要否（返事が必要、期限は P2-1 の DoR の前） | pm_inbox に推奨を書き、節目にメイン PM へ |
 
 ### 決めたこと・メモ
+- 17:38 **P1-9 完了・current P1-1 の区切りでダッシュボードを版 13 に同期**（PMO 17:34:02 版、cf7ae31）。リードQA・テックリードの残りは 7c30839（T-026 に 17:33 の追記を転記〔新しい T 番号にしない、テックリードの指定〕、T2 の DoR は T2a〜T2d 通過、device_checklist v0.9、06 §10.2 の G1 の条件）。作業ツリーはこれでクリーン（S-009 ④）
+- **G1 の条件（06 §10.2、リードQA 17:36）**: ② D-062 の 5 つは緩めない。B1 の後も外れていれば DEF（S3）にし、G1 を通すにはメイン PM の保留の判断（05 §2 と同じ扱い）が要る → メイン PM への節目の報告に 1 行入れた（17:38）
+- **DR-0 の段取り（T1c-2 の完了後）**: リードQA に完了を知らせる → リードQA が URL と CA の指紋を埋めた依頼の文を作る（device_checklist §1.1 P-3）→ メイン PM 経由でユーザーへ。PC の準備（build・serve・npm run devcert）はサブPM かテックリード（そのときに決める。serve は常駐するプロセスなので承認が要りそうなら先にメイン PM に相談）
+- T2d の起動の前提: 企画オーナーの同意 3 件（AC-T2d-10 の凍結する値・career.js の口・試作と GDD の違いの一覧）。テックリードは会長のひとことも同じ割合で数えるかを企画オーナーに質問中
 - 17:36 **ld20 を ebaf8dc でコミット**（企画オーナーの段階 1 の区切り。model_check の engine.js・fixes.js・qs09.mjs と decision_log の P-LD-05・T-029）。リードQA の defects.md・repro_full.sh などは cbe9b64。リードQA の段階 4（repro_full.sh で全部そろえる）が始まる（40〜50 分、18:25 ごろ）。**P-LD-05（GDD §4.5 のピンチのおまかせの規則の変更、T-029 で規則の変更は提案欄 → メイン PM）は、段階 4 の結果と一緒に PI にしてメイン PM に上げる**（企画オーナーの希望）。未コミット: dev_log（17:31〜17:35 の節）、qa/README・06・device_checklist・reviews/task_T2（リードQA の区切り待ち）、03・guidelines 追記 5（テックリードの区切り待ち）、status.json など（PMO の P1-9 の版待ち）
 - 17:25 リードQA の束（17:24、23654db）: **根の実測 → S-011**（B-01 の根は規則、6R の B-27 の根は打ち返せの強さ。D-062 の「根が同じ」は当たらない）。T2 の DoR は T2a〜T2c 通過・T2d 条件付き（B-25・B-27 の測り方を 06 §6.2.1 に固定）、T-023 のハーネスは条件つきで可（テックリードの知らせで T-023 に追記する）。06 §15.2 の REQ-023 を確定。PI-026 はリードQA も ③ で推奨がそろった。r3 DATA-01 の前倒しは賛成 → **PI-028**。段階 4: 企画オーナーの案はコミットのハッシュでリードQA に渡す（再現の目安 35〜40 分）
 - 17:21 **T1a-1 の起動の準備が整った**: リードQA の T1 の DoR（17:08、3308ddb）で T1a-1 は条件付き通過（条件 M-1）。M-1 は T1_spec v0.9.4（32adb62）の AC-T1a-07 に入った（`git ls-files --others --exclude-standard` と git が使えないときの full、テストのケースは §1 のユニットの行。サブPM が本文で確認）。T-027 に転記。args は specVersion を v0.9.4 に、notes に「物差しは 32adb62 の §0・§1」「SHA の比較は同じ HEAD どうし」を足した。台本の COMMON は、rm の禁止を「シェルで打つコマンド」に絞り、道具・テストのコードと npm・Playwright が書くものは対象外、git の禁止は REPO に対してと明記した。**S-009 ④ の確認**: src/・test/・package.json は無い。未コミットは docs（06・traceability・qa_repro）と tools/model_check（engine.js・fixes.js・qs09.mjs）で、model_check は T1a の lint・tsc の対象外（T1_spec §1.4）なので許容。実行中は、テックリードが T1_spec の §2〜§4 だけ直してよい（§0・§1 は触らない）
@@ -147,3 +151,4 @@
 | 11/08 14:59 | 10 | 11/08 14:58 | b0bbd00b… | P0-9・P0-12 完了、P0-7（G0、wf_c1fe03ec-703）開始の区切り |
 | 12/04 06:35 | 11 | 12/02 22:36 | 42e01dad… | G0 合格（D-062）と P0-8b 承認（D-063）の 2 つの区切りをまとめて反映（セッション P1-A の再開時）。道具が upload_asset・db_write に変わった（sub-pm.md §1）。旧 asset b0bbd00b… の delete_asset は権限で拒否され、残っている（参照なし）。同期した status.json は check_status で NG（activity 32 件、上限 30）。PMO に直しを依頼 |
 | 12/04 06:44 | 12 | 12/04 06:42 | 2b73729c… | P0 完了（P0-13 done）・P1-A 開始（current P1-9）の区切り。check_status OK。旧 asset 42e01dad… も staleAssets に（削除はユーザーの判断まで試さない。メイン PM 12/04） |
+| 12/04 17:38 | 13 | 12/04 17:34 | d4a5b842… | P1-9 完了（P1-A_tasks v1.0・T1 と T2 の DoR 通過）・current P1-1（T1a-1、doing 0%、起動待ち）の区切り。5 つとも版 13・新しい url を db_list で確認。旧 asset 2b73729c… は staleAssets に（削除はユーザーの判断まで試さない）。表示は未確認 |
