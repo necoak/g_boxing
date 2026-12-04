@@ -5,7 +5,8 @@
 | フォルダ | ワークフロー | 中身 |
 |---|---|---|
 | `wf_556a2aa7-131/` | 企画検討（台本 `tools/workflows/planning.js`、2026-11-07） | 企画案 3 本（designer-A 戦略・B ドラマ・C 観戦）＝ P0-3 の成果、審査 3 本（judge: player・tech・pmqa。採点・推奨の土台・移植案・致命的指摘）、批評 2 本（critic: consistency・experience。v1.1 の改訂に渡った指摘） |
+| `wf_965e2c9d-a37/` | T1a-1 の実装（台本 `tools/workflows/impl_task.js`、args `tools/workflows/args/impl_T1a-1.json`、2026-12-04 20:11〜12-05 04:27。21:35〜01:02 は利用上限で止まり、同じ runId で再開） | **`result.json` が正**（ワークフローの返り値の `.result`。confirmed・specIssues・lowDeclined・unresolved・declaration・dev〔deviations・questions〕・fix・confirm・reviews）。各エージェントの最終回答: dev・review_<観点>・verify_<観点>・fix・confirm。`__attempt<n>_<id>.md` は再開の前の試み（多くは利用上限のエラーで、最終回答ではない） |
 
-- 書き出し方: `node tools/workflows/export_agent_results.mjs <ワークフローの記録のフォルダ> docs/pm/archive/<runId> [ラベルの前方一致 ...]`。記録のフォルダは `~/.claude/projects/<プロジェクト>/<セッション>/subagents/workflows/<runId>/`。
+- 書き出し方（同じラベルが複数あるときは、最終回答の時刻が最も新しいものを `<ラベル>.md` に、ほかを `<ラベル>__attempt<n>_<id>.md` に書く。2026-12-05）: `node tools/workflows/export_agent_results.mjs <ワークフローの記録のフォルダ> docs/pm/archive/<runId> [ラベルの前方一致 ...]`。記録のフォルダは `~/.claude/projects/<プロジェクト>/<セッション>/subagents/workflows/<runId>/`。
 - 内容は記録から機械的に取り出したもので、手を加えていない。統合された結果は GDD（docs/02）・03・04 にある。
 - **失敗の記録**: 最後の改訂（lead-designer:revise、v1.1）は 2026-11-07 22:30 頃に利用上限で途中終了し、最終回答が無い（02 は v1.1 に改訂済み、03・04 は版の表記だけ）。再実行はしない（D-053）。残りは 03 をテックリード（P0-10）、02・04 を企画オーナー（P0-12）が引き取る。

@@ -15,6 +15,7 @@ fs.mkdirSync(outDir, { recursive: true });
 
 const metas = fs.readdirSync(dir).filter((f) => /^agent-.*\.meta\.json$/.test(f));
 const written = [];
+const entries = [];
 for (const mf of metas.sort()) {
   const id = mf.replace(/\.meta\.json$/, '');
   const meta = JSON.parse(fs.readFileSync(path.join(dir, mf), 'utf8'));
@@ -35,7 +36,17 @@ for (const mf of metas.sort()) {
     }
   }
   const safe = label.replace(/[^A-Za-z0-9_-]+/g, '_');
-  const file = path.join(outDir, `${safe}.md`);
+  entries.push({ id, meta, label, safe, lastText, lastStructured, lastAt });
+}
+// 同じラベルのエージェントが複数いるとき（利用上限などで再開したワークフロー）は、最終回答の時刻が最も新しいものを <ラベル>.md に、
+// それより前のものを <ラベル>__attempt<n>_<id>.md に書く（2026-12-05、wf_965e2c9d-a37 で古い試みが新しい試みを上書きしたため）
+const groups = new Map();
+for (const e of entries) { if (!groups.has(e.safe)) groups.set(e.safe, []); groups.get(e.safe).push(e); }
+for (const [, list] of groups) {
+  list.sort((x, y) => (x.lastAt < y.lastAt ? -1 : x.lastAt > y.lastAt ? 1 : 0));
+  list.forEach((e, i) => { e.file = path.join(outDir, i === list.length - 1 ? `${e.safe}.md` : `${e.safe}__attempt${i + 1}_${e.id}.md`); e.attempts = list.length; });
+}
+for (const { id, meta, label, lastText, lastStructured, lastAt, file, attempts } of entries) {
   const head = [
     `# ${label}（ワークフローのエージェントの最終回答）`,
     '',
@@ -43,6 +54,7 @@ for (const mf of metas.sort()) {
     `- フェーズ: ${meta.workflowPhase || ''}`,
     `- 最終回答の時刻（記録の timestamp、UTC）: ${lastAt}`,
     `- 書き出し: tools/workflows/export_agent_results.mjs（記録から機械的に取り出したもの。内容は手を加えていない）`,
+    ...(attempts > 1 ? [`- 同じラベルの試み: ${attempts} 回（このファイル名に __attempt が無ければ、最終回答の時刻が最も新しいもの）`] : []),
     '',
   ];
   let body;
