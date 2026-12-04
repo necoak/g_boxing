@@ -2005,7 +2005,7 @@ npm run dev              → esbuild の watch ＋ serve ＋ ライブリロー�
 | `fight.recovery.test.js` | ラウンド間の回復の式と順序（採点 → 回復 → 効果の終了 → M 半減 → G の再計算）を手計算の例で。最終 R の後は回復しない | GDD §3.2 |
 | `data.tactics.test.js` | 5すくみの 10 組がちょうど一方の勝ち、各作戦 2勝2敗 | **P1-U4** |
 | `data.choices.test.js` | GDD §4.3 の全選択肢が §2.3 の Effect・ChoiceDef の形で表現でき、key ⊂ `EFFECT_KEYS`、`G`・`M`・`hp` を含まない。イベントの EventEffect の op も同様（P2-U1 の土台） | **P1-U5** |
-| `data.text.test.js` | テキストの静的検査: 実況 20 字（v1.2 で確定）・本文 120 字・選択肢 16 字、差し込み変数がすべて解決できる、禁止語、重複、`{id,text,tags,vars}` の形（T-12）、ユーモアのタグの割合 | **QU-05** |
+| `data.text.test.js` | テキストの静的検査: 実況 20 字（v1.2 で確定）・本文 120 字・選択肢 16 字、差し込み変数がすべて解決できる、禁止語、重複、`{id,text,tags,vars,tone?}` の形（T-12。`tone` は人生イベントの本文のレコードに必須で `'humor'\|'serious'\|'light'`、ほかのレコードには付けない）、ユーモア・軽い一言・笑いのある件の割合（S-008・PI-026） | **QU-05** |
 | `career.caps.test.js` | 才能上限の合計 560±7、各値 55〜97。quick 2,000／full 10,000 人 | **P1-U6**（合否は full） |
 | `career.*.test.js` | GDD の式の手計算例（例: 普通型 31 歳は年 d=2.6 → SPD・STA −2.6、POW −1.04）、疲労の流れ、ケガ率（F80 で 6.3%）、計量失敗率、報酬、昇格、CD、潮時、あと約N戦 | 式の写し間違い防止 |
 | `career.commands.test.js` | 全コマンド × 全 phase の受理／拒否表、quickPrep、commitFight がコアで再計算すること、`reduce` が入力を変えないこと、段階解放によらず受け付けること、`recordPlaytime` | 状態遷移 |
@@ -2323,3 +2323,4 @@ P1-C 育成・キャリア・セーブ（Phase1 完成）───────�
 | 2026-12-04 | v1.2（P1-A のタスク分割の 2） | テストの番号の振り方（§11.1。QE-20・SC-07 以降は空いている次の番号、DEV はリードQA）、LINT-07〜15（§11.4）、`core/types.js` は F1 以降テックリードの承認制（§12.1）、T2d にキャリアのハーネスと ld19 の再現（§12.2。`P1-A_tasks.md` §7 の決定） |
 | 2026-12-04 | v1.2（P1-A のタスク分割の 3） | §10.1 の `tsconfig.node.json` の対象から既存の道具とわざと違反した入力を除く。T1a は 2 回のワークフロー（T1a-1・T1a-2）で実装（`T1_spec.md` v0.9.2） |
 | 2026-12-04 | v1.2（P1-A のタスク分割の 4） | F2 の凍結を T2a の完了時に（S-009 で順に回すため）。§1.3 の math.js から gaussApprox を外した（T1_spec §2.1）。T2 のタスク仕様 `docs/tech/tasks/T2_spec.md` v0.9 |
+| 2026-12-04 | v1.2（文言のトーン） | §11.2 の `data.text.test.js`: 文言データに `tone`（`'humor'\|'serious'\|'light'`）を足した（guidelines T-12、TL-9） |
