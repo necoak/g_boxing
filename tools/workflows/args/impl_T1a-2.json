@@ -1,0 +1,24 @@
+{
+  "_comment": "tools/workflows/impl_task.js の起動の args（T1a-2）。サブPM が用意し、メイン PM が起動する。workDir は起動のときにそのセッションのスクラッチを足す（07 §3）。【下書き 2026-12-05 04:33】specVersion・allowedPaths の追加（T1a-1 のファイルの直し・SPEC-08 の分け先）・notes の追記・lensNotes は、テックリードの T1a-1 のレビューの返事で確定する。S-009 の 2 本目",
+  "task": "T1a-2",
+  "taskName": "静的検査（開発の道具の後半）",
+  "spec": "docs/tech/tasks/T1_spec.md の §0 と §1（T1a-2 の分: AC-T1a-04〔tools/check.mjs のソースの規則 LINT-01〔ソースの分〕・05〜14、§1.4〕と、T1a-1 の分を含めた npm run lint 全体が緑のまま。T1a-1 の受け入れ基準 AC-T1a-01〜03・05〜13 を壊さない）",
+  "specVersion": "v0.9.5（0b2fb2c。リードQA の DoR は通過〔docs/qa/reviews/task_T1_2026-12-04.md、解消の確認 4e143e6〕）",
+  "allowedPaths": [
+    "tools/check.mjs（新規）",
+    "test/tools/check.test.js（新規）",
+    "test/tools/fixtures/check/（新規。違反を含む小さな入力）",
+    "package.json（scripts の lint に check.mjs を足すことだけ）"
+  ],
+  "notes": "T1a-1（wf_965e2c9d-a37、コミットは T1a-1 のレビューの後）の上に作る。T1a-1 の成果は docs/pm/archive/wf_965e2c9d-a37/result.json（declaration・deviations）。検査は正規表現か esbuild の構文の情報で行い、依存を足さない（ADR-0008、T1_spec §1.4）。誤検知を避けるため、コメントと文字列の中を除いてから見る。各規則に、違反を含む小さな入力（fixtures/check）と、違反なしの入力のテストを置く（AC-T1a-04）。test/tools/fixtures/** には *.test.js の名前のファイルを置かない。lint と tsconfig.node の対象外は T1_spec §1.4 の一覧（tools/model_check・workflows・pmo・handover と、lint のテスト用にわざと違反させた入力）。作らないもの: T1b（決定性の土台）・T1c（ブラウザの基盤）の分。物差しは T1_spec の 0b2fb2c の §0・§1。dist の SHA-256 を比べるのは同じ HEAD どうしで行う（実行中にサブPM が docs をコミットすることがある）。【テックリードの返事で追記: T1a-1 のファイルが新しい規則に当たったときの直し方と範囲、SPEC-08（build.mjs・gate.mjs の分け方と置き場所）、specIssues・unresolved のうち T1a-2 で扱うもの】",
+  "date": "2026-12-05",
+  "e2eLens": "AC",
+  "portBase": 5200,
+  "lensNotes": {
+    "AC": "【テックリード】",
+    "BREAK": "【テックリード】規則の行を 1 つずつ消して、テストが落ちるかを見る（T1a-1 の BREAK-04・05・06・11 と同じ型の穴を作らない）",
+    "SEC": "【テックリード】",
+    "DET": "【テックリード】",
+    "SPEC": "【テックリード】"
+  }
+}
