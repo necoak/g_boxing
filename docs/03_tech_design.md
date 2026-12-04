@@ -2006,7 +2006,7 @@ npm run dev              → esbuild の watch ＋ serve ＋ ライブリロー�
 | `fight.recovery.test.js` | ラウンド間の回復の式と順序（採点 → 回復 → 効果の終了 → M 半減 → G の再計算）を手計算の例で。最終 R の後は回復しない | GDD §3.2 |
 | `data.tactics.test.js` | 5すくみの 10 組がちょうど一方の勝ち、各作戦 2勝2敗 | **P1-U4** |
 | `data.choices.test.js` | GDD §4.3 の全選択肢が §2.3 の Effect・ChoiceDef の形で表現でき、key ⊂ `EFFECT_KEYS`、`G`・`M`・`hp` を含まない。イベントの EventEffect の op も同様（P2-U1 の土台） | **P1-U5** |
-| `data.text.test.js` | テキストの静的検査: 実況 20 字（v1.2 で確定）・本文 120 字・選択肢 16 字、差し込み変数がすべて解決できる、禁止語、重複、`{id,text,tags,vars,tone?}` の形（T-12。`tone` は人生イベントの本文のレコードに必須で `'humor'\|'serious'\|'light'`、ほかのレコードには付けない）、ユーモア・軽い一言・笑いのある件の割合（S-008・PI-026） | **QU-05** |
+| `data.text.test.js` | テキストの静的検査: 実況 20 字（v1.2 で確定）・本文 120 字・選択肢 16 字、差し込み変数がすべて解決できる、禁止語、重複、`{id,text,tags,vars,tone?}` の形（T-12。`tone` は人生イベントの本文のレコードに必須で `'humor'\|'serious'\|'light'`、実況の雑談のレコード〔`tags` に `'chatter'`〕に必須で `'humor'\|'serious'`、ほかのレコードには付けない）、ユーモア・軽い一言・笑いのある件の割合（S-008・PI-026）、実況の雑談のユーモアの割合（REQ-023 の 5〜15%） | **QU-05** |
 | `career.caps.test.js` | 才能上限の合計 560±7、各値 55〜97。quick 2,000／full 10,000 人 | **P1-U6**（合否は full） |
 | `career.*.test.js` | GDD の式の手計算例（例: 普通型 31 歳は年 d=2.6 → SPD・STA −2.6、POW −1.04）、疲労の流れ、ケガ率（F80 で 6.3%）、計量失敗率、報酬、昇格、CD、潮時、あと約N戦 | 式の写し間違い防止 |
 | `career.commands.test.js` | 全コマンド × 全 phase の受理／拒否表、quickPrep、commitFight がコアで再計算すること、`reduce` が入力を変えないこと、段階解放によらず受け付けること、`recordPlaytime` | 状態遷移 |
@@ -2327,3 +2327,4 @@ P1-C 育成・キャリア・セーブ（Phase1 完成）───────�
 | 2026-12-04 | v1.2（文言のトーン） | §11.2 の `data.text.test.js`: 文言データに `tone`（`'humor'\|'serious'\|'light'`）を足した（guidelines T-12、TL-9） |
 | 2026-12-04 17:23 | v1.2（ローカル https の道具） | 版の番号は上げない。リードQA の T1 DoR M-4 を受けて、§1.3・§10.1・§10.4・§12.2 の T1c・§15 Q-17 の `tools/devcert.ps1` を `tools/devcert.mjs`（Node の crypto だけ。PC の証明書ストアに触れず、CA の秘密鍵はファイルに書かない）に置き換え、scripts に `devcert` を足した。詳細は T1_spec v0.9.5 AC-T1c-13。あわせて `test` の script に道具のテスト（`test/tools/**`）を足した（T1_spec AC-T1a-06） |
 | 2026-12-04 17:30 | v1.2（B-27 の本数） | 版の番号は上げない。§11.3 の B-27 の「重ければ 100 本」を消し、K=200 の凍結と、測り方の正が 06 §6.2.1 であることを書いた（リードQA の T2 DoR M-1） |
+| 2026-12-04 17:33 | v1.2（実況の雑談のトーン） | 版の番号は上げない。§11.2 の `data.text.test.js` に、実況の雑談のレコードの `tone`（humor・serious）と雑談のユーモアの割合を足した（guidelines T-12 の追記 5） |
