@@ -1,0 +1,65 @@
+// リードQA: repro_full.sh の出力ディレクトリから、06 §6.2 の判定（pass／warn／fail）付きの表を Markdown で出す。
+// 使い方: node docs/qa/tools/summarize_full.mjs <full_ディレクトリ> <組> <選択なしの組>
+//   例: node docs/qa/tools/summarize_full.mjs C:/.../full_ld20_ebaf8dc_201751 ld20 ld18n
+// 判定（06 §6.2）: pass ＝ 値と 95% 区間が目標の中、warn ＝ 値は中だが区間が境界をまたぐ、fail ＝ 値が目標の外。
+// 割合の区間は 1.96·√(p(1−p)/N)。B-25 の区間はツール（repro_choice.mjs）が出した対の比較の区間をそのまま使う。
+import fs from 'node:fs';
+import path from 'node:path';
+
+const [dir, P, PN] = process.argv.slice(2);
+if (!dir || !P || !PN) { console.error('使い方: node summarize_full.mjs <full_ディレクトリ> <組> <選択なしの組>'); process.exit(1); }
+const read = (f) => JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8'));
+const pct = (x) => (x * 100).toFixed(1);
+const ci = (p, n) => { const h = 1.96 * Math.sqrt(p * (1 - p) / n); return [p - h, p + h]; };
+const range = (v, [lo, hi], a, b) => (v < a || v > b) ? 'fail' : (lo < a || hi > b) ? 'warn' : 'pass';
+
+const B01_TARGET = { 4: [0.15, 0.30], 6: [0.22, 0.38], 8: [0.30, 0.45], 10: [0.35, 0.50], 12: [0.38, 0.55] };
+const Rs = [4, 6, 8, 10, 12];
+const out = [];
+
+// B-01（N=2,000 が合否）と B-01 の 20,000（参考）
+const b01 = read(`${P}_b01_N2000.json`);
+const b07 = read(`${P}_b07_N20000.json`);
+out.push('| R | B-01（N=2,000）値 [95% 区間] | 目標 | 判定 | B-01（20,000、参考） | B-07（20,000）値 [95% 区間] | 判定（≤6%） |');
+out.push('|---|---|---|---|---|---|---|');
+for (const R of Rs) {
+  const r1 = b01.R[R]; const p = r1.koRate; const c = ci(p, r1.fights); const [a, b] = B01_TARGET[R];
+  const r7 = b07.R[R]; const q = r7.b07big.value; const c7 = r7.b07big.ci95;
+  out.push(`| ${R} | ${pct(p)}% [${pct(c[0])}, ${pct(c[1])}] | ${Math.round(a * 100)}〜${Math.round(b * 100)}% | ${range(p, c, a, b)} | ${pct(r7.koRate)}% | ${pct(q)}% [${pct(c7[0])}, ${pct(c7[1])}] | ${range(q, c7, 0, 0.06)} |`);
+}
+out.push('');
+
+// B-25（勝率の差、≥6pt。15pt 超は warn）
+out.push('| B-25（勝率の差） | 10R 値 [95% 区間] | 判定 | 6R 値 [95% 区間] | 判定 |');
+out.push('|---|---|---|---|---|');
+const b25 = { 10: read(`${P}_b25_R10.json`).b25, 6: read(`${P}_b25_R6.json`).b25 };
+const j25 = (w) => (w.value < 0.06) ? 'fail' : (w.ci95[0] < 0.06 || w.value > 0.15) ? 'warn' : 'pass';
+for (const k of ['pinch', 'chance', 'clutch']) {
+  const cells = [10, 6].map((R) => { const w = b25[R][k].win; return `${pct(w.value)}pt [${pct(w.ci95[0])}, ${pct(w.ci95[1])}] | ${j25(w)}`; });
+  out.push(`| ${k} | ${cells.join(' | ')} |`);
+}
+out.push('');
+
+// B-27（いちばん勝てる選択肢の割合の最大、≤60%。分母はその選択肢が提示された場面の数）
+out.push('| B-27（勝率の最良の割合の最大） | 10R 選択肢 値 [95% 区間]（提示） | 判定 | 6R 選択肢 値 [95% 区間]（提示） | 判定 |');
+out.push('|---|---|---|---|---|');
+const b27 = { 10: read(`${P}_b27_R10.json`).b27, 6: read(`${P}_b27_R6.json`).b27 };
+for (const k of ['pinch', 'chance', 'clutch']) {
+  const cells = [10, 6].map((R) => {
+    const x = b27[R][k]; let best = null;
+    for (const [id, o] of Object.entries(x.win)) { if (id === 'maxJudgedShare' || !o.judged) continue; if (!best || o.share > best.share) best = { id, share: o.share }; }
+    const n = x.presented[best.id]; const c = ci(best.share, n);
+    return `${best.id} ${pct(best.share)}% [${pct(c[0])}, ${pct(c[1])}]（${n}） | ${range(best.share, c, 0, 0.60)}`;
+  });
+  out.push(`| ${k} | ${cells.join(' | ')} |`);
+}
+out.push('');
+
+// B-10c（選択なし、r=−1 ≥28%）
+const f10 = path.join(dir, 'b10c', 'results', `${PN}_tactic.json`);
+if (fs.existsSync(f10)) {
+  const t = JSON.parse(fs.readFileSync(f10, 'utf8'));
+  const v = t.b10c['-1'];
+  out.push(`- B-10c（選択なし、${PN}）: r=−1 ${pct(v)}%（下限 28%。${v < 0.28 ? 'fail' : 'pass（区間は run_all.js が N を出さないので値だけで判定）'}）。r=0 ${pct(t.b10c['0'])}%、r=+1 ${pct(t.b10c['1'])}%`);
+}
+console.log(out.join('\n'));
