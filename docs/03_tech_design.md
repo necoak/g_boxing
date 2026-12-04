@@ -1049,6 +1049,11 @@ export function applyChoice(st, id, by) {}
  * 時間切れ・×2 で止めない場合・スキップ・オートのすべてがこれを使う（ChoicePrompt.autoId はこの結果）。
  * **必ず prompt.options の ID のどれかを返す**（GDD §4.5 の受け皿。G0 SPEC-01）: 規則で選んだものが提示されていなければ同じ欄の次の候補、
  * 欄の候補がどれも提示されていなければ、提示された 3 つのうち GDD §4.3 の表で上にあるもの。規則と欄は data/ に置く。
+ * ピンチの状況の規則は config/fight.js の autoPinchRule で選ぶ（D-068）: 既定 'loseHalf' ＝ ① s<0.3 → 呼吸 ② scoreState が 'behind' で、
+ * 残りのラウンド（今のラウンドを含む R−rd+1）が R/2 以下 → 打ち返せ ③ それ以外 → クリンチ（'even' はクリンチ）。
+ * 'v12' ＝ ① s<0.3 → 呼吸 ② 'ahead' → クリンチ ③ それ以外 → 打ち返せ（前の規則。T2_spec AC-T2d-08 の ld19 の再現だけに使う）。
+ * 読むのは view の st（自分の s）・scoreState・r・R だけ（残りは R−r+1 で数え、view.roundsLeft の定義に頼らない）。
+ * 規則を変えるのは値の変更と分ける（T-029: 提案 → PM → ENGINE_VERSION とゴールデン値）。
  * @param {ChoicePrompt} prompt @param {{tactic:Tactic, policy:SecondPolicy}} own @returns {string}
  */
 export function autoChoice(prompt, own) {}
@@ -2333,3 +2338,4 @@ P1-C 育成・キャリア・セーブ（Phase1 完成）───────�
 | 2026-12-04 17:33 | v1.2（実況の雑談のトーン） | 版の番号は上げない。§11.2 の `data.text.test.js` に、実況の雑談のレコードの `tone`（humor・serious）と雑談のユーモアの割合を足した（guidelines T-12 の追記 5） |
 | 2026-12-04 20:17 | v1.2（会長のひとこと・トランクス） | 版の番号は上げない。§11.2 の `data.text.test.js` に会長のひとことの `tone` とユーモアの割合（guidelines 追記 6）、`portrait.test.js` の UI-R2 を 04 v1.2.1 に合わせた（トランクスの色は替えず、相手の両脇に腰ゴムの色の縦の線。REQ-09） |
 | 2026-12-05 04:54 | v1.2（T1a-1 のレビュー） | 版の番号は上げない。T1a-1 のコードレビュー（`docs/tech/reviews/code_T1a-1_2026-12-05.md`）から: §10.1 の check の E2E スモークに file-chromium（4 プロジェクト。guidelines §10 とそろえた）。§10.2 の手順 3: `<!--` は置換せず、JS に残っていれば BuildError（AC-06・BREAK-10・SEC-05）。buildTime の「最後のコミットの時刻」の定義（`git log -1 --format=%ct -- .`）と、どちらも無いときの 0・`'none'`（T1c-1 から）。build.mjs の引数（`--dev` の出力先 `out/dev/`・`--check-dist`・`--no-build`・`--out`）。配置の手順（SEC-07）。§11.4 の webServer（`E2E_PORT`・`--host 127.0.0.1`）と共通フィクスチャ（`route.abort('failed')`・`routeWebSocket`・T1a の CSP 違反の拾い方・WebRTC の網）。§13 規約 2 の default export の例外（`playwright.config.mjs`） |
+| 2026-12-05 06:36 | v1.2（おまかせのピンチ） | 版の番号は上げない。D-068（P-LD-05 の採用。条件の QS-09 は合格）: §3.3 の `autoChoice` の注に、ピンチの状況の規則を `config/fight.js` の `autoPinchRule` で選ぶこと（既定 `'loseHalf'`、前の規則 `'v12'` は ld19 の再現用）と、残りのラウンドを R−r+1 で数えることを書いた（T2_spec v0.9.8 AC-T2b-12）。チャンスの P-LD-07 はメイン PM の判断待ち |
