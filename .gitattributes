@@ -1,0 +1,9 @@
+# 改行を LF に固定する（T1_spec §1.1・AC-T1a-02: core.autocrlf=true の clone でも同じ dist を作るため）
+src/** text eol=lf
+test/** text eol=lf
+tools/*.mjs text eol=lf
+tools/sim/** text eol=lf
+package*.json text eol=lf
+tsconfig*.json text eol=lf
+playwright.config.mjs text eol=lf
+*.png binary

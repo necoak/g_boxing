@@ -1,0 +1,29 @@
+{
+  "name": "ringline",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "node tools/build.mjs",
+    "build:dev": "node tools/build.mjs --dev",
+    "dev": "node tools/dev.mjs",
+    "serve": "node tools/serve.mjs",
+    "devcert": "node tools/devcert.mjs",
+    "lint": "tsc -p tsconfig.core.json && tsc -p tsconfig.web.json && tsc -p tsconfig.node.json && node tools/build.mjs --check-dist",
+    "test": "node --test --test-reporter=spec \"test/unit/**/*.test.js\" \"test/tools/**/*.test.js\"",
+    "check": "node tools/gate.mjs check",
+    "verify": "node tools/gate.mjs verify",
+    "soak": "node tools/gate.mjs soak",
+    "sim": "node tools/sim.mjs",
+    "e2e": "node tools/build.mjs && playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.58.2",
+    "@types/node": "22.20.7",
+    "esbuild": "0.28.2",
+    "typescript": "7.0.2"
+  }
+}
