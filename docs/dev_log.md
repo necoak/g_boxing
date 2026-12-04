@@ -878,3 +878,18 @@
 ## 2026-12-05 07:12 テックリード（D-070: チャンスの設定の枠）
 - やったこと: D-070（P-LD-07 の条件つきの採用）と S-015 を受けて、確かめの前に T2_spec を v0.9.9 にした。AC-T2b-13 を新設した。`config/fight.js` の `chanceDurRule`（`'ticks'`／`'rounds'`）・`chanceRounds`（2）・`autoChanceRule`（`'v12'`／`'jabNB'`）で、model_check の `chanceV2`・`chanceV2OkOnly`・`autoChance:'jabNB'` と同じ振る舞いになる。'rounds' は成功の効果と「効果は半分」だけを延ばし、失敗の反動・即時・試合終了までの効果は変えない。テストは期限の境界、変えないもの、'jabNB' の表、不正な値、`--fight-config`。既定は確かめが終わるまで前の規則のまま。AC-T2b-06 の性質テストを規則のキーのすべての値に広げた。AC-T2d-08 に、切り替えた後に ld19 に合わせるキーを書いた。§2.7 も直し、handover の宿題 ① を更新した。
 - 残課題: 確かめ（リードQA の repro_full と QS-09）が pass なら、T2b の起動の前に、AC-T2b-13 の既定を `'rounds'`・`'jabNB'` に 2 つ同時に切り替え、03（Effect の dur と autoChoice のチャンスの規則）を直す。T2b は DoR を通過済みなので、AC-T2b-13 と AC-T2b-06 の追加はリードQA に読み直してもらう（サブPM に依頼済み）。T1a-2 のレビューは返り値が届いてから。
+
+## 2026-12-05 07:19 テックリード（T1b の args の確かめ）
+- やったこと: サブPM の下書き `tools/workflows/args/impl_T1b.json` を、本人の了承を得て直接直した。
+  - allowedPaths: tsconfig.core.json は src/core と src/config を既に含むので外した。package.json も外した（golden は `node tools/golden.mjs` で作る）。tools/coverage.mjs は CORE_BASE に errors.js を足す 1 か所だけ許した（AC-T1b-09）。test/tools/coverage.test.js の対応の行と、test/unit/types.test.js を足した。
+  - notes に足したこと:
+    - types.js を実行時に import しないと core/** 全体のカバレッジが「import なし」で落ちる罠。
+    - TEST_TIER の扱い。
+    - 16 進の形（小文字 8 桁・hex32(u8)・float64 の 16 桁）。
+    - 不正な引数を InvariantError にすること。
+    - normalizeName の細目（空白・孤立したサロゲート・書記素の境界で切る・切った後に末尾の空白を除く・Segmenter のロケール）。
+    - config の雛形 9 つの export の名前。
+    - golden.mjs の出力の形。
+  - notes の 8 行目（03 §1.3 に errors.js を足す）は、03 に既にあるので直した。lensNotes の 5 つを書いた。
+  - guidelines v1.5 の追補: §5.5 の config の持ち主に、抜けていた budget.js＝T4 と backup.js＝T3b を足し、export の名前を決めた。
+- 残課題: T1a-2 のレビューで T1b に足すことがあれば、notes の最後の行に入れる。

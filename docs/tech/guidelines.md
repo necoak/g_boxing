@@ -366,7 +366,7 @@ manifest-src data:; base-uri 'none'; form-action 'none'
 ### 5.5 設定値の集約（`src/config/`）
 - マジックナンバーは `src/config/*.js` に置き、GDD・04 の節番号をコメントに書く（03 §13 規約 6）。表は `src/data/`。
 - 各ファイルは `export const X = Object.freeze({...})`。実行時に書き換えない（テストで差し替えるときは関数の引数で渡す）。
-- ファイルの持ち主（03 §12.1）: `version.js`=T1a（`ENGINE_VERSION` は T2a〜T2c・B1 が上げる）、`fight.js`=T2a、`career.js`=T3、`timing.js`=T2c（ADR-0012 の追補。旧 T5）、`ui.js`=T4、`audio.js`=T7、`storage.js`=T4、`portrait.js`=T6。バランス担当は P1-A の B1 で `fight.js`、P1-C で `fight.js`・`career.js` の係数だけを変える。
+- ファイルの持ち主（03 §12.1）: `version.js`=T1a（`ENGINE_VERSION` は T2a〜T2c・B1 が上げる）、`fight.js`=T2a、`career.js`=T3、`timing.js`=T2c（ADR-0012 の追補。旧 T5）、`ui.js`=T4、`audio.js`=T7、`storage.js`=T4、`budget.js`=T4、`backup.js`=T3b（`core/backup.js` と同じ）、`portrait.js`=T6（v1.5 の追補: 雛形は T1b が 9 つとも作る。export の名前はファイル名を大文字にしたもの〔`FIGHT` など〕）。バランス担当は P1-A の B1 で `fight.js`、P1-C で `fight.js`・`career.js` の係数だけを変える。
 - 技術の予算（§1 の数値）は `src/config/budget.js`（アプリが使うもの: 画像の上限、セーブの警告など）と `tools/budget.mjs`（ビルド・テストが使うもの: サイズ、起動時間など）に置き、本書の表と一致させる。
 - バランスの目標値は `tools/sim/targets.js` の 1 か所だけ（03 §11.3）。
 
@@ -674,3 +674,4 @@ DoD（qa/README §6.2）の「ユニットテストがある」を、テック�
 | 2026-12-04 17:33 | v1.4（追記 5） | §6.5 T-12: `tone` を実況の雑談のレコード（`tags` に `'chatter'`）にも必須にした（`'humor'`・`'serious'` のどちらか、`'light'` は使わない）。QU-05 で実況の雑談のユーモアの割合（REQ-023 の 5〜15%）を人生イベントと別に数える（リードQA の問い。T5 の DoR の前に決めた） |
 | 2026-12-04 20:17 | v1.4（追記 6） | §6.5 T-12: `tone` を会長のひとことのレコード（`tags` に `'chairman'`）にも必須にした（humor・serious、light は使わない）。QU-05 で雑談・人生イベントと別に数える（5〜15%。企画オーナーの答え、GDD v1.2.2 §7.1・§8.1） |
 | 2026-12-05 04:54 | v1.5 | T1a-1 のコードレビュー（`docs/tech/reviews/code_T1a-1_2026-12-05.md`）から: §4.1 N2 の一覧を広げた（接頭辞つきの WebRTC、`'stuns:'`・`'turns:'`、`location` への直接の代入・`open(`・meta refresh、`//` の無い URL・`\` を使う URL、ドットの無い `//ホスト`。DATA-12 の分も含めて 1 つの一覧にし、dist とソースで同じ定数を使う。SEC-01・SEC-03）。N3 に ⑤ console・pageerror と ⑥ WebRTC の差し替え（T1c-1 から）。「CSP が止めないもの」の注。§7.3 の「1 本 10 秒」は `test/unit` に当て、道具のテストは ② の合計で見る（SPEC-06） |
+| 2026-12-05 07:17 | v1.5（追補） | T1b の args の確かめから: §5.5 の持ち主に、抜けていた `budget.js`（T4）と `backup.js`（T3b）を足した。雛形は T1b が 9 つとも作り、export の名前はファイル名を大文字にしたもの（`FIGHT` など）とした |
