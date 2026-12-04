@@ -417,7 +417,7 @@
 
 ## 2026-12-04 17:24 テックリード（tech-lead）— T1 の DoR 判定への対応（その 2: §2〜§4 T1b・T1c）
 - T1_spec v0.9.5 で、リードQA の DoR の残り（M-2〜M-4、m-4 の §3.3・m-5〜m-9、Q-1・Q-2）を入れた。
-  - **M-2**: 自己診断に保存領域の印（AC-T1c-14）。kv と別の DB `ringline-spike-mark` に書く。製品の `ringline` DB には書かない（起動の掃除と usage に巻き込まないため）。m-9 の「残らない」の対象外とした。
+  - **M-2**: 自己診断に保存領域の印（AC-T1c-14）。kv の `ringline.mark` と別の DB `ringline-mark` に書く（`ringline.spike.*` の外。S-2 の後片付けに巻き込まない）。製品の `ringline` DB には書かない（起動の掃除と usage に巻き込まないため）。m-9 の「残らない」の対象外とした。
   - **M-3**: 自己診断の音（AC-T1c-15）。試験音、playback にしてから鳴らす、statechange の記録。`audioSession.type` は戻らないので、比べるときはページを読み直す。
   - **M-4**: `devcert.ps1` をやめ、`tools/devcert.mjs` にした（AC-T1c-13）。Node の crypto だけを使い、PC の証明書ストアに触れない。CA の秘密鍵はメモリの中だけに置き、署名したら捨てる。AC-T1c-09 はテストの中で作った証明書を使い、検証を省かない https で機械で確かめる。テスト用の鍵はコミットしない。名前の制約は付けない（守る相手がなく、iOS での失敗の原因が増えるだけ）。openssl での構造の突き合わせは、テックリードの充足の判定で行う。
   - **ユーザーの手**: PC での作業は要らなくなった。残るのは iPhone での信頼だけ。
@@ -426,5 +426,5 @@
   - **Q-1**: REQ-016・017 は誤りなので消した。
   - **Q-2**: dev.mjs の記録は code_T1c-2 に置く。
   - **AC-T1a-06**: 道具のテスト（`test/tools/**`）も回すことを書いた。抜けを埋めただけ（T1a-1 の lensNotes はサブPM に依頼済み）。
-- 波及: 03 v1.2（ローカル https の道具）、guidelines v1.4 追記 4（rng の χ²・U-3）、P1-A_tasks v0.9.3（T1c の 2 回・S-009 の順の注）、tech-lead.md（§4 の devcert）。
+- 波及: 03 v1.2（ローカル https の道具、`test` の script に道具のテスト）、guidelines §10 の `npm test`、AC-T1c-09 に IP の SAN の照合（Node 22 で確かめた）、guidelines v1.4 追記 4（rng の χ²・U-3）、P1-A_tasks v0.9.3（T1c の 2 回・S-009 の順の注）、tech-lead.md（§4 の devcert）。
 - 残課題: リードQA の解消の確認。サブPM の作業は 3 つ（S-009 の順を T1c-1 → T1c-2 にする、T 番号の転記、pm_inbox・status の「ユーザーの手」の書き換え）。

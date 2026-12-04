@@ -1,6 +1,6 @@
 # P1-A のタスク分割（テックリード）
 
-- 版: **v0.9.2（案）**／作成: 2026-12-04 06:45・更新: 2026-12-04 07:05（§9）／作成者: テックリード（`tech-lead`）
+- 版: **v0.9.3（案）**／作成: 2026-12-04 06:45・更新: 2026-12-04 17:24（§9）／作成者: テックリード（`tech-lead`）
 - 状態: **sub-pm・lead-qa の返事待ち**。§7（キャリアの指標の測り方）はテックリードが手段を決め、G1 の物差しに使えるかをリードQA に確かめている（同意が得られないときだけ pm_inbox）。分割はテックリードの権限（05 §5.1）で決め、03 §12 に反映した（変更点は §4）。sub-pm・lead-qa の返事で直したら v1.0 にする。
 - 根拠: 07 §2 P1-A（範囲・区切り点）、03 §12（T1〜T8・凍結点 F1〜F5）、05 §5.1（技術タスクの分割と順序はテックリード）、ADR-0012（テストの担当タスク）、`docs/qa/dor_backlog.md` §1（P1-A の DoR に入れる行）、D-060・D-062・D-063・D-064。
 - 各タスクのタスク仕様（DoR の 8 項目。qa/README §6.1）は `docs/tech/tasks/<タスク>_spec.md` に書く。最初は **T1（T1a・T1b・T1c）**: `docs/tech/tasks/T1_spec.md`。
@@ -20,7 +20,7 @@
 |---|---|---|---|---|
 | **T1a 開発の道具** | `package.json`・`package-lock.json`・`tsconfig.{core,web,node}.json`・`.editorconfig`・`.gitignore`、`tools/build.mjs`（esbuild の IIFE→インライン化→CSP のハッシュ→metafile→サイズ予算・`--check-dist`・`--dev`）・`check.mjs`（`lint`）・`coverage.mjs`・`gate.mjs`・`budget.mjs`・`icon.mjs`・`serve.mjs`（http）、`playwright.config.mjs`・E2E の共通フィクスチャ・スモークの spec、`src/index.html`・`main.js`・`app/boot.js`（最小の骨格。§4 ①）・`styles/main.css`・`base.css`、`config/version.js` | `npm run build` で `dist/index.html` 1 枚／`npm run lint`・`npm test`・`npm run check` が動いて緑（sim の段は T2d まで省略と表示）／E2E スモークが iphone13-webkit 390×664・pixel7-chromium・desktop-chromium・file-chromium で緑 | なし | — |
 | **T1b 決定性の土台** | `core/types.js`（F1 分＝03 §2.1〜§2.3）、`core/errors.js`（GameError と派生。F1 に含める）、`core/rng.js`・`hash.js`（`checksum32` を含む）・`seeds.js`・`math.js`（`detExp`・`detLog` ほか）・`text.js`、`config/` の雛形（ファイル分け）、`test/fixtures/golden_rng.json`・`tools/golden.mjs`、`test/helpers/builders.js` の骨格、ユニット（rng・hash・math・seeds・text） | ゴールデン値の固定／カバレッジ 100・95・100（guidelines §7.1）／U1・U3・U4・U8 の対応表 | T1a | **F1**（T1b の完了時） |
-| **T1c ブラウザの基盤と実機の準備** | `platform/env.js`（`__GAME_ENV__`）・`viewport.js`・`kv.js`・`lifecycle.js`・`images/`（プローブ）、`app/debug.js`（`__game` v1 の骨格）・`errors.js`・`log.js`、自己診断 `?selftest=1` の骨格、`tools/dev.mjs`（ライブリロード）・`serve.mjs --https`・`devcert.ps1`、スパイクの画面と `docs/test_reports/spike_P1-A.md`（PC で確かめられる分）、実機の手順書 | E2E スモークに `__game`（version・ready・scene・errors）と CSP 違反 0 を足して緑／自己診断が PC で全項目を表示／`serve --https` で PC の Chrome から開ける／手順書と DR-0 の依頼の材料がそろう | T1a（T1b の関数は最後に結線） | — |
+| **T1c ブラウザの基盤と実機の準備** | `platform/env.js`（`__GAME_ENV__`）・`viewport.js`・`kv.js`・`lifecycle.js`・`images/`（プローブ）、`app/debug.js`（`__game` v1 の骨格）・`errors.js`・`log.js`、自己診断 `?selftest=1` の骨格、`tools/dev.mjs`（ライブリロード）・`serve.mjs --https`・`devcert.mjs`（T1_spec v0.9.5 で ps1 から置き換え）、スパイクの画面と `docs/test_reports/spike_P1-A.md`（PC で確かめられる分）、実機の手順書 | E2E スモークに `__game`（version・ready・scene・errors）と CSP 違反 0 を足して緑／自己診断が PC で全項目を表示／`serve --https` で PC の Chrome から開ける／手順書と DR-0 の依頼の材料がそろう | T1a（T1b の関数は最後に結線） | — |
 | **T2a 試合エンジン（選択肢なし）** | `core/fight/api.js` のシグネチャ・`test/fixtures/match_*.json`（F2 は T2a の完了時に凍結。S-009 で順に回すため）と `core/fight/{state,tick,actions,combat,stamina,flow,down,scoring,rounds,markers,recorder}.js`、`config/fight.js`、`data/styles.js`・`tactics.js`・`traits.js`、`simulateFight`（`choices:'off'`）・`hashMatch`、`debug.hashFights` の本実装と E2E-18 の spec | P1-U1（選択なし）・P1-U2（full）・P1-U4・ラウンド間の回復・1 tick で引く乱数の回数／試合のゴールデン値／E2E-18 が Chromium・WebKit で緑 | F1 | **F2**（スタブの時点） |
 | **T2b 選択肢とオート** | `core/fight/{choices,modifiers,eligible}.js`、`data/choices.js`（`EFFECT_KEYS`）、`applyChoice`・`autoChoice`・`replay`（`ReplayMismatchError`）、`choiceMode:'auto'` | P1-U5・P1-U7（`fight.auto.test`、QU-09。SPEC-01・05 の性質テスト）・P1-U1（ランダムな選択ログ、full） | T2a の F2 | — |
 | **T2c 予報・答え合わせ・タイムライン** | `core/fight/forecast.js`・`review.js`（`diffWithinNoise`）、`match/timeline.js`・`config/timing.js`（持ち主。ADR-0012 追補）、`core/career/timeModel.js`（式だけ。キャリアを回す部分は §7） | P1-U3・`timeline.test`（P1-T1 の計算部分・P1-U7 の時間）・`review.test` | T2a の F2（`timeline` はイベントの形だけに依存） | — |
@@ -30,11 +30,11 @@
 | G1 の準備 | `sim accept`（試合の指標）、E2E-18、`sim one --svg` の見本（企画受け入れの軽量版）、QS-08 を G1 の前に回す | 06 §15.1 P1-A の「終わり」 | B1 | — |
 
 - 規模の目安（エージェントの作業量。初回の見積りで、T1a の実績で直す）: T1a 大、T1b 中、T1c 中〜大、T2a 大、T2b 中、T2c 中、T2d 大、T3a 中、B1 は回数しだい。
-- **T1a は 2 回のワークフロー**（T1a-1 ビルドと E2E の土台 → T1a-2 静的検査。T1_spec §1.1）。
+- **T1a は 2 回のワークフロー**（T1a-1 ビルドと E2E の土台 → T1a-2 静的検査。T1_spec §1.1）。**T1c も 2 回**（T1c-1 ブラウザの基盤と自己診断 → T1c-2 実機の準備〔devcert・serve の https・dev.mjs・手順書・スパイクの PC の結果〕。T1_spec §3.1。v0.9.5）。
 - worktree の分離（07 §2 P1-A）: T1b と T1c、T1c と T2a、T2b・T2c・T2d は互いのファイルが重ならないので並行してよい。**ただし同じ作業ツリーで 2 つの実装のワークフローを同時に回さない**（相手の作りかけで `npm run check` が赤になり、E2E のポートもぶつかる）。並行するときは、タスクごとに git の worktree を分け（作るのはサブPM。ワークフローの中のエージェントは worktree を作らない）、区切りのコミットで本流に合わせる。分けないときは順に回す（推奨の順: T1a-1 → T1a-2 → T1b → T2a → T1c → T2b → T2c → T2d。T1c は DR-0 でユーザーを待つので、T2a の後すぐ）。`core/types.js` は F1 以降テックリードの承認制（§1。型を変えてよいのは一度に 1 タスク）。T2b・T2c・T2d が型の追加を要るときは、テックリードに依頼する。
 
 ## 3. 順序と並行
-- 下の図は依存関係（並行してよい組）。**実際の実行の順は S-009**: 同じ作業ツリーで 1 本ずつ、T1a-1 → T1a-2 → T1b → T1c → T2a → T2b → T2c → T2d → T3a → B1。
+- 下の図は依存関係（並行してよい組）。**実際の実行の順は S-009**: 同じ作業ツリーで 1 本ずつ、T1a-1 → T1a-2 → T1b → T1c（T1c-1 → T1c-2）→ T2a → T2b → T2c → T2d → T3a → B1。
 ```
 T1a ──┬─ T1b ─(F1)─┬─ T2a ─(F2)────────┬─ T2b ─┐
       │            │                     ├─ T2c ─┼─ T2d（全コマンド・ld19 の再現・キャリアのハーネス〔§7〕）─ B1 ─ G1 の準備 ─ 企画受け入れ（軽量）─ G1
@@ -111,3 +111,4 @@ T1a ──┬─ T1b ─(F1)─┬─ T2a ─(F2)────────┬─ 
 | 2026-12-04 06:45 | v0.9 | 初版 |
 | 2026-12-04 07:05 | v0.9.1 | sub-pm・lead-qa の連絡への対応: §1 に仕様の置き場所・時期、実装の担当、企画オーナーが直接直してよい値（S-007）。§7 を「判断待ち」からテックリードの決定（キャリアのハーネス）に。T2d に ld19 の再現（B1 の入口）。§6 の BAL・REQ の行。§8 の 5〜7 |
 | 2026-12-04 07:22 | v0.9.2 | T2 のタスク仕様 `T2_spec.md` v0.9 を作成。F2 の凍結を T2a の完了時に。実行の順は S-009 |
+| 2026-12-04 17:23 | v0.9.3 | リードQA の T1 DoR を受けて: T1c を T1c-1・T1c-2 の 2 回に（§2・§3 の S-009 の順の注）、T1c の行の `devcert.ps1` を `devcert.mjs` に（M-4。T1_spec v0.9.5） |

@@ -299,7 +299,7 @@ g_boxing/
 │  ├─ coverage.mjs                    lcov をモジュール別に集計し、下限で判定（guidelines §7.1）
 │  ├─ replay.mjs                      ジャーナル（受理したコマンドの列）を Node で再現（guidelines §6.3。reduce が要るので T3b）
 │  ├─ portraitSheet.mjs               肖像の見本帳の HTML を作る（QS-06・T-11）
-│  ├─ devcert.ps1                     開発用のローカル https の証明書（I-025 は案A に決定〔D-063〕。§10.4。実行はユーザー）
+│  ├─ devcert.mjs                     開発用のローカル https の証明書（I-025 は案A に決定〔D-063〕。§10.4。Node の crypto だけで、PC の証明書ストアに触れない。T1_spec AC-T1c-13）
 │  ├─ icon.mjs                        アイコン PNG を Node で生成（自前ラスタライザ＋zlib）
 │  ├─ sim.mjs                         バランスシミュ CLI（§11.3）
 │  ├─ sim/                            sets.js・metrics.js・targets.js・report.js・worker.js
@@ -1889,8 +1889,9 @@ export function migrate(raw) {}
     "build:dev": "node tools/build.mjs --dev",
     "dev": "node tools/dev.mjs",
     "serve": "node tools/serve.mjs",
+    "devcert": "node tools/devcert.mjs",
     "lint": "node tools/check.mjs && tsc -p tsconfig.core.json && tsc -p tsconfig.web.json && tsc -p tsconfig.node.json && node tools/build.mjs --check-dist",
-    "test": "node --test --test-reporter=spec \"test/unit/**/*.test.js\"",
+    "test": "node --test --test-reporter=spec \"test/unit/**/*.test.js\" \"test/tools/**/*.test.js\"",
     "check": "node tools/gate.mjs check",
     "verify": "node tools/gate.mjs verify",
     "soak": "node tools/gate.mjs soak",
@@ -1977,7 +1978,7 @@ npm run dev              → esbuild の watch ＋ serve ＋ ライブリロー�
 - Windows の注意（手順書に書く）: ①Wi-Fi のネットワークプロファイルを「プライベート」にする ②初回の Node の通信許可ダイアログで許可（出なかった場合は管理者 PowerShell で `New-NetFirewallRule -DisplayName "ringline-dev" -Direction Inbound -Protocol TCP -LocalPort 5173 -Profile Private -Action Allow`）。
 - **LAN の http は安全なコンテキストではない**: スマホから `http://192.168…` で開くと、Web Share・`storage.persist()`・Wake Lock・（ブラウザによっては）`navigator.audioSession` が使えない。これらは本番（https の静的ホスティング）で最終確認する。Android は `chrome://flags/#unsafely-treat-insecure-origin-as-secure` に開発用 URL を入れれば確認できる（手順書に記載）。iOS には同等の手段が無いので、公開前の確認項目に入れる。
 - `0.0.0.0` で待ち受けるのは開発中だけ。信頼できる LAN でのみ使う（手順書に明記）。配信するのは `dist/` だけで、パスを正規化して root の外を読ませない。GET・HEAD だけ、ディレクトリの一覧は出さない（guidelines §4.8）。
-- **ローカル https（I-025 は案A に決定。PI-010、D-063）**: `tools/devcert.ps1`（Windows 標準の `New-SelfSignedCertificate` だけ。npm の依存は増えない）で開発用のルート証明書とサーバー証明書（SAN に PC の LAN の IP と `<PC名>.local`、用途 serverAuth、有効期間 90 日）を作り、`npm run serve -- --https` で `node:https` から配信する。CA の証明書（公開部分）は LAN の http から iPhone の Safari で開いて（`npm run serve -- --ca <パス>` でその 1 ファイルだけを配信する）プロファイルとして入れ、「設定 > 一般 > 情報 > 証明書信頼設定」で信頼する。証明書と鍵は `.devcert/`（`.gitignore`）に置いてコミットしない。**`devcert.ps1` は Windows の証明書ストア（現在のユーザー）に書くので、実行はユーザー（またはユーザーの承認の後）**。手順は `docs/tech/device_setup.md`（T1c）。鍵は PC から出さず、プロジェクトが終わったら端末から CA を消す（手順書）。これで Web Share・`storage.persist()`・Wake Lock・ホーム画面のアプリ（DEV-06・DEV-13）を実機で確かめられる。案C になった場合は、https が要る確認を公開直前の回（06 §7.3 S5）にまとめる。
+- **ローカル https（I-025 は案A に決定。PI-010、D-063）**: `tools/devcert.mjs`（`npm run devcert`。Node 標準の `node:crypto` だけで X.509 を組み立てる。npm の依存は増えない。**PC の証明書ストアにも OS の設定にも触れない**）で開発用のルート証明書とサーバー証明書（SAN に `localhost`・PC の LAN の IP と `<PC名>.local`、用途 serverAuth、有効期間 90 日、鍵は ECDSA P-256〔`--key rsa` で RSA 2048〕）を作り、**CA の秘密鍵はメモリの中だけに置いてサーバー証明書に署名したら捨てる**（この CA でほかの証明書は作れない。LAN の IP が変わったら作り直して iPhone に入れ直す）。`npm run serve -- --https` で `node:https` から配信する。CA の証明書（公開部分）は LAN の http から iPhone の Safari で開いて（`npm run serve -- --ca <パス>` でその 1 ファイルだけを配信する）プロファイルとして入れ、「設定 > 一般 > 情報 > 証明書信頼設定」で信頼する。証明書とサーバーの鍵は `.devcert/`（`.gitignore`）に置いてコミットしない。リポジトリの中に書くだけなので、実行にユーザーの手は要らない（CA を iPhone で信頼するのはユーザーの判断なので、指紋を見せる）。ワークフローの中では本物の `.devcert/` を作らない（テストは `out/` の下）。手順は `docs/tech/device_setup.md`（T1c-2）。鍵は PC から出さず、プロジェクトが終わったら端末から CA を消す（手順書）。v1.2 までの `devcert.ps1`（`New-SelfSignedCertificate`）は、リードQA の T1 DoR M-4（ユーザーが実行するまで一度も動かない、CA の鍵の扱い）を受けて置き換えた。これで Web Share・`storage.persist()`・Wake Lock・ホーム画面のアプリ（DEV-06・DEV-13）を実機で確かめられる。案C になった場合は、https が要る確認を公開直前の回（06 §7.3 S5）にまとめる。
 
 ---
 
@@ -2200,7 +2201,7 @@ P1-C 育成・キャリア・セーブ（Phase1 完成）───────�
 |---|---|---|---|
 | **T1a 開発の道具** | P1-A | package.json（guidelines §8 の devDependencies を exact で固定）・tsconfig 3 設定・playwright.config（全プロジェクトを定義）、`tools/` の build（CSP ハッシュ・metafile・サイズ予算）・check（LINT-01〜06 と guidelines §10 の lint。DATA-12 の追加）・coverage・gate・budget・icon・serve（http）、`src/index.html`・`main.js`・`app/boot.js`（最小の骨格。**meta・bootFail・セーフモードは入れない**。§5.1）、`config/version.js`、`styles/base.css`、E2E の共通フィクスチャとスモーク | `npm run build` で `dist/index.html` 1 枚（2 回のビルドで一致）／`npm run lint`・`npm test`・`npm run check` がグリーン（sim の段は T2d まで省略）、カバレッジの集計が動く／E2E スモーク（起動・横スクロールなし・外部要求0・コンソールエラー0・CSP 違反0）が iphone13-webkit（390×664）・pixel7-chromium・desktop-chromium・file-chromium で通る／lint の規則と共通フィクスチャに壊し試験。詳細は `docs/tech/tasks/T1_spec.md` §1 |
 | **T1b 決定性の土台** | P1-A | `core/types.js`（F1 分）・`errors.js`・rng・hash（checksum32）・seeds・math・text、`config/` の雛形、`tools/golden.mjs`・`test/fixtures/golden_rng.json`、`test/helpers/builders.js` の骨格 | rng・hash・checksum32・detExp・detLog のゴールデン値を 16 進で固定（標準の FNV-1a の値との突き合わせを含む）／カバレッジ 100・95・100／**F1 の凍結**。詳細は `T1_spec.md` §2 |
-| **T1c ブラウザの基盤と実機の準備** | P1-A | `platform/` の env（`__GAME_ENV__`。`env.calc.js`）・viewport・kv（`kv.calc.js`）・lifecycle・images（プローブだけ）、`app/debug.js`（`__game` v1 の version・ready・scene・errors と `debug.hashFights` の口）・`errors.js`・`log.js`、自己診断 `?selftest=1`（スパイクの画面は `&spike=1`）・`audio/probe.js`、`tools/dev.mjs`・`serve --https`・`--ca`・`devcert.ps1`、`docs/test_reports/spike_P1-A.md`・`docs/tech/device_setup.md` | E2E スモークに `__game` と自己診断を足してグリーン／`__GAME_ENV__` の偽装は `?debug=1` のときだけ／kv・ImageStore の縮退／ゴールデン値が Chromium・WebKit の中で Node と一致／スパイクの PC の分の結果と手順書。file:// と LAN のスマホの起動画面の確認は DR-0（ユーザー）。詳細は `T1_spec.md` §3 |
+| **T1c ブラウザの基盤と実機の準備** | P1-A | `platform/` の env（`__GAME_ENV__`。`env.calc.js`）・viewport・kv（`kv.calc.js`）・lifecycle・images（プローブだけ）、`app/debug.js`（`__game` v1 の version・ready・scene・errors と `debug.hashFights` の口）・`errors.js`・`log.js`、自己診断 `?selftest=1`（スパイクの画面は `&spike=1`）・`audio/probe.js`、`tools/dev.mjs`・`serve --https`・`--ca`・`devcert.mjs`、`docs/test_reports/spike_P1-A.md`・`docs/tech/device_setup.md` | E2E スモークに `__game` と自己診断を足してグリーン／`__GAME_ENV__` の偽装は `?debug=1` のときだけ／kv・ImageStore の縮退／ゴールデン値が Chromium・WebKit の中で Node と一致／スパイクの PC の分の結果と手順書。file:// と LAN のスマホの起動画面の確認は DR-0（ユーザー）。詳細は `T1_spec.md` §3 |
 | **T2a 試合エンジン（選択肢なし）** | P1-A | `core/fight/api.js`（03 §3.3。予報・答え合わせはシグネチャだけ）・`test/fixtures/match_*.json` と `core/fight/*`（state・tick・actions・combat・stamina・flow・down・scoring・rounds・markers・recorder。回復・ボディを含む）、`config/fight.js`、`data/styles・tactics・traits`、`simulateFight`（`choices:'off'`）・`hashMatch`、`debug.hashFights` の本実装 | P1-U1（選択なし）・P1-U2・P1-U4・回復のユニット（full）／乱数の引き順を `tick.js` に明記し 1 tick の回数をテスト／試合のゴールデン値／**E2E-18**（Chromium・WebKit の中のハッシュ ＝ Node） |
 | **T2b 選択肢とオート** | P1-A | `core/fight/choices.js`・`modifiers.js`・`eligible.js`（Effect の形）、`data/choices.js`（`EFFECT_KEYS`）、`applyChoice`・`autoChoice`・`replay`（`ReplayMismatchError`）、`choiceMode:'auto'` | P1-U5・P1-U7（QU-09。SPEC-01・05 の性質テスト）・P1-U1（ランダムな選択ログ、full） |
 | **T2c 予報・答え合わせ・タイムライン** | P1-A | `core/fight/forecast.js`・`review.js`（共通乱数・`diffWithinNoise`）、`match/timeline.js`・`config/timing.js`（持ち主）、`core/career/timeModel.js`（式） | P1-U3・`timeline.test`（P1-T1 の計算部分）・`review.test` |
@@ -2281,7 +2282,7 @@ P1-C 育成・キャリア・セーブ（Phase1 完成）───────�
 | Q-14 | WebKit の E2E の意味 | 決定（エンジンとしての確認） | §11.4 |
 | Q-15 | GDD §2.7 の JSDoc | 決定（型の正は 03 §2） | §2 |
 | Q-16 | devDependency の追加 | 決定（D-015、ADR-0008。`@types/node` も追加） | §10.1 |
-| Q-17 | https が要る実機確認 | **決定（D-063）**: 案A（PC のローカル https。外部に公開しない）。道具は T1c（`tools/devcert.ps1`・`serve --https`）、手順は `docs/tech/device_setup.md` | §10.4 |
+| Q-17 | https が要る実機確認 | **決定（D-063）**: 案A（PC のローカル https。外部に公開しない）。道具は T1c-2（`tools/devcert.mjs`・`serve --https`。T1_spec v0.9.5 で ps1 から置き換え）、手順は `docs/tech/device_setup.md` | §10.4 |
 
 **v1.2 で挙げた判断待ち（R-1〜R-6）の状態**
 | # | 事項 | 状態 | 本書の反映先 |
@@ -2324,3 +2325,4 @@ P1-C 育成・キャリア・セーブ（Phase1 完成）───────�
 | 2026-12-04 | v1.2（P1-A のタスク分割の 3） | §10.1 の `tsconfig.node.json` の対象から既存の道具とわざと違反した入力を除く。T1a は 2 回のワークフロー（T1a-1・T1a-2）で実装（`T1_spec.md` v0.9.2） |
 | 2026-12-04 | v1.2（P1-A のタスク分割の 4） | F2 の凍結を T2a の完了時に（S-009 で順に回すため）。§1.3 の math.js から gaussApprox を外した（T1_spec §2.1）。T2 のタスク仕様 `docs/tech/tasks/T2_spec.md` v0.9 |
 | 2026-12-04 | v1.2（文言のトーン） | §11.2 の `data.text.test.js`: 文言データに `tone`（`'humor'\|'serious'\|'light'`）を足した（guidelines T-12、TL-9） |
+| 2026-12-04 17:23 | v1.2（ローカル https の道具） | 版の番号は上げない。リードQA の T1 DoR M-4 を受けて、§1.3・§10.1・§10.4・§12.2 の T1c・§15 Q-17 の `tools/devcert.ps1` を `tools/devcert.mjs`（Node の crypto だけ。PC の証明書ストアに触れず、CA の秘密鍵はファイルに書かない）に置き換え、scripts に `devcert` を足した。詳細は T1_spec v0.9.5 AC-T1c-13。あわせて `test` の script に道具のテスト（`test/tools/**`）を足した（T1_spec AC-T1a-06） |

@@ -1,7 +1,7 @@
 # T1 基盤（T1a・T1b・T1c）のタスク仕様（DoR 用）
 
-- 版: **v0.9.4（案）**／作成: 2026-12-04 06:55・更新: 2026-12-04 17:14（変更履歴）／作成者: テックリード（`tech-lead`）
-- 状態: **リードQA の DoR 判定あり**（`docs/qa/reviews/task_T1_2026-12-04.md`、17:08。T1a-1 は条件付き通過〔M-1〕、T1a-2・T1b は通過、T1c は条件付き通過〔M-2〜M-4〕）。v0.9.4 で §1（T1a）の指摘〔M-1・m-1〜m-4 の T1a の分〕を反映し、§1 はこれで固める。§2〜§4 の指摘は v0.9.5 で反映する（T1b・T1c の起動の前）。分割の全体は `docs/tech/tasks/P1-A_tasks.md`。
+- 版: **v0.9.5（案）**／作成: 2026-12-04 06:55・更新: 2026-12-04 17:23（変更履歴）／作成者: テックリード（`tech-lead`）
+- 状態: **リードQA の DoR 判定あり**（`docs/qa/reviews/task_T1_2026-12-04.md`、17:08。T1a-1 は条件付き通過〔M-1〕、T1a-2・T1b は通過、T1c は条件付き通過〔M-2〜M-4〕）。v0.9.4 で §1（T1a）の指摘〔M-1・m-1〜m-4 の T1a の分〕を反映し、§1 を固めた。v0.9.5 で §2〜§4 の指摘〔M-2〜M-4・m-4 の §3.3・m-5〜m-9・Q-1・Q-2〕を反映した（リードQA の解消の確認待ち）。分割の全体は `docs/tech/tasks/P1-A_tasks.md`。
 - 正の文書: 03 v1.2（§1.3 ディレクトリ・§3.1〜§3.2・§5.1・§5.6・§7.7・§10・§11・§12〜§14）、`docs/tech/guidelines.md`（§1・§2・§4・§5・§6.2・§7・§8・§10）、ADR-0001〜0015、06（§5.3・§7.1・§9・§13.3）。本書は「T1 で何を作り、何で完了とするか」だけを書き、数値はそれらを参照する。
 - 書き方: 各サブタスクを qa/README §6.1 の 8 項目の順に書く。受け入れ基準の ID は `AC-T1x-nn`。
 
@@ -33,7 +33,7 @@
 | AC-T1a-03 | dist の head: `<meta charset>` が最初、CSP メタが 2 番目で、どの `script`・`style`・`link` よりも前。CSP の文字列が guidelines §4.2 の本番の文字列と完全に一致し、`script-src` のハッシュがインラインの `<script>` 1 本の SHA-256 と一致（`</script`・`<!--` の置換の後の本文）。viewport（`viewport-fit=cover`）・`apple-mobile-web-app-*`・`theme-color`・data URI のマニフェスト・アイコン（SVG と PNG の 180・192・512）がある（03 §5.6(1)、LINT-02・03） |
 | AC-T1a-04 | `npm run lint` が 60 秒以内に緑。中身は guidelines §10 の ①〜③（静的検査・tsc 3 設定・dist の検査）。**検査の規則ごとに、違反を含む小さな入力で落ち、違反の無い入力で通るテスト**が `test/tools/check.test.js` にある（規則の一覧は §1.4） |
 | AC-T1a-05 | サイズ予算（guidelines §1.1 の Phase1: 生 警告 0.8MB・失敗 1.0MB、gzip -9 失敗 300KB。値は `tools/budget.mjs` の 1 か所）を超える入力で `--check-dist` が落ち、警告の値で警告を出す（テストで確かめる）。`dist/build-report.json` にモジュール別の大きさの上位 20 件と import グラフ、**Node と esbuild の版、dist の SHA-256 と大きさ**がある（PNG の圧縮は Node の zlib の版で変わりうるので、ゲートの記録で同じ dist を作り直せるように版を残す） |
-| AC-T1a-06 | `npm test` が `node:test` で `test/unit/**/*.test.js` を回す。`tools/coverage.mjs` が lcov から guidelines §7.1 の表のモジュール別の判定をして `coverage/summary.md` を出す。**表の対象のファイルをテストが import しないとき、0% として不合格にする**（テストで確かめる）。行・分岐・関数の 3 つを見る。lcov の `\` を `/` に直して照合する |
+| AC-T1a-06 | `npm test` が `node:test` で `test/unit/**/*.test.js` と `test/tools/**/*.test.js`（道具のテスト。`test/tools/fixtures/**` には `*.test.js` の名前のファイルを置かない）を回す（`check` の ② も同じ。03 §10.1 の `test` の script と guidelines §10 の `npm test` の行も同じに直した。v0.9.5 で抜けを埋めた。基準は変えない）。モジュール別のカバレッジの判定の対象は `src/` だけ。`tools/coverage.mjs` が lcov から guidelines §7.1 の表のモジュール別の判定をして `coverage/summary.md` を出す。**表の対象のファイルをテストが import しないとき、0% として不合格にする**（テストで確かめる）。行・分岐・関数の 3 つを見る。lcov の `\` を `/` に直して照合する |
 | AC-T1a-07 | `npm run check` が ①`lint` ②ユニット quick＋カバレッジ ③`sim smoke`（T2d までは「省略（T2d で有効）」と表示）④E2E スモークの順に回り、**各段の所要時間と合否の表**を出す。②は試合のファイル（guidelines §7.3 の一覧）が変わったとき `TEST_TIER=full` にする。**変わったかは、リポジトリの根（`git rev-parse --show-toplevel`）で実行した `git diff --name-only HEAD`（ステージ済み・未ステージ）と `git ls-files --others --exclude-standard`（追跡していない新しいファイル。S-009 ではタスクの間、新しいファイルは未コミットのまま残る）を合わせて見る**。git が使えない・リポジトリの中でない・HEAD が無いときは **full に倒し**、段の表に理由を出す。判定の関数（パスの一覧 → full か）と、一覧を集める関数（git の実行を差し替えられる形）をテストで確かめる。ケースに「追跡していない `src/core/fight/x.js` だけで full」「git が失敗して full」「試合の外のファイルだけで quick」を含める（リードQA M-1）。全体で 7 分以内（目標 5 分） |
 | AC-T1a-08 | E2E スモーク（guidelines §10 の「T1〜T7 の間」）が **iphone13-webkit 390×664・pixel7-chromium 412×915・desktop-chromium 1366×768・file-chromium 1366×768** で緑: 起動 → タイトルが見える、`document.documentElement.scrollWidth ≤ clientWidth`、コンソールの error 0・`pageerror` 0・外部への要求 0・CSP 違反 0・`performance.getEntriesByType('resource')` に外部の URL なし |
 | AC-T1a-09 | **共通フィクスチャの壊し試験**: テストの中でわざと外部への要求（例 `https://example.invalid/x.png` の `<img>`）と CSP 違反（インラインのイベント属性）を起こすと、フィクスチャが要求を止めて記録し、そのテストを落とす（`test.fail()` で期待どおりに落ちることを確かめる）。`playwright.config.mjs` に 03 §11.4 の全プロジェクトを定義する（スモークで回すのは上の 4 つ） |
@@ -106,7 +106,7 @@ REQ-008（単一 HTML。SC-01）・REQ-009（外部通信ゼロ。SC-01・02、�
 | AC-T1b-02 | `test/fixtures/golden_rng.json` に次を固定し、テストが一致を確かめる: `hash32(1,'fight',1)` ほか 10 組以上（0・`Number.MAX_SAFE_INTEGER`・負の整数・空文字・STREAMS の全種を含む）、`createRng(s)` の最初の 5 値（s＝0・1・0xFFFFFFFF・`hash32(1,'fight',1)`）を**16 進のビット列**で、`int`・`weighted` の固定の出力、`checksum32` の既知ベクトル（空・ASCII・**日本語**・サロゲートペア〔絵文字〕・1 万字）、`hashBytes`・`hex32`、`detExp`・`detLog` の固定の出力（16 進のビット列）、`seedToCode` の例 |
 | AC-T1b-03 | **外の基準との突き合わせ**: `hashBytes` の FNV-1a の部分が、標準の FNV-1a 32bit の公開されている値と一致する（例: バイト列 "a" の FNV-1a は 0xe40c292c なので `hashBytes` は `fmix32(0xe40c292c)`）。ゴールデン値が自分の実装の写しだけにならないようにする |
 | AC-T1b-04 | `hash32` は ASCII 以外の文字・0x20〜0x7E の外の文字（区切りの U+001F を含む）・安全でない整数・小数・NaN・オブジェクトで `InvalidDataError`（`code` つき）を投げる。`checksum32` は任意の文字列で投げない |
-| AC-T1b-05 | `createRng`: `int(lo, hi)` が範囲内（quick 10 万回／full 100 万回）、`weighted` は重み 0 を選ばず、合計 0 で `InvariantError`、分布が χ² の目安に入る。`getState`→`rngFromState` で続きの列が一致する |
+| AC-T1b-05 | `createRng`: `int(lo, hi)` が範囲内（quick 10 万回／full 100 万回）、`weighted` は重み 0 を選ばず、合計 0 で `InvariantError`。**分布の χ² 検定**: `int(0, 9)` の 10 区分（自由度 9）と `weighted([1, 2, 3, 4])` の 4 区分（自由度 3）で、χ² 統計量が有意水準 0.001 の臨界値（自由度 9 は 27.877、自由度 3 は 16.266）未満（quick 10 万回／full 100 万回。シードは固定してテストに書くので結果は揺れない。リードQA m-6）。`getState`→`rngFromState` で続きの列が一致する |
 | AC-T1b-06 | `seedToCode`⇔`codeToSeed` の往復（ランダムな 1 万個の uint32 と 0・0xFFFFFFFF）。不正な長さ・文字・検査文字は `null`。小文字と Crockford の読み替え（O→0、I・L→1）を受ける。35bit のうち uint32 を超える値は `null` |
 | AC-T1b-07 | `detExp`・`detLog` の精度: [−700, 700]（exp）・(0, 1e300]（log）の一様と境界の点で `Math.exp`・`Math.log` との相対誤差 1e−13 以下（テストの中では `Math.exp` を使ってよい）。範囲外・NaN・0 以下の log は `InvariantError` |
 | AC-T1b-08 | `normalizeName`: guidelines §4.3 D3 の手順。性質テスト（quick 2,000／full 20,000 のランダムな Unicode 列）で、出力が書記素 16・UTF-16 64 以下、制御文字・双方向の制御文字・U+FEFF が無い、**2 回かけても同じ**（冪等）。`isStoredNameValid` は `normalizeName` の出力に必ず true |
@@ -114,7 +114,7 @@ REQ-008（単一 HTML。SC-01）・REQ-009（外部通信ゼロ。SC-01・02、�
 | AC-T1b-10 | `npm run lint` が緑（LINT-08 の禁止 API。`text.js` の例外以外は 0 件） |
 
 ### 2.3 トレース
-REQ-016・017（シード共有・再開の土台）、REQ-039（名前。QU-06 の土台）、GDD §3.10（乱数・ハッシュの定義は 03 に委任）、03 §11.2 の `rng.test.js`・`hash.test.js`・`math.test.js`・`text.test.js`。
+REQ-039（名前。QU-06 の土台）、GDD §3.10（乱数・ハッシュの定義は 03 に委任）、03 §3.1（`rngFromState` による再開・`seedToCode` を含む）、03 §11.2 の `rng.test.js`・`hash.test.js`・`math.test.js`・`text.test.js`。シードの共有・再開に当たる REQ は無い（v0.9.4 までの「REQ-016・017」は誤り。リードQA Q-1）。
 
 ### 2.4 関連する品質リスクと対処
 | QR | 対処 |
@@ -146,29 +146,36 @@ U1 境界値（0・0xFFFFFFFF・`MAX_SAFE_INTEGER`・空文字・64/65 文字・
   - `src/platform/images/store.js`（**プローブだけ**: IndexedDB の open に 2 秒のタイムアウト→1 回だけ再試行→テスト用の記録の put/get/delete→`idb`、だめなら localStorage の書き込みテスト→`ls`、だめなら `mem`。03 §7.7）。読み書きの本体（put・get・usage など）は T6。
   - `src/app/errors.js`（`window.onerror`・`unhandledrejection`・`securitypolicyviolation` を最新 100 件のリングバッファに。guidelines §5.6）・`src/app/log.js`（guidelines §5.7）。
   - `src/app/debug.js`（`window.__game` v1 の骨格。§3.7）。
-  - 自己診断 `?selftest=1`（`src/app/selftest.js`。DOM だけの 1 画面。§3.4）と、音の確かめ `src/audio/probe.js`（AudioContext を最初のタップで作って resume するだけ。音の本体は T7）。
-  - `tools/dev.mjs`（esbuild の watch＋serve＋`/__reload` の SSE）、`tools/serve.mjs` の `--https`（`node:https`。証明書と鍵は `.devcert/` から読む）と `--ca <path>`（iPhone に入れる CA の証明書〔公開部分〕を 1 つのパスでだけ配信）、`tools/devcert.ps1`（03 §10.4。Windows 標準の `New-SelfSignedCertificate` だけ）。
+  - 自己診断 `?selftest=1`（`src/app/selftest.js`。DOM だけの 1 画面。§3.4）と、音の確かめ `src/audio/probe.js`（AudioContext を最初のタップで作って resume し、0.3 秒の試験音を鳴らす・`audioSession` の切り替え・`statechange` の記録。AC-T1c-15。音の本体は T7）。
+  - `tools/dev.mjs`（esbuild の watch＋serve＋`/__reload` の SSE）、`tools/serve.mjs` の `--https`・`--cert-dir <dir>`（既定 `.devcert/`。`node:https`。AC-T1c-09）と `--ca <file>`（iPhone に入れる CA の証明書〔公開部分〕を 1 つのパスでだけ配信）、**`tools/devcert.mjs`**（Node 標準の `node:crypto` だけで開発用の CA とサーバー証明書を作る。**PC の証明書ストアにも OS の設定にも触れず、CA の秘密鍵はファイルに書かない**。AC-T1c-13。v0.9.4 までの `devcert.ps1` を置き換えた。リードQA M-4）、`package.json` の scripts に `devcert`。
   - `docs/test_reports/spike_P1-A.md`（03 §14 の S-1〜S-8 のうち PC で確かめられる分の結果。実機の分は「DR-0 で確かめる」と書く）と、**実機の手順書 `docs/tech/device_setup.md`**（LAN の URL の開き方・Windows のファイアウォール・ローカル https の証明書の作り方と iPhone での信頼のさせ方と後片付け・自己診断のスクリーンショットの送り方）。リードQA の `docs/qa/device_checklist.md`（06 §7.3）はこれを参照する。
 - 作らないもの: レイアウトモード・tier（T4a）、ImageStore の読み書き（T6）、音のエンジン（T7）、セーフモード（P1-A_tasks §4 ①）、`persist()` を自動で呼ぶこと（guidelines §4.7 T2。自己診断はボタンを押したときだけ）。
+- **実装の単位**（T1a と同じく 2 回に分ける。受け入れ基準は変えない）:
+  - **T1c-1 ブラウザの基盤と自己診断**: `src/platform/**`（env・viewport・kv・lifecycle・images のプローブ）、`src/app/errors.js`・`log.js`・`debug.js`・`selftest.js`、`src/audio/probe.js`、`src/config/storage.js` の雛形、それぞれのユニットと E2E。AC-T1c-01〜08・11・14・15。
+  - **T1c-2 実機の準備**: `tools/devcert.mjs`、`tools/serve.mjs` の `--https`・`--cert-dir`・`--ca`、`tools/dev.mjs`、`test/tools/devcert.test.js`・`serve` の https のテスト、`docs/tech/device_setup.md`、`docs/test_reports/spike_P1-A.md`（T1c-1 の自己診断を PC で回した結果）。AC-T1c-09・10・12・13。
+  - 順序: T1b → T1c-1 → T1c-2（S-009 の順の更新はサブPM）。
 
 ### 3.2 受け入れ基準
 | ID | 基準 |
 |---|---|
 | AC-T1c-01 | E2E スモーク（T1a の 4 プロジェクト）に足して緑: `__game.apiVersion === 1`、`__game.version` に app・engine・schema・phase・build、`await __game.ready` が解決、`__game.scene() === 'title'`、`__game.errors()` が空。CSP 違反の検査を `__game.errors()` に切り替える |
-| AC-T1c-02 | `?selftest=1` が 4 プロジェクトで例外 0 で表示され、§3.4 の全項目に値か「未対応」「未実装（T○）」が出る |
+| AC-T1c-02 | `?selftest=1` が 4 プロジェクトで例外 0 で表示され、§3.4 の全項目（保存領域の印・音・ライフサイクルを含む）に値か「未対応」「未実装（T○）」が出る |
 | AC-T1c-03 | `?debug=1` を付けて `page.addInitScript` で `window.__GAME_ENV__ = {ios:true, standalone:true}` を置くと、`<html>` の `data-*` と `__game.debug.env()` の値に重なる。`?debug=1` が無いと重ならない（本番で偽装できない。guidelines §6.2） |
 | AC-T1c-04 | `env.calc.js` のユニット: iPhone・iPadOS（Macintosh かつ `maxTouchPoints>1`）・macOS の Safari・Android の Chrome・Windows の Chrome/Edge・代表的なアプリ内ブラウザ（LINE・Instagram など）の UA で、ios・webkitItp・android・inApp が期待どおり（G0 r2 DATA-09） |
-| AC-T1c-05 | `kv.calc.js` のユニット: 容量不足の 3 種（name・code 22・code 1014）が `'quota'`、それ以外が `'unavailable'`・`'unknown'` に分かれる。E2E: localStorage を使えなくした状態（`addInitScript` で `setItem` が投げる）で起動しても例外 0 で `__game.debug.storage.mode()` が kv のメモリ縮退を返す |
-| AC-T1c-06 | ImageStore のプローブ: Chromium の http で `idb`、IndexedDB を使えなくした状態で `ls`、両方だめで `mem` になる（E2E で `addInitScript` による障害の注入）。プローブは起動を待たせない（`app:ready` の後に完了してよい。guidelines §1.2） |
+| AC-T1c-05 | `kv.calc.js` のユニット: 容量不足の 3 種（name・code 22・code 1014）が `'quota'`、それ以外が `'unavailable'`・`'unknown'` に分かれる。E2E: localStorage を使えなくした状態（`addInitScript` で `setItem` が投げる）で起動しても例外 0 で `__game.debug.storage.mode()` が kv のメモリ縮退を返す。**kv のプローブの試験用のキーは `ringline.probe`（名前は `config/storage.js`）で、プローブの後に必ず消す**（リードQA m-9） |
+| AC-T1c-06 | ImageStore のプローブ: Chromium の http で `idb`、IndexedDB を使えなくした状態で `ls`、両方だめで `mem` になる（E2E で `addInitScript` による障害の注入）。プローブは起動を待たせない（`app:ready` の後に完了してよい。guidelines §1.2）。**プローブの試験用の記録は `ringline` DB の `images` の id `__probe__` で、プローブの後に必ず消す**。E2E（Chromium）で、プローブの完了の後に localStorage に `ringline.probe`・`ringline.spike.*` が無く、`images` が 0 件であることを確かめる（リードQA m-9。保存領域の印〔AC-T1c-14。`ringline.mark`・DB `ringline-mark`〕はボタンを押したときだけ書くので対象外） |
 | AC-T1c-07 | `debug.hashFights({seeds, R})` の口がある（T1 の時点では T1b のゴールデン値の計算を返す。T2a が試合の計算に差し替える）。Chromium と WebKit の中の値が Node の `golden_rng.json` と一致する（E2E。E2E-18 の土台） |
 | AC-T1c-08 | QE-16 の「起動だけの版」: 読み込んだ後に `context.setOffline(true)` にしても、`__game.debug.hashFights` とタイトルが動き、外部への要求 0 |
-| AC-T1c-09 | `npm run serve -- --https`（証明書がある場合）で PC の Chrome から `https://localhost:<port>/` が開ける（証明書を PC で信頼していない警告は可）。証明書が無いときは手順書の場所を出して終わる。`--ca` は指定した 1 ファイルだけを配信し、ほかのパスは http と同じ制限 |
-| AC-T1c-10 | `tools/dev.mjs`: `src/` を保存すると 2 秒以内に開いているページが読み直される（手で確かめて記録。`dist` の本番のビルドには影響しない＝AC-T1a-11） |
+| AC-T1c-09 | `tools/serve.mjs --https --cert-dir <dir>`: `<dir>` の `server.crt`・`server.key` で `node:https` から配信する。**テストで機械で確かめる**: AC-T1c-13 の道具で `out/test/` の下に作った証明書を使い、`127.0.0.1` のポート 0（空いているポート）で起動して、`ca.crt` を `ca` に渡した**検証を省かない** https の要求（`rejectUnauthorized:false` を使わない）で、`servername` を `localhost` にした要求と、`127.0.0.1` に `servername` なしの要求（IP の SAN で照合される。iPhone は LAN の IP で開くので、DR-0 で効くのはこちら）の両方で `GET /` が 200。逆に、`servername` を SAN に無い名前（例 `example.com`）にすると `ERR_TLS_CERT_ALTNAME_INVALID`、`ca` を渡さないと検証の失敗になる（Node 22 で IP の SAN の照合と両方の失敗を手元で確かめた）。証明書が無いときは `docs/tech/device_setup.md` の場所を出して終了コード 1 で終わる。`--ca <file>` は http・https のどちらでも、その 1 ファイルだけを `/ringline-dev-ca.crt` で `Content-Type: application/x-x509-ca-cert` で配信し、ほかのパスは AC-T1a-10 と同じ制限（リードQA M-4 ③） |
+| AC-T1c-10 | `tools/dev.mjs`: `src/` を保存すると 2 秒以内に開いているページが読み直される（手で確かめて記録。`dist` の本番のビルドには影響しない＝AC-T1a-11）。**記録は完了の申告の AC ごとの証拠に書き、テックリードが `docs/tech/reviews/code_T1c-2_<日付>.md` に写す**（リードQA Q-2。`spike_P1-A.md` はスパイクの結果だけ） |
 | AC-T1c-11 | カバレッジ: `src/platform/*.calc.js` が guidelines §7.1 の `*.calc.js` の行（行 80・分岐 70・関数 85）を満たす |
-| AC-T1c-12 | `docs/test_reports/spike_P1-A.md` に PC の結果（S-1: Chrome・Edge の https と file:// の IndexedDB の可否・100 枚〔約 5MB〕の保存、S-2: localStorage の実効の上限と例外、S-7: PC の fps の基準）と、実機の項目の一覧（DR-0 で確かめる）がある。`docs/tech/device_setup.md` がある |
+| AC-T1c-12 | `docs/test_reports/spike_P1-A.md` に PC の結果（S-1: Chrome・Edge の https〔証明書は `npm run devcert -- --out out/devcert-pc` で作ったもの。PC では信頼させず、Playwright の `ignoreHTTPSErrors` か警告を越えて開く〕と file:// の IndexedDB の可否・100 枚〔約 5MB〕の保存、S-2: localStorage の実効の上限と例外、S-7: PC の fps の基準）と、実機の項目の一覧（DR-0 で確かめる）がある。`docs/tech/device_setup.md` に、LAN の URL の開き方・Windows のファイアウォール・`npm run devcert` と作られるもの（指紋の見比べ方）・iPhone での CA の入れ方と信頼のさせ方・**消し方（古いプロファイルを先に消す）**・LAN の IP が変わったときの作り直し・自己診断のスクリーンショットの送り方・保存領域の印と音の手順（§4）がある |
+| AC-T1c-13 | **`tools/devcert.mjs`**（Node 標準の `node:crypto`・`node:os`・`node:fs` だけ。ASN.1 DER の組み立てを自前で書く。依存を足さない〔ADR-0008〕。リードQA M-4）: ①`--out <dir>`（既定 `.devcert/`）に `ca.crt`（CA の公開部分。PEM）・`server.crt`・`server.key`（PEM）・`info.json`（作成日時・期限・SAN の一覧・鍵の種類・CA とサーバーの証明書の SHA-256 の指紋）の 4 つだけを書く。**CA の秘密鍵はメモリの中だけに置き、サーバー証明書に署名したら捨てる（ファイルにもストアにも書かない）**。`--out` に既にファイルがあれば `--force` が無い限り何も書かずに終了コード 1 ②CA: 自己署名、basicConstraints CA:TRUE・pathLen 0（critical）、keyUsage keyCertSign・cRLSign（critical）、subjectKeyIdentifier、有効 90 日、subject の CN は `Ringline Dev CA <作成日>`。名前の制約（nameConstraints）は付けない（CA の鍵を残さないので守る相手がなく、iOS での扱いが DR-0 まで確かめられない失敗の原因を増やすだけ）③サーバー: subject の CN は `localhost`（空にしない）、subjectAltName に `localhost`・`127.0.0.1`・`<PC名>.local`（PC 名が DNS の名前に使えない文字を含むときは入れずに表示で知らせる）・`os.networkInterfaces()` の IPv4（非内部）の全部（`--ip a,b` で置き換え）、extKeyUsage serverAuth、keyUsage digitalSignature（critical）、basicConstraints CA:FALSE、authorityKeyIdentifier、有効 90 日（iOS の上限 825 日の内）、署名は SHA-256 ④鍵は既定で ECDSA P-256、`--key rsa` で RSA 2048（iOS が ECDSA を受けなかったときの控え）⑤`--dry-run` は作る中身（SAN・期間・鍵の種類・出力先）を JSON で出し、何も書かない ⑥**テスト**（`test/tools/devcert.test.js`。出力は `fs.mkdtempSync('out/test/devcert-')` の下で実行ごとに一意。`test-results/` は Playwright が実行のたびに消すので使わない。`out/` は消さずに残る〔`.gitignore`〕）: ec と rsa の両方で、`X509Certificate` で読めて `ca.ca === true`・`server.ca === false`・`server.checkIssued(ca)`・`server.verify(ca.publicKey)`・`ca.verify(ca.publicKey)`、SAN に `--ip` で渡した IP と `localhost` がある、`server.keyUsage` に serverAuth（1.3.6.1.5.5.7.3.1）、期間が 90 日、`server.key` の公開鍵がサーバー証明書の公開鍵と一致し CA の公開鍵と違う、出力先に秘密鍵（`PRIVATE KEY` を含むファイル）が `server.key` の 1 つだけ、`--dry-run` で何も書かない、`--force` が無いと上書きしない。AC-T1c-09 の https の要求がこの証明書で通る ⑦**ワークフローの中では本物の `.devcert/` を作らない**（テストは `out/` の下だけ）。本物は §4 の手順 |
+| AC-T1c-14 | **自己診断の「保存領域の印」**（リードQA M-2。DEV-13・QR-049）: 「印を書く」で、kv の `ringline.mark`（`ringline.spike.*` の外。S-2 の後片付けに巻き込まれないため）と、IndexedDB の DB `ringline-mark` の store `mark`（**製品の `ringline` DB には書かない**。起動の掃除〔03 §5.1 手順 6〕と usage に巻き込まないため）の両方に `{at: ISO 8601 の時刻, where: 'tab'・'standalone'・'file'・'other', browser: UA の短い名}` を書く。ページを開いたときと「印を読む」で、kv・IDB それぞれの有無・時刻・書いた場所を表示する（読むだけで書かない）。「印を消す」で両方を消す（IDB は `deleteDatabase('ringline-mark')`）。S-1 のスパイクは別の DB `ringline-spike` を使い、S-2 は自分が書いたキーだけを消す（接頭辞で消さない）ので、どちらも印を消さない。E2E（Chromium）: 書く → 読み直した後に表示される → 消す → 無いと表示される。印は押したときだけ書く（AC-T1c-05・06 の「残らない」の対象外） |
+| AC-T1c-15 | **自己診断の「音」**（リードQA M-3。S-6・QR-010）: ①「鳴らす」: 最初のタップで AudioContext を作って resume し、0.3 秒の試験音（OscillatorNode の正弦波 440Hz、GainNode で 0.01 秒のフェードイン・アウト、音量 0.2）を鳴らす ②「playback にしてから鳴らす」: `navigator.audioSession` があれば `type = 'playback'` にしてから ① と同じ音（無ければ「未対応」）。`audioSession.type` の今の値を表示する ③AudioContext の `statechange` を、時刻（`performance.now()` の秒）と `state`（`interrupted` を含む）つきで最新 20 件記録して表示し、書き出しの JSON に含める ④一度 playback にするとそのページでは戻らないので、画面に「既定と比べるときはページを読み直してから」と出す。E2E（Chromium）: ① を押して例外 0、`state` が `running`、statechange の記録が 1 件以上、`audioSession` は「未対応」と表示される（WebKit のエミュレーションでは例外 0 だけを見る）。音声ファイルを使わない（LINT-04） |
 
 ### 3.3 トレース
-REQ-009（外部通信ゼロ・オフライン。QE-16 の起動版）、REQ-031（WebKit・Chromium）、REQ-033（`--app-h`・安全領域の土台）、REQ-041・042（https・ホーム画面。DR-0／DR-5 の前倒し）、REQ-044（LAN の手順書。DEV-01）、REQ-045（file:// の保存の縮退）、REQ-046（保存の縮退の表示の土台）。06 §7.3 DR-0・§13.4 DEV-01・DEV-06・DEV-13（https の環境）。ADR-0012（QE-04 の T1 の口、QE-16 の T1 の版）。
+REQ-009（外部通信ゼロ・オフライン。QE-16 の起動版）、REQ-031（WebKit・Chromium）、REQ-033（`--app-h`・安全領域の土台）、REQ-041・042（https・ホーム画面。DR-0／DR-5 の前倒し）、REQ-044（LAN の手順書。DEV-01）、REQ-045（file:// の保存の縮退）、REQ-046（保存の縮退の表示の土台）、REQ-071（実機は iPhone。DR-0 の準備。リードQA m-4）、REQ-024（音の可否の確かめ。本体は T7）。06 §7.3 DR-0・§13.4 DEV-01・DEV-06・DEV-13（https の環境）。ADR-0012（QE-04 の T1 の口、QE-16 の T1 の版）。
 
 ### 3.4 自己診断 `?selftest=1` の項目（guidelines §1.7、03 §11.5）
 | 項目 | 中身 |
@@ -177,10 +184,12 @@ REQ-009（外部通信ゼロ・オフライン。QE-16 の起動版）、REQ-031
 | 環境 | `env` の判定（ios・webkitItp・android・standalone・inApp・touch・file・secureContext）と UA |
 | 画面 | `innerWidth×innerHeight`、`visualViewport` の大きさ、`--app-h`、安全領域の 4 値、DPR |
 | 保存 | kv のプローブの結果、ImageStore のプローブの結果と所要時間、`navigator.storage.persisted()`・`estimate()`（使えれば）。**`persist()` は「persist() を試す」ボタンを押したときだけ**呼び、meta には書かない |
+| 保存領域の印 | AC-T1c-14（印を書く・読む・消す。タブとホーム画面のアプリで保存領域が分かれるかを見る。手順は §4 の DR-0） |
 | 決定性 | T1b のゴールデン値をこの端末で計算した結果と期待値の一致（OK／NG と 16 進の値）。T2a の後は試合のハッシュも |
-| 音 | 「音を確かめる」ボタン: AudioContext を作って resume → `state`、`navigator.audioSession` の有無（T7 の前の確かめ） |
-| 性能 | 起動（`boot:start`→`app:ready`）の時間、簡単な Canvas のアニメを 3 秒回した fps。予報 200 本の時間は「未実装（T2c）」 |
-| スパイク（`&spike=1` のときだけ） | S-1 IndexedDB に 100 枚（約 5MB）書いて読んで消す、S-2 localStorage の実効の上限を測って消す（キーは `ringline.spike.*` だけ。file:// では保存領域がほかの HTML と共通なので、最後に必ず消す）、S-4 JSON のファイルの選択・`navigator.share({files})`・`<a download>`、S-5 画像を 1 枚選んでデコードの時間・寸法・向き、S-8 名前の入力欄（キーボードの表示中の `--app-h`） |
+| 音 | AC-T1c-15（試験音・playback にしてから鳴らす・`statechange` の記録・`audioSession` の有無と今の値） |
+| 性能 | 起動（`boot:start`→`app:ready`）の時間。Canvas の簡単なアニメを 3 秒回した fps を、**DPR の倍率（`width` = CSS の幅 × `devicePixelRatio`）と倍率 1 の 2 通り**で出し、倍率と実寸も出す（S-7。リードQA m-5）。予報 200 本の時間は「未実装（T2c）」 |
+| ライフサイクル | `visibilitychange`・`pagehide`・`pageshow`（`persisted`）・`freeze`・`resume` を時刻つきで最新 20 件記録して表示し、`pageshow` の `persisted` が true だった回数を出す（S-8 の bfcache の戻り・QR-013。リードQA m-5） |
+| スパイク（`&spike=1` のときだけ） | S-1 IndexedDB（DB `ringline-spike`。製品の DB と保存領域の印の DB には触れない）に 100 枚（約 5MB）書いて読んで消す、S-2 localStorage の実効の上限を測って消す（キーは `ringline.spike.*` だけで、消すのは自分が書いたキーだけ。file:// では保存領域がほかの HTML と共通なので、最後に必ず消す）、S-4 JSON のファイルの選択・`navigator.share({files})`・`<a download>`、S-5 画像を 1 枚選んでデコードの時間・寸法・向きと、中央を 256×256 に縮めて `toBlob('image/jpeg', 0.85)` にしたときのバイト数と `blob.type`（03 §7.6 手順 7。リードQA m-5）、S-8 名前の入力欄（キーボードの表示中の `--app-h`） |
 | 書き出し | 結果を JSON の文字列でテキスト欄に出す（スクリーンショットか手で写して報告できるように） |
 
 ### 3.5 関連する品質リスクと対処
@@ -191,11 +200,16 @@ REQ-009（外部通信ゼロ・オフライン。QE-16 の起動版）、REQ-031
 | QR-025（エンジン差） | 自己診断と E2E（WebKit）でゴールデン値を突き合わせる（AC-T1c-07） |
 | QR-038（外部通信） | `?debug=1` の偽装の口は本番で効かない（AC-T1c-03）、`serve --ca` は 1 ファイルだけ（AC-T1c-09） |
 | QR-048（Android の実機なし） | env の判定は UA のユニットで確かめる（AC-T1c-04）。Android の実機の項目は残存リスクのまま |
+| QR-010（音が鳴らない・止まらない） | 自己診断の音（試験音・playback の有無・`statechange` の記録。AC-T1c-15）で、消音スイッチ・`audioSession`・着信の後を DR-0 で実機で見る。本体の対処は T7 |
+| QR-011（IndexedDB が開けない・返らない） | ImageStore のプローブ（2 秒のタイムアウト・1 回の再試行・`ls`・`mem` への縮退。AC-T1c-06）、起動を待たせない |
+| QR-013（非表示・bfcache の戻り） | `lifecycle.js` の購読の口と、自己診断のライフサイクルの記録（`pageshow` の `persisted`。S-8）。処理の中身は T4・T5 |
+| QR-049（タブとホーム画面のアプリで保存領域が分かれる） | 自己診断の保存領域の印（AC-T1c-14）で DR-0 に確かめる（DEV-13）。結果は I-035 の移し方の設計（P1-C）の前提 |
 
 ### 3.6 テスト観点
-- ユニット: `env.calc.js`（UA の表）、`kv.calc.js`（エラーの分類）。
-- E2E: スモークの拡張（`__game`）、自己診断の表示、`__GAME_ENV__` の偽装、kv・ImageStore の縮退（障害の注入）、ゴールデン値の突き合わせ（Chromium・WebKit）、オフラインの起動版。
-- 手動（記録を残す）: `dev.mjs` のライブリロード、`serve --https`、スパイクの PC の分。
+- ユニット: `env.calc.js`（UA の表）、`kv.calc.js`（エラーの分類）、`devcert.mjs`（AC-T1c-13 の ⑥）、`serve` の https と `--ca`（AC-T1c-09）。
+- E2E: スモークの拡張（`__game`）、自己診断の表示、`__GAME_ENV__` の偽装、kv・ImageStore の縮退（障害の注入）、ゴールデン値の突き合わせ（Chromium・WebKit）、オフラインの起動版、プローブの後片付け（AC-T1c-06）、保存領域の印（AC-T1c-14）、音（AC-T1c-15）。
+- 手動（記録を残す）: `dev.mjs` のライブリロード、スパイクの PC の分。
+- テックリードの充足の判定（AC にしない。openssl はどの環境にもあるとは限らないため）: 手元の openssl で、`devcert.mjs` の出力を `openssl asn1parse` で読み、同じ内容を openssl で作った参照の証明書と構造を比べ、`openssl verify -x509_strict -CAfile ca.crt server.crt` が通ることを確かめて、`code_T1c-2_<日付>.md` に書く（Node の `X509Certificate` と TLS は中身が OpenSSL なので、外の基準にならないため）。
 
 ### 3.7 テスト用のフック（`window.__game` v1 の T1 の分。guidelines §6.2）
 `apiVersion`・`version`・`ready`・`scene()`・`errors()`、`debug`（`?debug=1` か dev のときだけ）の `hashFights`（口）・`env()`（環境の偽装と再判定）・`storage.mode()`・`storage.estimate()`・`perf()`（T1 の時点では `bootMs`・`readyMarkMs`）。ほかの項目は後のタスクが足す（骨格の形の凍結は F4＝P1-B の初日）。
@@ -203,16 +217,16 @@ REQ-009（外部通信ゼロ・オフライン。QE-16 の起動版）、REQ-031
 ### 3.8 依存する凍結点・未解決の疑問
 - 依存: T1a（ビルド・E2E の基盤）。T1b の関数（ゴールデン値・hash）は最後に結線する（それまではスタブ）。
 - T2a と並行してよい（ファイルが重ならない。`app/debug.js` の `hashFights` の差し替えだけ T2a が触る）。
-- 未解決: なし。注意: `tools/devcert.ps1` は Windows の証明書ストア（現在のユーザー）に書くので、**実行はユーザー（または、ユーザーの承認を取ってから）**。§4。
+- 未解決: なし。注意: `tools/devcert.mjs` は `.devcert/`（リポジトリの中、`.gitignore`）に書くだけで、PC の証明書ストアにも OS の設定にも触れない。**ワークフローの中では本物の `.devcert/` を作らない**（テストは `out/` の下だけ）。本物を作るのは DR-0 の前の準備（§4）。
 
 ---
 
 ## 4. ユーザーの手が要るもの（機械の受け入れ基準と分ける。完了の判定は待たない）
 | 項目 | 中身 | 時機 | 依頼の経路 |
 |---|---|---|---|
-| ローカル https の証明書を作る | `tools/devcert.ps1` を PC で実行（現在のユーザーの証明書ストアに開発用の CA とサーバー証明書を作る。有効 90 日） | T1c の完了後、DR-0 の前 | サブPM → メイン PM → ユーザー |
-| iPhone に CA を入れて信頼する | `device_setup.md` の手順（LAN の http で CA の証明書を開いてプロファイルを入れ、「証明書信頼設定」で信頼）。終わったら消す手順も書く | DR-0 | 同上 |
-| DR-0（実機確認の回） | 06 §7.3: スパイクの実機の分（S-1・S-3・S-4・S-5・S-6・S-7・S-8）、LAN の接続、自己診断のスクリーンショット。https が要る項目（DEV-06・DEV-13 の一部）もこの環境で前倒しできる（06 §7.3 DR-5 の注） | T1c の完了後（P1-A の間。T2 と並行） | リードQA のチェックリスト → サブPM → メイン PM → ユーザー |
+| ローカル https の証明書を作る | `npm run devcert` を PC で実行する（Node だけ。**PC の証明書ストアや設定は変えない**。`.devcert/` に 4 つのファイルができる。消し方は `.devcert/` を消す）。リポジトリの中に書くだけなので、実行はテックリードかサブPM でよい（ユーザーの手は要らない）。作った CA の SHA-256 の指紋（`info.json`）を、iPhone で信頼する前にユーザーに見せる | T1c-2 の完了後、DR-0 の前 | サブPM |
+| iPhone に CA を入れて信頼する | `device_setup.md` の手順（LAN の http で `/ringline-dev-ca.crt` を開いてプロファイルを入れ、「設定 > 一般 > 情報 > 証明書信頼設定」で信頼）。**何が変わるか**: iPhone に構成プロファイルが 1 つ入り、その CA を信頼する（CA の鍵は作った直後に捨てたので、この CA でほかの証明書は作れない。有効 90 日）。**消し方**: 「設定 > 一般 > VPN とデバイス管理」でプロファイルを削除。LAN の IP が変わったら作り直して入れ直す（古いプロファイルを先に消す）。`<PC名>.local` で開ければ作り直しは要らない（開けるかは DR-0 で確かめる） | DR-0 | サブPM → メイン PM → ユーザー |
+| DR-0（実機確認の回） | 06 §7.3: スパイクの実機の分（S-1・**S-2**・S-3・S-4・S-5・S-6・S-7・S-8。リードQA m-8）、LAN の接続、自己診断のスクリーンショット。**保存領域の印**（スパイクと分けて、スパイクの前に行う）: Safari のタブで印を書く → ホーム画面のアプリで読む → アプリで書き直す → タブで読む → 両方で消す（AC-T1c-14）。**音**: 既定で鳴らす（消音スイッチの入・切）→ ページを読み直す → playback にしてから鳴らす（入・切）→ 着信か別のアプリの音の後に `statechange` の記録を見る（AC-T1c-15）。https が要る項目（DEV-06・DEV-13 の一部、`.local` の名前）もこの環境で前倒しできる（06 §7.3 DR-5 の注）。**https が通らなくても残りを LAN の http で進められる順にする**（https の項目は最後。チェックリストはリードQA） | T1c-2 の完了後（P1-A の間。T2 と並行） | リードQA のチェックリスト → サブPM → メイン PM → ユーザー |
 
 ## 5. 変更履歴
 | 日時 | 版 | 内容 |
@@ -222,3 +236,4 @@ REQ-009（外部通信ゼロ・オフライン。QE-16 の起動版）、REQ-031
 | 2026-12-04 | v0.9.2 | サブPM の実装のワークフローの台本（`tools/workflows/impl_task.js`）の確認から: T1a を T1a-1・T1a-2 の 2 回に分ける（§1.1。基準は変えない）、`.gitattributes` と CRLF の clone でのビルドの一致（AC-T1a-02・12）、並行の実行に耐えること（AC-T1a-13 を新設）、lint と `tsconfig.node.json` の対象から既存の道具（`tools/model_check/` など）とわざと違反した入力を除く（§1.4） |
 | 2026-12-04 | v0.9.3 | AC-T1a-05: build-report に Node・esbuild の版と dist の SHA-256・大きさを書く（アイコンの PNG の圧縮が Node の zlib の版に依存しうるため） |
 | 2026-12-04 17:14 | v0.9.4 | リードQA の DoR 判定（task_T1_2026-12-04、17:08）の §1 の分。**M-1**: AC-T1a-07 の full への切り替えの判定に、追跡していない新しいファイル（`git ls-files --others --exclude-standard`）を足す。リポジトリの根で実行し、git が使えないときは full に倒す。テストのケースも足した（guidelines §7.3 も同じに直した）。**m-1**: AC-T1a-10 に `%5c`・二重エンコード・NUL・`/.git/`・HEAD 200・ほかのメソッド 405 を書き写した。**m-2**: スモークは 4 プロジェクトにそろえる（guidelines §10 に file-chromium を足した。AC-T1a-08 は変えない）。**m-3**: `strings_ja.js` は正式のタイトル。**m-4**: §1.3 に REQ-025・038・050。§1 はこれで固める（T1b・T1c の分は v0.9.5） |
+| 2026-12-04 17:23 | v0.9.5 | リードQA の DoR 判定の §2〜§4 の分。**M-2**: 自己診断に保存領域の印（AC-T1c-14。製品の DB と分けた DB に書く。m-9 の「残らない」の対象外）。**M-3**: 音（AC-T1c-15。試験音・playback・`statechange` の記録）。**M-4**: `devcert.ps1` を `tools/devcert.mjs`（Node 標準の crypto だけ。PC のストアに触れず、CA の秘密鍵はファイルに書かない）に置き換え、AC-T1c-13 を新設。AC-T1c-09 をテストで作った証明書で機械で確かめる形に。§4 に何が変わるかと消し方。**m-4**: §3.3 に REQ-071（と REQ-024）。**m-5**: S-5 の JPEG のバイト数、S-7 の DPR の倍率、ライフサイクルの記録（S-8 の bfcache）。**m-6**: AC-T1b-05 の χ² の閾値（臨界値は計算で確かめた）。**m-7**: §3.5 に QR-010・011・013・049。**m-8**: DR-0 に S-2。**m-9**: プローブの試験用の記録の名前と後片付け。**Q-1**: §2.3 の REQ-016・017 を消した。**Q-2**: dev.mjs の記録の置き場所。T1c を T1c-1・T1c-2 の 2 回に分けた（§3.1）。AC-T1a-06 に道具のテスト（`test/tools/**`）も回すことを書いた（抜けを埋めただけで基準は変えない。03 §10.1・guidelines §10 も同じに）。保存領域の印のキーは `ringline.mark`・DB `ringline-mark`（S-2 の後片付けに巻き込まない）。AC-T1c-09 に IP の SAN の照合と失敗の 2 例 |
