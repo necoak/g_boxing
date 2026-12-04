@@ -222,6 +222,8 @@ function pickAutoV11(self, opts, ctx) {
     if (ctx.autoPinch === 'loseOrLate') return (sc < 0 || (sc === 0 && ctx.R - ctx.rd + 1 <= 2)) ? pick('hitback') : pick('clinch');
     //  'loseLate' … 負けていて残り 2R 以内のときだけ打ち返す（ほかはクリンチ）
     if (ctx.autoPinch === 'loseLate') return (sc < 0 && ctx.R - ctx.rd + 1 <= 2) ? pick('hitback') : pick('clinch');
+    //  'loseHalf' … 負けていて残りが半分以下（残りR ≤ R/2）のときだけ打ち返す（ほかはクリンチ。前半は凌ぐ）
+    if (ctx.autoPinch === 'loseHalf') return (sc < 0 && ctx.R - ctx.rd + 1 <= ctx.R / 2) ? pick('hitback') : pick('clinch');
     if (sc > 0) return pick('clinch');
     return pick('hitback');
   }

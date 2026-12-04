@@ -89,3 +89,8 @@ export const LD20A = { ...LD19, downB: 0.425, downX: 0.17, v11: { ...LD19.v11, p
 defineParams('ld20a', LD20A);
 // ld20an: B-10a〜c・B-11 を選択なしで測るための組（ld18n と同じ測り方）
 defineParams('ld20an', { ...LD20A, noChoiceTactic: true });
+// ld20（P1-A の「達成が危ない目標」の段階 1 の候補。企画オーナー、2026-12-04。ピンチの組）:
+//   ld19 ＋ ピンチのおまかせの規則を「採点で負けていて、残りが半分以下（残りR ≤ R/2）のときだけ打ち返す。ほかはクリンチ」に（v11.autoPinch 'loseHalf'。GDD §4.5 の規則の変更＝P-LD-05）
+//   ＋ 打ち返せの相手の v ×2.1→×1.8（6R のピンチの B-27）。全体のダウン係数は変えない（ld20a の教訓: 選択なしの B-10a・B-10c が悪くなる）
+export const LD20 = { ...LD19, v11: { ...LD19.v11, autoPinch: 'loseHalf', p2HbOppV: 1.8 } };
+defineParams('ld20', LD20);
