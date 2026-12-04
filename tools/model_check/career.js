@@ -93,7 +93,9 @@ function effStats(b, weigh, failed) {
 }
 
 // GDD §5.2（v1.1〜）の予想勝率の自分側: 当日の実効値（想定の疲労・前回の計量・今のケガ・CD の TGH_eff）。P.c12pred のときだけ使う
-function predictedSelf(b, restAt) {
+//   オファーの予想勝率 ＝ predictWin(predictedSelf(b, restAt), b.style, 相手の表示の中心値, 相手のスタイル, 3.75 + 10 / R, 2.5)（npc.js の predictWin）
+//   T2d で本番の予想勝率の関数と値を突き合わせるため export する（AC-T2d-09 ④）
+export function predictedSelf(b, restAt) {
   let F = b.F * 0.36;
   const menus = b.lastMenus || Array(6).fill(null);
   for (const m of menus) {
@@ -122,7 +124,7 @@ export function simulateCareer(seed, opt) {
   const rng = mulberry32(hash32(seed, 'career'));
   const b = newBoxer(seed, opt);
   b.injuries = 0;
-  const log = { fights: 0, timeUsed: 0, timeNew: 0, timeX2: 0, timeX2New: 0, timeMini: 0, Fday: [], wins: 0, eliteWins: 0, retire: null, titleFights: [], belts: {}, worldChallenge: false, firstTitleFight: null, weighFails: 0, choices: 0, cdHist: [] };
+  const log = { fights: 0, timeUsed: 0, timeNew: 0, timeX2: 0, timeX2New: 0, timeAuto: 0, timeX2Auto: 0, timeMini: 0, Fday: [], wins: 0, eliteWins: 0, retire: null, titleFights: [], belts: {}, worldChallenge: false, firstTitleFight: null, weighFails: 0, choices: 0, cdHist: [] };
   let cls = 0, clsWins = 0, shioCount = 0;
   // Phase2 の状態
   let org = null, rank = null, outWins = 0, champ = null, defenses = 0;
@@ -228,6 +230,8 @@ export function simulateCareer(seed, opt) {
       const fs2 = play / 2 + (chSec - 0.15 * nc) + downSec / 2 + dec;
       log.timeX2 += fs2 + 35; log.timeX2New += fs2 + (log.fights <= 5 ? 75 : 45); // 初見の 75 秒は最初の 5 試合（GDD §1.3・§12.1。2026-12-04 に直した。前は 4 試合になっていた）
       log.timeMini += 20; // 任意のミニゲーム（1キャンプ1回・20秒以内）を毎回遊ぶ人の上乗せ
+      // オート（GDD §4.5(2)・§12.1: 選択の停止は 0 秒）。慣れのモデル。REQ-07 の見積り用（2026-12-04 に足した。既定の出力には出ない）
+      log.timeAuto += play + downSec + dec + 35; log.timeX2Auto += play / 2 + downSec / 2 + dec + 35;
     } else fs = res.endTick * tau(res.R) + (res.roundsReached - 1) * 1.0 + 5.3 * res.nChoices + 2.5 * (res.downs[0] + res.downs[1]);
     log.timeUsed += fs + 35; log.timeNew += fs + (log.fights <= 5 ? 75 : 45);
     log.choices += res.nChoices;
@@ -285,7 +289,7 @@ export function simulateCareer(seed, opt) {
       if (retire) { log.retire = 'shio'; break; }
     }
   }
-  log.timeUsed += 180; log.timeNew += 180; log.timeX2 += 180; log.timeX2New += 180;
+  log.timeUsed += 180; log.timeNew += 180; log.timeX2 += 180; log.timeX2New += 180; log.timeAuto += 180; log.timeX2Auto += 180;
   log.age = b.age; log.cd = b.cd; log.record = b.record; log.injuries = b.injuries; log.ovr = ovr(b.stats); log.style = b.style; log.growth = b.growth; log.money = b.money;
   log.reachedElite = cls === 4; log.clsFinal = cls;
   return log;
