@@ -54,12 +54,14 @@ const COMMON = `あなたはプロジェクト「g_boxing」（${REPO}。スマ�
 DoR で決まった補足: ${NOTES}
 
 【全員が守ること（違反すると、ほかのエージェントの未コミットの作業が消える）】
-- git でツリーや index を変える操作は**一切しない**: commit・add・stash・checkout・switch・restore・reset・clean・worktree・merge・rebase・pull・push・rm・mv。使ってよいのは status・diff・log・show・ls-files だけ。コミットはサブPM が後でする（D-064）。
+- ${REPO} に対して、git でツリーや index を変える操作は**一切しない**: commit・add・stash・checkout・switch・restore・reset・clean・worktree・merge・rebase・pull・push・rm・mv。${REPO} で使ってよいのは status・diff・log・show・ls-files・rev-parse だけ。コミットはサブPM が後でする（D-064）。${WORK} の下のコピーの中や、テストのコードが一時フォルダに作る使い捨てのリポジトリ（init・add・commit）で git を使うのはよい（${REPO} には効かない）。worktree と push はどこでも使わない。
 - ${REPO} の作業ツリーには、ほかのエージェントの未コミットの変更がある（例: tools/model_check/engine.js、docs/ の文書）。**自分の担当外のファイルを編集・削除・整形しない**。${FORBIDDEN_TEXT}。
 - docs/dev_log.md・docs/decision_log.md・docs/pmo/ も編集しない（サブPM がまとめて記録する）。SendMessage で他のエージェントに連絡しない（結果は返り値で返す）。
 - 仕様と違う判断が要るときは、勝手に仕様を変えず、返り値の deviations／questions に書く。依存（npm のパッケージ）を足さない（guidelines §8、ADR-0008）。
-- 作業用のファイル・コピー・ログは ${WORK} の下に置く（リポジトリの中に置かない）。**${WORK} とリポジトリの外（C:\\dev 直下など）では、ファイルを作ったり消したりしない**。
-- **rm・del・Remove-Item・rmdir を使わない**（実行前の承認待ちで止まり、誰も答えられない。2026-12-04 に約 9.5 時間止まった。README §6）。やり直すときは、消す代わりに新しい名前（連番）のフォルダやファイルを使う。証明書ストア・レジストリ・ユーザーの設定を変えるコマンドも実行しない（要るなら questions に書く）。`
+- 作業用のファイル・コピー・ログは ${WORK} の下に置く（リポジトリの中に置かない）。**あなたがシェルのコマンドで直接ファイルやフォルダを作る場所は、${REPO}（担当のパスだけ）と ${WORK} の下だけ**。それ以外（C:\\dev 直下など）には作らない。
+- **あなたがシェルで打つコマンドに、rm・del・Remove-Item・rmdir・rd を使わない**（実行前の承認待ちで止まり、誰も答えられない。2026-12-04 に約 9.5 時間止まった。README §6）。やり直すときは、消す代わりに新しい名前（連番）のフォルダやファイルを使う。間違って作ったファイルは消さずに、返り値（deviations か notChecked）に書く。
+- 次は上の 2 つの対象外: 道具やテストの**コード**が Node の fs で作る・消すもの（build の dist の掃除、テストの一時フォルダとその後片付けなど）、npm ci・npm install・Playwright が自分で書くもの（node_modules、npm のキャッシュ、ブラウザの一時プロファイル、test-results）。
+- 証明書ストア・レジストリ・ユーザーの設定を変えるコマンドは実行しない（要るなら questions に書く）。`
 
 // ---------------------------------------------------------------------------
 // スキーマ

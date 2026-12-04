@@ -1,6 +1,6 @@
 # サブPM 作業ボード
 
-最終更新: 2026-12-04 17:00（サブPM）
+最終更新: 2026-12-04 17:21（サブPM）
 
 サブPM（`sub-pm`）の段取り・依頼中の事項・申し送りを一か所で追うためのメモ。正本は ID ごとに一つ（D-024）: PI＝`pm_inbox.md`、I＝`status.json`（`issues.md` はその写し）、QR＝`docs/qa/risk_register.md`。このボードは正本ではない。
 
@@ -27,6 +27,7 @@
 | 12/04 06:50 | lead-designer・lead-qa | PI-026（笑いのある件の割合の上限）の推奨とユーザー確認の要否（返事が必要、期限は P2-1 の DoR の前） | pm_inbox に推奨を書き、節目にメイン PM へ |
 
 ### 決めたこと・メモ
+- 17:21 **T1a-1 の起動の準備が整った**: リードQA の T1 の DoR（17:08、3308ddb）で T1a-1 は条件付き通過（条件 M-1）。M-1 は T1_spec v0.9.4（32adb62）の AC-T1a-07 に入った（`git ls-files --others --exclude-standard` と git が使えないときの full、テストのケースは §1 のユニットの行。サブPM が本文で確認）。T-027 に転記。args は specVersion を v0.9.4 に、notes に「物差しは 32adb62 の §0・§1」「SHA の比較は同じ HEAD どうし」を足した。台本の COMMON は、rm の禁止を「シェルで打つコマンド」に絞り、道具・テストのコードと npm・Playwright が書くものは対象外、git の禁止は REPO に対してと明記した。**S-009 ④ の確認**: src/・test/・package.json は無い。未コミットは docs（06・traceability・qa_repro）と tools/model_check（engine.js・fixes.js・qs09.mjs）で、model_check は T1a の lint・tsc の対象外（T1_spec §1.4）なので許容。実行中は、テックリードが T1_spec の §2〜§4 だけ直してよい（§0・§1 は触らない）
 - 17:00 再開後の見込み（date で確かめた時刻）: リードQA ①T1 の DoR 17:40（B-27 の計算は裏で）②根の実測のまとめ 18:00（docs/test_reports/qa_repro_2026-12-04.md）③短い返事の束 18:30（r3 DATA-01・T-023 の物差し・REQ-09・T2 の DoD・段階 4・PI-026、06 §15.2 の REQ-023）。途中の結果: B-01 を動かすのは規則の側（−6.5〜−8.7pt）、強さの側は −1.3〜−2.4pt。企画オーナー: 段階 1 の探索（ld20a は選択なしの B-10a・B-10c が悪くなるので採らない）、ピンチの組は根の確かめの後。PI-026 は企画オーナーが ③ 45%（リードQA の推奨待ち）
 - **12/04 07:25 ごろ〜16:55 全体が停止**（lead-qa と lead-designer の Bash が rm -f を含み、承認待ちのまま。メイン PM が 16:55 に再開させた）。約束を README §6・sub-pm.md §5・impl_task.js の COMMON に書いた（一時ファイルは scratchpad だけ、リポジトリの外で作らない・消さない、rm を使わず新しい名前、承認が要りそうなコマンドは先にサブPM に相談）。C:dev 直下の g_boxing_tmp_ld20a.log・ld20b.log は残す。07:40 などの見込みは全部無効
 - **リードQA の順（16:56、メイン PM の依頼で組み直し）**: ①T1a-1 の DoR（最優先。T1a-1 の起動を止めている。できれば T1a-2 も）②T1b・T1c の DoR ③T2_spec の DoR（ハーネスの物差し・ld19 の許容・BAL-06 の扱いを含む。T2a は 5 本目）④根の実測（B1 は 10 本目。計算を裏で回せるなら ②③ と並行）⑤r3 DATA-01 の前倒しの賛否（P1-A の終わりまで）⑥PI-026 の推奨（P2-1 の DoR まで）⑦REQ-09 と 00 キャラ絵 4 の照合（P1-B の T6 の DoR まで）
