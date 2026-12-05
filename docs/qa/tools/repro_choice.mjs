@@ -2,7 +2,7 @@
 // 試合のエンジンだけを tools/model_check から借り、測り方（組ごとの比べ方・分母・物差し）はここで独自に実装する。
 //
 // 使い方（リポジトリのルートで）:
-//   node docs/qa/tools/repro_choice.mjs --params ld15 --R 10 --part b25 [--target 5000] [--maxN 200000] [--out f.json]
+//   node docs/qa/tools/repro_choice.mjs --params ld15 --R 10 --part b25 [--target 5000] [--maxN 200000] [--b27b] [--out f.json]
 //   node docs/qa/tools/repro_choice.mjs --params ld15 --R 10 --part b27 --kinds pinch [--scenes 1000] [--K 200] [--shard s/n] [--out f.json]
 //   node docs/qa/tools/repro_choice.mjs --part b27merge --in a.json,b.json,... [--out f.json]   （--shard で分けた結果を足し合わせる）
 //   node docs/qa/tools/repro_choice.mjs --params ld20 --R 10 --part qs09 [--kinds pinch,chance,clutch] [--scenes 1000] [--K1 100] [--K2 100] [--shard s/n] [--out f.json]
@@ -19,6 +19,12 @@
 //    平均した値を、その種類の B-25 とする。95% 区間は、組ごとに「最良の選択肢 − 最悪の選択肢」の場面ごとの差の標準誤差
 //    から出し、重みで合成する。物差しは win（勝ち 1・引き分け 0.5）、koAvoid（KO・TKO 負けでない割合）、koWin（KO・TKO 勝ちの割合）。
 //  - B-26: おまかせが選んだ選択肢の分布（報告だけ）。
+//  - B-27b ②（罠の不在。2026-12-05 に足した。b25 に --b27b を付けたときだけ。D-070 の条件で勝負どころのラストスパートだけが合否、ほかは報告）:
+//    b25 と同じ場面で「その場面で選択なし」を同じ種で回し、提示された選択肢ごとに「強制したときの勝率 − 選択なしの勝率」の平均と
+//    対の差の 95% 区間を出す。分母はその選択肢が提示された場面の数。強制した続きで 2 回目以降の選択があった割合（後の選択あり）も出す。
+//    選択なしの作り方: 3 つの強制と並ぶ 4 本目の枝。場面は出て数に入る（選択肢の組を作り、選択の回数と最後の tick は進む）が、効果だけを
+//    掛けない（engine.js の cfg.noneFirst。qa_repro_2026-12-05.md §4.1）。基準の試合の最初の選択が 'none' で、種類と tick が元の場面と
+//    同じでなければ止まる（終了コード 2。枝の無い engine で黙っておまかせが選ばれるのを防ぐ）。
 //  - B-27: 種類ごとに最初の --scenes 場面を取り、提示された各選択肢の続きを --K 本ずつ、選択肢の間で種を共有して
 //    （共通乱数）回し、平均が最も高い選択肢を「最良」とする（同点は等分）。割合の分母は「その選択肢が提示された場面の数」。
 //    提示された場面が --minPresented（既定 200）未満の選択肢は報告だけ。
@@ -45,6 +51,7 @@ const kinds = (args.kinds || 'pinch,chance,clutch').split(',');
 const OV = process.env.OVR ? JSON.parse(process.env.OVR) : {};
 const TACTIC_A = String(args.tacticA || 'N');
 if (!['P', 'K', 'O', 'C', 'B', 'N'].includes(TACTIC_A)) { console.error('--tacticA は P・K・O・C・B・N のどれか'); process.exit(1); }
+const B27B = args.b27b === 'true';
 const P0 = getParams(name);
 const P = { ...P0, ...OV, v11: { ...(P0.v11 || {}), ...(OV.v11 || {}) } };
 
@@ -78,7 +85,13 @@ if (part === 'b25') {
     const key = c0.kind + ':' + ids.join('+');
     const g = (groups[key] ||= { kind: c0.kind, ids, scenes: [] });
     const row = {};
-    for (const id of ids) row[id] = metricsOf(id === c0.id ? base : simulateFight(cfgOf(i, { forceFirst: id }), P));
+    for (const id of ids) { const r = id === c0.id ? base : simulateFight(cfgOf(i, { forceFirst: id }), P); row[id] = { ...metricsOf(r), later: r.choices.length >= 2 ? 1 : 0 }; }
+    if (B27B) { // B-27b の基準「その場面で選択なし」（定義は冒頭の説明）
+      const rn = simulateFight(cfgOf(i, { noneFirst: true }), P);
+      const n0c = rn.choices[0];
+      if (!n0c || n0c.id !== 'none' || n0c.kind !== c0.kind || n0c.tick !== c0.tick) { console.error(`B-27b: 選択なしの枝が働いていない（試合 ${i}。engine.js が cfg.noneFirst に対応していないか、場面がずれた）`); process.exit(2); }
+      row.__none = { ...metricsOf(rn), later: rn.choices.length >= 2 ? 1 : 0 };
+    }
     g.scenes.push(row);
   }
   out.meta.baseFights = i; out.meta.choicesPerFight = nChoices / i; out.meta.zeroChoiceRate = n0 / i;
@@ -114,6 +127,25 @@ if (part === 'b25') {
     console.log(`${k}: 場面 ${r.scenes} | 勝率 ${fmt('win')} | KO負けの回避 ${fmt('koAvoid')} | KO勝ち ${fmt('koWin')}`);
     for (const g of r.groups) console.log(`   組 ${g.ids.join('+')} 場面 ${g.n}: ` + Object.entries(g.means).map(([id, x]) => `${id} ${pct(x)}`).join(' '));
     console.log(`   B-26: ` + Object.entries(out.b26[k]).map(([id, x]) => `${id} ${pct(x)}%`).join(' '));
+  }
+  if (B27B) {
+    // B-27b ②（罠の不在。GDD §13）: 選択肢ごとに、提示された場面での「強制したときの勝率 − 選択なしの勝率」の平均（対の差）と 95% 区間
+    out.b27b = {};
+    for (const k of kinds) {
+      const rows = Object.values(groups).filter((x) => x.kind === k).flatMap((g) => g.scenes);
+      const opts = {};
+      const ids = [...new Set(rows.flatMap((r) => Object.keys(r).filter((x) => x !== '__none')))].sort();
+      for (const id of ids) {
+        const rs = rows.filter((r) => r[id]);
+        const d = rs.map((r) => r[id].win - r.__none.win);
+        const n = d.length; const mean = d.reduce((s, x) => s + x, 0) / n;
+        const se = Math.sqrt(d.reduce((s, x) => s + (x - mean) ** 2, 0) / Math.max(1, n - 1)) / Math.sqrt(n);
+        opts[id] = { n, win: rs.reduce((s, r) => s + r[id].win, 0) / n, noneWin: rs.reduce((s, r) => s + r.__none.win, 0) / n, diff: mean, ci95: [mean - 1.96 * se, mean + 1.96 * se], laterChoiceRate: rs.reduce((s, r) => s + r[id].later, 0) / n };
+      }
+      const nl = rows.length ? rows.reduce((s, r) => s + r.__none.later, 0) / rows.length : null;
+      out.b27b[k] = { scenes: rows.length, noneDef: k === 'clutch' ? 'clutchBand=-1（その場面だけ出さない）' : 'choiceA=false（A の選択を切る）', noneWin: rows.length ? rows.reduce((s, r) => s + r.__none.win, 0) / rows.length : null, noneLaterRate: nl, options: opts };
+      console.log(`B-27b ${k}: 選択なし ${out.b27b[k].noneWin === null ? '-' : pct(out.b27b[k].noneWin)}（場面 ${rows.length}、${out.b27b[k].noneDef}、後の選択あり ${nl === null ? '-' : pct(nl)}%）| ` + Object.entries(opts).map(([id, o]) => `${id} ${pct(o.win)}−${pct(o.noneWin)}＝${pct(o.diff)}pt [${pct(o.ci95[0])}, ${pct(o.ci95[1])}]（場面 ${o.n}、後の選択あり ${pct(o.laterChoiceRate)}%）`).join(' | '));
+    }
   }
 } else if (part === 'b27') {
   const scenes = {}; for (const k of kinds) scenes[k] = [];

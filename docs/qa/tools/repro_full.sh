@@ -9,6 +9,7 @@
 #   台本の確かめだけをするときは QUICK=1 を付ける（件数を大きく減らす。値は合否に使わない）。
 #   B-27 の 16 分割を同時にいくつ回すかは PAR（既定 16）。ほかの重い作業（E2E など）と重なるときは PAR=4 などに下げる。
 #   分割は場面の番号で決まるので、PAR を変えても結果は同じ（所要だけが変わる）。
+#   B27B=1 を付けると、B-25 の段で B-27b（選択なしとの差）も測る（repro_choice.mjs --b27b。engine.js に cfg.noneFirst が要る。2026-12-05）。
 #
 # - <コミット> の tools/model_check と docs/qa/tools を git archive で <親>/snap_<コミット>/ に写し、そこで回す。
 #   作業ツリーの未コミットの変更（企画オーナーの作業中の engine.js など）を混ぜないため。写しが既にあればそれを使う。
@@ -27,13 +28,14 @@ fi
 O="$BASE/full_${P}_${C}_$(date +%H%M%S)"
 mkdir -p "$O"
 if [ "${QUICK:-0}" = "1" ]; then N1=200; N2=400; B25="--target 50 --minGroup 10"; B27="--scenes 32 --K 10"; else N1=2000; N2=20000; B25=""; B27=""; fi
+if [ "${B27B:-0}" = "1" ]; then B25="$B25 --b27b"; fi
 log() { echo "$(date '+%H:%M:%S') $*" >> "$O/progress.log"; }
 NG=0
 # 1 段を回し、終了コードと出力の .json の有無を progress.log に残す（失敗しても先へ進み、最後に NG の数を書く）
 step() { local name="$1" json="$2"; shift 2; "$@"; local rc=$?; if [ $rc -ne 0 ] || [ ! -s "$json" ]; then NG=$((NG+1)); log "NG $name（終了コード $rc、出力 $( [ -s "$json" ] && echo あり || echo なし)）"; else log "ok $name"; fi; }
 cd "$SNAP" || exit 1
 PAR="${PAR:-16}"
-log "start $P / $PN（$C）OVR=${OVR:-なし} QUICK=${QUICK:-0} PAR=$PAR"
+log "start $P / $PN（$C）OVR=${OVR:-なし} QUICK=${QUICK:-0} PAR=$PAR B27B=${B27B:-0}"
 step "b01 N=$N1" "$O/${P}_b01_N$N1.json" sh -c "node docs/qa/tools/repro_b07.mjs --params '$P' --N $N1 --Rs 4,6,8,10,12 --out '$O/${P}_b01_N$N1.json' > '$O/${P}_b01_N$N1.txt' 2>&1"
 step "b07 N=$N2" "$O/${P}_b07_N$N2.json" sh -c "node docs/qa/tools/repro_b07.mjs --params '$P' --N $N2 --Rs 4,6,8,10,12 --out '$O/${P}_b07_N$N2.json' > '$O/${P}_b07_N$N2.txt' 2>&1"
 for R in 10 6; do
