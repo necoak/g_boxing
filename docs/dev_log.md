@@ -927,3 +927,6 @@
 
 ## 2026-12-05 09:39 PMO（status.json 09:39:40 版）
 - やったこと: P1-1 の note に T1a-2 のワークフローの終了（wf_899e4e42-f37、09:37、3 時間 2 分、13 エージェント、エラー 0、needs-attention、checkGreen true、confirmed 31・fixed 30・specIssues 9・unresolved 8、返り値は e2402ed）を書き、進捗を 90% に（P1-1 はレビュー・コミット・DoD の後に完了）。P1-24（T1b）に DoR の通過（2a0fa8a、T1_spec v0.9.8 ca7fca1）、P1-27 に T2_spec v0.9.9 の AC-T2b-13、P1-29 に T2_spec v0.9.10（dea1b86）の m-4 の解消。活動 4 件、headline・nextAction。check_status OK（未完了 H/M/L = 5/11/2）。
+
+## 2026-12-05 09:56 PMO（status.json 09:56:07 版）
+- やったこと: P1-1 の note に T1a-2 のコミット（623c9f5、テックリードのレビューは承認・充足）とリードQA の DoD 待ちを書き、進捗を 95% に（DoD で完了にする）。S-016（6084956）を受けて、新しいステップ **P1-32「開発の道具の直し（T1a-3: check.mjs の分割と検査の網の直し）」** を P1-24（T1b）の後・P1-25（T1c-1）の前に足した（全 64 ステップ、P1-A 17）。P1-1・P1-24・P1-25 の note の順も合わせ、T1b の起動は 10:30 ごろの見込みと書いた。活動 2 件、headline・nextAction。pmo.md の工程の数と次の番号（P1-33）。check_status OK（未完了 H/M/L = 5/11/2）。
