@@ -46,6 +46,7 @@ out.push('');
 // 報告の選択肢で、場面が 200 以上かつ値が −3.0pt 以下のものに印を付ける（新しく出たものはメイン PM へ。11:23 ①。足を使えは QR-051）。
 const B27B_JUDGED = { clutch: ['spurt'], chance: ['body'] };
 const j27b = (o) => (o.diff <= -0.03) ? 'fail' : (o.ci95[0] <= -0.03) ? 'warn' : 'pass';
+const pct2 = (x) => (x * 100).toFixed(2); // B-27b は線の近くに来るので小数 2 けたで出す（1 けたでは −2.99 が −3.0 に見える）
 const b27b10 = read(`${P}_b25_R10.json`).b27b;
 if (b27b10) {
   const b27b = { 10: b27b10, 6: read(`${P}_b25_R6.json`).b27b };
@@ -58,11 +59,21 @@ if (b27b10) {
         const o = b27b[R][k].options[id];
         if (!o) return '— | —';
         const mark = judged ? j27b(o) : (o.n >= 200 && o.diff <= -0.03 ? '報告（−3.0 以下）' : '報告');
-        return `${pct(o.diff)}pt [${pct(o.ci95[0])}, ${pct(o.ci95[1])}]（${o.n}） | ${mark}`;
+        return `${pct2(o.diff)}pt [${pct2(o.ci95[0])}, ${pct2(o.ci95[1])}]（${o.n}） | ${mark}`;
       });
       out.push(`| ${k} | ${id} | ${cells.join(' | ')} |`);
     }
   }
+  out.push('');
+  // チャンスの組の条件（D-070 の 14:26・16:49。06 §10.2 の G1 の行 ⑥）: チャンスの B-25 ≥6pt かつボディの B-27b ② ＞ −3pt。
+  // 状態は pass／warn／fail だけ。どちらかが fail なら fail（組の条件が未達）、どちらかが warn なら warn。
+  const worst = (a, b) => (a === 'fail' || b === 'fail') ? 'fail' : (a === 'warn' || b === 'warn') ? 'warn' : 'pass';
+  const setCells = [10, 6].map((R) => {
+    const body = b27b[R].chance.options.body;
+    const j = worst(j25(b25[R].chance.win), body ? j27b(body) : 'fail');
+    return `${R}R ${j === 'fail' ? 'fail（組の条件が未達）' : j}`;
+  });
+  out.push(`- チャンスの組の条件（B-25 ≥6pt かつボディの B-27b ② ＞ −3pt）: ${setCells.join('／')}`);
   out.push('');
 }
 
