@@ -29,7 +29,9 @@ const PROJECT_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), 
  * @property {number | null} functions
  */
 
-const CORE_BASE = Object.freeze(['rng.js', 'hash.js', 'seeds.js', 'math.js', 'text.js'].map((f) => `src/core/${f}`));
+const CORE_BASE = Object.freeze(
+  ['rng.js', 'hash.js', 'seeds.js', 'math.js', 'text.js', 'errors.js'].map((f) => `src/core/${f}`),
+);
 
 /**
  * ファイルごとに見る下限（guidelines §7.1 の表の上から。1 つのファイルには最初に当てはまった行を使う）。
@@ -39,7 +41,7 @@ const CORE_BASE = Object.freeze(['rng.js', 'hash.js', 'seeds.js', 'math.js', 'te
 export const FILE_RULES = Object.freeze([
   {
     id: 'core-base',
-    label: 'core/rng.js・hash.js・seeds.js・math.js・text.js',
+    label: 'core/rng.js・hash.js・seeds.js・math.js・text.js・errors.js',
     match: (f) => CORE_BASE.includes(f),
     lines: 100,
     branches: 95,

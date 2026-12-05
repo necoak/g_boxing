@@ -115,12 +115,15 @@ describe('coverage: 判定（guidelines §7.1 の表）', () => {
       AGGREGATE_RULES.map((r) => [r.id, r.lines, r.branches, r.functions]),
       [['core-all', 90, 80, null]],
     );
+    // core-base の表示は guidelines §7.1 v1.7 の表の行と同じ 6 ファイル（errors.js を含む。T1b のレビュー SPEC-10）
+    assert.equal(FILE_RULES[0].label, 'core/rng.js・hash.js・seeds.js・math.js・text.js・errors.js');
   });
 
   test('どの行に当たるか: 最初に当てはまった行を使う（fight の *.calc.js は core-fight、portrait/render.js と ui は表の外）', () => {
     const files = [
       'src/core/rng.js',
       'src/core/text.js',
+      'src/core/errors.js',
       'src/core/save/schema.js',
       'src/core/fight/engine.js',
       'src/core/fight/odds.calc.js',
@@ -139,6 +142,7 @@ describe('coverage: 判定（guidelines §7.1 の表）', () => {
       [
         ['src/core/rng.js', 'core-base'],
         ['src/core/text.js', 'core-base'],
+        ['src/core/errors.js', 'core-base'],
         ['src/core/save/schema.js', 'core-save'],
         ['src/core/fight/engine.js', 'core-fight'],
         ['src/core/fight/odds.calc.js', 'core-fight'],

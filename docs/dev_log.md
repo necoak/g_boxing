@@ -1187,6 +1187,45 @@
   - サブPM に、T1a-3 の specVersion の入れ直しを頼む。
   - 直しの後の確かめ（§6・§7）。
 
+## 2026-12-05 14:09 開発者（T1b の直し F-1〜F-10）
+- 対象: T1b の未コミットの作業ツリー。物差しはレビュー code_T1b_2026-12-05.md の §5 と T1_spec v0.9.11（起動の指示のとおり）。これは 1 回目の回答。テックリードの 13:56 の追補（v0.9.12 の 3 点: F-2 はエスケープで書く、F-3 は uint32 の整数だけ、F-4 は core の例外をすべて InvariantError）は、サブPM の板（fef0aba）のとおり 2 回目で入れる。
+- やったこと:
+  - F-1 text.js: 定数 MAX_INPUT_UNITS（1,024）で入力の先頭を切ってから「除く → NFC → 空白 → 切る」に通す。
+  - F-2 text.js: 除く文字と V3 の正規表現に U+061C を足した（ソースはエスケープで書いた）。
+  - F-3 seeds.js: deriveSeed の世界シードが安全な整数でなければ InvalidDataError（hash-key）。rng.js: createRng の種が安全な整数でなければ InvariantError（rng-seed）。誤りの文に値の中身を入れない。
+  - F-4 hash.js: checksum32・hashBytes・hex32 の型の誤りを InvariantError（hash-input）にし、JSDoc の @throws も直した。
+  - F-5 seeds.js: STREAMS の fx のコメントを 03 §3.1・§6.5 に合わせた。
+  - F-6 golden.mjs: LOG_INPUTS の Math.SQRT2 の後に 1.4320434861583635 を足し、golden_rng.json を作り直した。直しの前の写しとの差分は 4 行の追加だけで、消えた行は 0（x 1.4320434861583635、bits 3fd6fb88c81a7dc7）。
+  - F-7: coverage.mjs の core-base の表示に errors.js を足し、coverage.test.js に表示の文字列を見る 1 行を足した。
+  - F-8 seeds.test.js: 1 文字の打ち間違い（24 個のシード × 8 か所 × 31 文字）は null。入れ替えは見つけない（値の 2 文字の入れ替えは別の世界として読み、null は uint32 を超えるときだけ。検査文字との入れ替えも 512 → 528 の例で読む）。
+  - F-9: test/unit/config.skeleton.test.js（新規）。F-10: test/tools/golden.test.js（新規。writeGolden は呼ばない）。
+  - text.test.js: 1,024 の境目の手書きのケース、2 つの形の 100 万字、1,024 の前後にまたがる入力の性質テストを足した。性質テストは、テストの側に UTF-16 の単位で書いた基準の手順（先頭で切らない）とも突き合わせる。rng・seeds・hash・math のテストも上の直しに合わせた。
+- 確かめ:
+  - unit と tools（npm test と同じファイル。node は 2 本までにするため --test-concurrency=1）: 533/533（直しの前は 496）。full の段でも、変えたファイルは 155/155。
+  - npm run lint: 合格。LINT-11 の警告 2 件は、前からある check.test.js・check.mjs の行数。
+  - カバレッジ（unit だけで測り、出力はスクラッチに置いた）: core の 6 ファイルとも行・分岐・関数が 100、core/** の全体は 100/100。合格。
+  - 変異 27 個をスクラッチの写しで当て、全部落ちた（変異なしの対照は通る）。内訳は M2（LOG_TERMS 11）、F-1 の 4、F-2、F-3 の 6、F-4 の 2、F-8（重み付きの検査文字）、F-9 の 4、F-10 の 8。
+  - 生の双方向の制御文字: src/core・test/unit と、今回足したファイルには無い。test/tools/build.test.js・check.test.js（T1a-2 のコミット済み）に生の U+FEFF が 1 つずつある。許された道の外なので触っていない。
+- 残り: v0.9.12 の 3 点（2 回目の回答）。npm run check と WebKit の確かめは、テックリードが ALL DONE の後に行う。
+
+## 2026-12-05 14:17 開発者（T1b の直し 2 回目: v0.9.12 の F-2・F-3・F-4）
+- 対象: テックリードの 13:53 のメッセージと T1_spec v0.9.12（b5d6517）、レビュー §5・§4.5、03 §3.1、guidelines v1.7 の追補 §5.6。F-1・F-5〜F-10 は 1 回目のまま。
+- やったこと:
+  - F-3 seeds.js: deriveSeed の世界シードが uint32 の整数でなければ InvariantError（seed-range）。seedToCode と同じ検査と文を、関数 checkSeedRange にまとめて両方から呼ぶ。hash32 に渡す >>> 0 は残した（検査の後では値を変えない）。
+  - F-3 rng.js: createRng の種が uint32 の整数でなければ InvariantError（rng-seed）。誤りの文に値を入れない（rngFromState と同じ形）。
+  - F-3 golden.mjs: deriveSeed の 2 行の世界シードを −1 → 4294967295、4294967301 → 5 に書き換え、golden_rng.json を作り直した。
+  - F-4 hash.js: hash32 の鍵の誤り（hash-key）も InvariantError に。src/core で InvalidDataError を投げる所は 0（hash.js・seeds.js の InvalidDataError の import も消した）。
+  - F-2: 1 回目からエスケープで書いてあり、変えていない。
+  - テスト: rng・seeds は uint32 だけを受けることを見る形に直した（−1・2^32・2^32+5・NaN・undefined・'1'・1.5・Infinity・2^53 などで投げ、0・0xFFFFFFFF は受ける。deriveSeed の誤りの文は seedToCode と同じ）。hash・seeds の hash-key の判定を InvariantError に。
+- 確かめ:
+  - golden_rng.json: 直しの前の写しとの差分は、deriveSeed の 2 行の worldSeed（−1 → 4294967295、4294967301 → 5）と、detLog の点の 4 行の追加だけ。hex の行は 1 つも変わっていない（736a9315 ほか）。
+  - unit と tools（npm test と同じファイル。--test-concurrency=1）: 533/533。rng・seeds・hash は full の段でも緑。
+  - npm run lint: 合格（途中で tsc が配列の型の推論で 2 件落ちたので、テストの配列に型を付けて直した）。LINT-11 の警告 2 件は前からの行数。
+  - カバレッジ（unit だけ、出力はスクラッチ）: core の 6 ファイルとも 100/100/100、core/** 100/100。
+  - 変異 30 個をスクラッチの写しで当て、全部落ちた（対照は通る）。F-3 は 7 個（検査を外す・v0.9.11 の安全な整数に戻す・上端を 2^32 まで・下端を −1 まで・createRng の >>> 0 を外す ほか）、F-4 は 4 個（checksum32・hashBytes・hash32 の鍵の数と文字を InvalidDataError に戻す）。
+  - 生の双方向の制御文字: src/core・test/unit には無い。T1a-2 のコミット済みの test/tools/build.test.js・check.test.js の生の U+FEFF は、1 回目に書いたとおり残っている（許された道の外）。
+- 残り: src/core/errors.js の InvalidDataError のコメント（「hash32 の鍵」）が v0.9.12 と合わない（許された道の外なので直していない）。npm run check と WebKit の確かめはテックリード。
+
 ## 2026-12-05 14:19 PMO（status.json 14:19:10 版）
 - やったこと: 活動に 14:17 リードQA の D-070 の本番の終了（pass、fail 0・warn 4）と 14:18 サブPM のメイン PM への報告（報告だけの B-27b で −3pt 以下の 2 つ）、14:14 テックリードの残課題の振り分け。**I-045 を起票**（要確認・medium、持ち主はメイン PM、P1-13: B-27b の範囲を広げるかの判断待ち。それまで企画オーナーの GDD の直しは下書き）。P1-13 に本番の結果、P1-24 に直しの 1 回目（533/533、T1_spec v0.9.12）。check_status OK（未完了 H/M/L = 5/12/2、high は変わらず）。
 
@@ -1195,3 +1234,19 @@
 - 結果: **D-070 の条件は pass**（fail 0）。warn は勝負どころの B-25（10R 7.4・6R 6.8pt）、6R のピンチの B-27（打ち返せ 57.0%）、ラストスパートの B-27b の 10R（−1.91pt [−3.36, −0.46]）。6R のラストスパートは −1.44pt [−2.99, 0.11] で pass（線まで 0.01pt）。B-01・B-07 は全 R で pass、QS-09 は 10R・6R の全体と種類ごとの ③−① がすべて pass。段階 3 は fail 0: B-10c と B-11（N=24,000 で 9.1pt [8.3, 9.8]）は pass、B-10a は warn 4（P・O・B・K。K は下限から 0.1pt。mR に依らず ld18n と同じ値）。
 - メイン PM に上げる参考（報告だけの選択肢で −3pt 以下）: ピンチの足を使え（−3.8／−3.6pt）、チャンスのボディ（−3.6／−6.7pt）。
 - 残課題: 勝負どころの B-25 とラストスパートの B-27b は T2d で G1 の前に測る（QR-050・AC-T2d-14）。T1b の DoD（コミットの後に差分の読み直し・golden.mjs 2 回・npm run check）。
+
+## 2026-12-05 14:20 開発者（T1b の直しの追い: errors.js のコメント）
+- テックリードの指示（許された道に src/core/errors.js の 35 行目のコメントだけを足した）で、InvalidDataError の JSDoc を v0.9.12 の決まりに合わせた。「hash32 の鍵」を消し、「検証の関数が見つけた、受け取ったデータの形の誤り（保存データ・書き出しファイル・config の値・MatchInput の検証。guidelines v1.7 の追補 §5.6）」にした。コードとほかの行は変えていない（直しの前の写しとの差分は 35 行目だけ）。
+- 確かめ: errors.test.js・types.test.js は緑、npm run lint は合格。
+- test/tools/build.test.js・check.test.js の生の U+FEFF は、指示のとおり T1b では直さない（T1a-3 に回る）。
+
+## 2026-12-05 14:25 テックリード（T1b の承認: 直しの確かめ）
+- T1b を承認した。コードレビューは承認、ユニットテストは充足。記録は `docs/tech/reviews/code_T1b_2026-12-05.md` の §7。
+- dev-T1b-fix の 3 回の回答（v0.9.11 の分、v0.9.12 の 3 点、errors.js の 1 行）を、今の作業ツリーで確かめた:
+  - 差分をスナップショットと比べて読み、§5 と合っていた。golden_rng.json の差分は、deriveSeed の 2 行の worldSeed（hex は同じ）と、detLog の 1 点だけ。
+  - src/core で InvalidDataError を投げる所は 0。生の除く文字は、T1a-3 に回した 2 か所のほかは 0。
+  - npm run check（リードQA の ALL DONE の後）: exit 0、533/533、core 100/100/100、E2E 60 passed。
+  - WebKit と Chromium: SEC-01 の形の全部・固定の例・U+061C・6,000 件で Node と同じ、100 万字は 8ms 以下。
+  - 抜き取りの壊し試験 6 個はすべて killed。
+- 開発者が決めたこと（−0 を受ける、tsc の注釈など）は、すべて受け入れた。
+- 残り: サブPM のコミット → リードQA の T1b の DoD → T1a-3 の起動。
