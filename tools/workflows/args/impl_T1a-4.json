@@ -1,32 +1,30 @@
 {
-  "_comment": "tools/workflows/impl_task.js の起動の args（T1a-4。S-020）。サブPM の下書き。テックリードが T1_spec v0.9.14 を書いた後に、spec・allowedPaths・notes を確かめ、lenses と lensNotes を入れてから確定する。specVersion は起動の前に入れる。workDir は起動のときに足す。〈〉は埋める所。",
+  "_comment": "tools/workflows/impl_task.js の起動の args（T1a-4。S-020）。サブPM が、テックリードの区切り（T1_spec v0.9.14、1738cf4）の要点で仕上げた。lenses は案（AC・BREAK・SEC）で、テックリードの判断を待つ。specVersion にはリードQA の DoR のコミットを起動の前に足す。workDir は起動のときに足す。〈〉は埋める所。",
   "task": "T1a-4",
   "taskName": "道具の直し 2（check_dist の分割と、CSP の後ろ盾が無い網）",
-  "spec": "docs/tech/tasks/T1_spec.md の §0 と §1（T1a-4 の分: §1.1 の「T1a-4」、AC-T1a-04・16・17）。guidelines の追補 3。〈テックリード: v0.9.14 の節の名前と、guidelines の版・節を確かめる〉",
-  "specVersion": "〈v0.9.14 のハッシュと、リードQA の DoR のコミット〉",
+  "spec": "docs/tech/tasks/T1_spec.md の §0 と §1（T1a-4 の分: §1.1 の「T1a-4 道具の網の追加」の線・①・②〔A〜K とレビュー §6〕・許されたパス、§1.2 の AC-T1a-04・14・16・17、§1.4 の LINT-01・07・08・09・10・14 の v0.9.14 の注）。guidelines v1.7（追補 3 まで）の §4.1 N2 ③・§5.2（既知の見逃し と test/helpers の行）。T1a-3 のレビュー docs/tech/reviews/code_T1a-3_2026-12-05.md の §3・§5・§6。T1a の受け入れ基準（AC-T1a-01〜15）は T1a-4 の後も満たす。",
+  "specVersion": "v0.9.14（1738cf4。T1a-3 のレビュー〔承認・充足〕の決定と T1a-4 の節。guidelines v1.7 の追補 3 と 03 §1.2・§3.2 も同じコミット）。リードQA の DoR は〈コミット〉",
   "allowedPaths": [
-    "tools/check.mjs（① 分ける・② 網）",
-    "tools/check_lex.mjs（新規。字句: scanJs・scanCss・stripHtmlComments など）",
-    "tools/check_graph.mjs（新規。依存のグラフ: layerOf・ALLOWED_IMPORTS・lintImportGraph・findCycles）",
-    "tools/check_dist.mjs（② の EXTERNAL_FORBIDDEN の共有と、dist の script の本文とそれ以外の分け）",
-    "test/tools/check.test.js（同じ単位で分ける。自分の LINT-11 の警告を期待値にしている所は [] にする）",
-    "test/tools/check_lex.test.js・check_graph.test.js（新規）",
+    "tools/check*.mjs（check.mjs・check_lex.mjs・check_graph.mjs・check_dist.mjs と、新規の check_external.mjs〔① LINT-01 の一覧と照合を check_dist.mjs から移す〕・check_html.mjs〔作るなら〕）",
+    "test/tools/check*.test.js（新規のテストを含む。check_graph.test.js の MATRIX の説明の直しを含む）",
     "test/tools/build.check.test.js（dist の側のテスト）",
-    "test/tools/build.test.js（73 行目の生の U+FEFF をエスケープの形にする 1 か所だけ。notes の「T1b のレビューで見つけたもの」）",
     "test/tools/fixtures/check/**",
-    "tools/check_external.mjs（新規。check_dist.mjs から LINT-01 を振る舞いを変えずに分ける）",
-    "tools/check_html.mjs（新規）",
-    "test/tools/check_external.test.js・check_html.test.js（新規）〈テックリード: 要るか確かめる〉",
-    ".gitattributes（tools/ の下に新しいフォルダを足すときの eol=lf の行だけ。足さずに済むなら触らない）"
+    ".gitattributes（K: tools/**/*.mjs・tools/**/*.js の text eol=lf の行だけ）"
   ],
-  "notes": "T1a-3（4833723。返り値は docs/pm/archive/wf_dce9ba70-66b/、レビューは docs/tech/reviews/code_T1a-3_2026-12-05.md）の上に作る。\n道具とそのテストだけを直し、製品のコード（src/**）は書かない。tools/build.mjs・gate.mjs も触らない。既存のファイルが新しい規則に当たったら、直さずに申告する（deviations。直すかどうかはテックリードが決める）。\n2 段で進める。① check_dist.mjs から LINT-01 を check_external.mjs に分ける（振る舞いを変えない。終えたら npm run check の緑と、npm test の件数と名前の一覧が分ける前と同じこと〔移しただけ〕を確かめ、返り値に前後の一覧の差〔空〕を付ける）。② 網を足す。\n② の範囲（S-020）: 実行時の後ろ盾（CSP）が無いものだけを塞ぐ。決定性の網（Node のシミュには CSP が無い）、CSP が止めない画面の遷移（HTML の文字参照で書いた meta refresh、a.host への代入、TAB を挟んだ URL、エスケープで書いた innerHTML のキー）、テストの網（test/helpers、createRequire）、タグ付きテンプレートの仕様の誤り、純粋な層で「}」の後の「/」を正規表現と読み違えて Math.random() が LINT-08 を抜ける穴。CSP が後ろ盾になるものは塞がない（guidelines の追補 3 の既知の見逃し。レビューでも対象外）。\nAC-T1a-14 ①（どのファイルも 600 行以下、LINT-11 の警告 0 件）は、① の直後と ② の後の両方で満たす。\ndist の SHA-256（SOURCE_DATE_EPOCH を固定）は T1a-4 の前後で同じ（AC-T1a-14 ③）。\n検査は正規表現か esbuild の構文の情報で行い、依存を足さない（ADR-0008）。\nスクラッチ（作業用の一時フォルダ）に、リポジトリや node_modules を指すジャンクション（mklink /J・New-Item -ItemType Junction など）を作ったときは、そのフォルダを消さない（rm -rf・Remove-Item -Recurse・rmdir /s は、ジャンクションの先の本物の node_modules まで消すおそれがある）。片付けはせずに残し、作った場所を返り値の最後に書く（S-019。片付けはセッションの終わりにサブPM がまとめて行う）。\n作らないもの: T1c-1 の分（src/platform・app の DOM のコード、自己診断、buildTime）。\nレビューの扱い（S-020 の歯止め。レビュアー・反証役・直し役の全員）: guidelines の追補 3 に既知の見逃しとして書いたもの（CSP が後ろ盾になる穴）は指摘しない（対象外）。T1a-4 で塞ぐと決めた組の外にある、新しい網の穴（T1a-4 の後退ではないもの）は、仕様の穴（specIssue）として扱い、T1a-4 の中では直さない。specIssue の reason には「T1c-1 のコード〔src/platform・src/app の DOM〕に直に効くか」を書く。行き先はテックリードが決める（high で T1c-1 に直に効くものだけ T1a-5、ほかは T2a の前か既知の見逃し）。T1a-4 の変更で前より通るようになった形（後退）と、AC-T1a-04・16・17 の不足は、今までどおり confirmed として直す。\n〈テックリード: T1a-3 のレビューの判断待ち (a)〜(f) の決定のうち、T1a-4 に効くもの。13 の組のうち T1a-4 で塞ぐ組の一覧〉",
+  "notes": "T1a-3（4833723。返り値は docs/pm/archive/wf_dce9ba70-66b/、レビューは docs/tech/reviews/code_T1a-3_2026-12-05.md〔承認・充足〕、リードQA の DoD は f94d1e0）の上に作る。\n道具とそのテストだけを直し、製品のコード（src/**）は書かない。tools/build.mjs・gate.mjs・tsconfig*.json も触らない。今の src が新しい網に当たらないことは、テックリードが事前に確かめた。T1b などのファイルが新しい規則に当たったら、直さずに申告する（deviations。直すかどうかはテックリードが決める）。\nT1a-3 と同じく 2 段で進める。① 分ける（T1_spec §1.1 の ①。振る舞いを変えない）: 終えたら npm run check の緑と、npm test の件数と名前の一覧（describe と test の題をつないで並べ替えた一覧。ファイル名は除く）が分ける前と同じこと（移しただけ）を確かめ、返り値に前後の一覧の差（空）と dist の SHA-256 を付ける。② 網を足す（T1_spec §1.1 の ② の A〜K とレビュー §6。落ちる入力と通る入力は AC-T1a-17）。\n網の線（T1_spec §1.1 の「線」。S-020）: 実行時の後ろ盾が無いもの（決定性の網、CSP が止めない画面の遷移、テストの網、仕様の文の誤り）だけを塞ぐ。CSP が止めるものと、わざと隠す形は、guidelines v1.7 の N2 ③・§5.2 の既知の見逃しとして塞がない。\nAC-T1a-14 ①（どのファイルも 600 行以下、LINT-11 の警告 0 件）は、① の直後と ② の後の両方で満たす。dist の SHA-256（SOURCE_DATE_EPOCH を固定）は T1a-4 の前後で同じ（AC-T1a-14 ③）。\nAC-T1a-17 の落ちる入力・通る入力の表は、期待を手で書く（定数から作らない）。\n検査は正規表現か esbuild の構文の情報で行い、依存を足さない（ADR-0008）。\nレビューの扱い（S-020 の歯止め。レビュアー・反証役・直し役の全員）: guidelines v1.7 の N2 ③・§5.2 に既知の見逃しとして書いた形（文字列の連結・変数に入れたキー・CSS のエスケープ・読み違えた範囲の中のエスケープの URL・Object.assign などで URL の部品を書き換える形・変数を経由する constructor・document['write']）は指摘しない（対象外）。T1a-4 で塞ぐと決めた A〜K と §6 の外にある、新しい網の穴（T1a-4 の後退ではないもの）は、仕様の穴（specIssue）として扱い、T1a-4 の中では直さない。specIssue の reason には「実行時の後ろ盾が無いもの〔決定性・CSP が止めない遷移・テストの網〕か、CSP が止めるものか」と「T1c-1 のコード〔src/platform・src/app の DOM〕に直に効くか」を書く。行き先はテックリードが決める（high で T1c-1 に直に効くものだけ T1a-5、ほかは T2a の前か既知の見逃し）。T1a-4 の変更で前より通るようになった形（後退）と、AC-T1a-04・14・16・17 の不足は、今までどおり confirmed として直す。\nスクラッチ（作業用の一時フォルダ）に、リポジトリや node_modules を指すジャンクション（mklink /J・New-Item -ItemType Junction など）を作ったときは、そのフォルダを消さない（rm -rf・Remove-Item -Recurse・rmdir /s は、ジャンクションの先の本物の node_modules まで消すおそれがある）。片付けはせずに残し、作った場所を返り値の最後に書く（S-019。片付けはセッションの終わりにサブPM がまとめて行う）。\n作らないもの: T1c-1 の分（src/platform・app の DOM のコード、自己診断、buildTime）。",
   "date": "2026-12-05",
-  "e2eLens": "〈テックリード: AC でよいか〉",
+  "e2eLens": "AC",
   "portBase": 5200,
   "lenses": [
-    "〈テックリード: AC・BREAK・SEC・SPEC に DET を足すか〉"
+    "AC",
+    "BREAK",
+    "SEC"
   ],
   "lensNotes": {
-    "_": "〈テックリード〉"
+    "AC": "AC-T1a-16（① 分ける）と AC-T1a-17（② 網 A〜K と §6 の落ちる入力・通る入力）を 1 つずつ確かめる。① の直後の名前の一覧の前後の差（空）と dist の SHA-256 の前後の一致を、HEAD（T1a-4 の前）と作業ツリーの両方で自分で取り直して比べる。AC-T1a-14 ①（600 行以下・LINT-11 の警告 0）を ① の後と ② の後の両方で見る。AC-T1a-17 の表の期待が手で書かれているか（定数から作っていないか）を見る。範囲（tools・test・.gitattributes だけで、src・tools/build.mjs・gate.mjs・tsconfig を触っていないか）もここで見る。既知の見逃し（notes の「レビューの扱い」の一覧）は指摘しない。新しい穴を見つけたら、実行時の後ろ盾が無いもの（決定性・CSP が止めない遷移・テストの網）か、CSP が止めるものかを、指摘の本文に書き分ける（T1a-2 から続く網の穴の指摘の連鎖を止めるため）。",
+    "BREAK": "分けた境目と ② の網を壊す。① で check_dist.mjs から check_external.mjs に移した前後で、同じ入力の結果が変わらないか。② の A〜K と §6 の各規則で、落ちるべき入力が通る形と、通るべき入力が落ちる形（誤検知）を探す。K の .gitattributes の確かめが、git の使えない作業用のコピー（AC-T1a-13）でも省略にならないか。既知の見逃し（notes の「レビューの扱い」の一覧）は指摘しない。新しい穴を見つけたら、実行時の後ろ盾が無いもの（決定性・CSP が止めない遷移・テストの網）か、CSP が止めるものかを、指摘の本文に書き分ける（T1a-2 から続く網の穴の指摘の連鎖を止めるため）。",
+    "SEC": "CSP が止めない画面の遷移（meta refresh・a の href・URL の部品への代入・TAB や改行を挟んだ URL・HTML の文字参照）と、純粋な層の決定性の網（H の tsc を網の一部と数える分、@ts-expect-error の禁止、WeakRef など、§6 の正規表現の中身を残した形）をすり抜ける形を探す。T1a-4 の後退は confirmed に出す。A〜K と §6 の外の新しい穴は specIssue の候補として出す。既知の見逃し（notes の「レビューの扱い」の一覧）は指摘しない。新しい穴を見つけたら、実行時の後ろ盾が無いもの（決定性・CSP が止めない遷移・テストの網）か、CSP が止めるものかを、指摘の本文に書き分ける（T1a-2 から続く網の穴の指摘の連鎖を止めるため）。",
+    "SPEC": "（案では使わない。使うなら）範囲を見る: tools・test・.gitattributes だけか。src・tools/build.mjs・gate.mjs・tsconfig を触っていないか。check_external・check_html の置き場（tools/*.mjs の直下）と import の向き（check が check_lex・check_graph・check_dist・check_external を import し、逆は無い）。既知の見逃し（notes の「レビューの扱い」の一覧）は指摘しない。新しい穴を見つけたら、実行時の後ろ盾が無いもの（決定性・CSP が止めない遷移・テストの網）か、CSP が止めるものかを、指摘の本文に書き分ける（T1a-2 から続く網の穴の指摘の連鎖を止めるため）。",
+    "DET": "（案では使わない。使うなら）決定性の網（H・§6・G）を見る: 純粋な層で、非決定的な値（時刻・乱数・環境）に届く形が残っていないか。tsc（tsconfig.core.json）で止まる名前と LINT-08 の一覧の分担が T1_spec の H のとおりか。既知の見逃し（notes の「レビューの扱い」の一覧）は指摘しない。新しい穴を見つけたら、実行時の後ろ盾が無いもの（決定性・CSP が止めない遷移・テストの網）か、CSP が止めるものかを、指摘の本文に書き分ける（T1a-2 から続く網の穴の指摘の連鎖を止めるため）。"
   }
 }
