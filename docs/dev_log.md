@@ -1623,7 +1623,7 @@
   - メイン PM の質問への答え: tsconfig.core.json の include は src/**/*.calc.js を含むので、T1c-1 の platform/env.calc.js・kv.calc.js も対象。決定性の網は「tsc ＋ 純粋な層の @ts-expect-error の禁止 ＋ ES の lib の非決定的な 4 つの名前（WeakRef・FinalizationRegistry・SharedArrayBuffer・Atomics）」で足り、DOM・Node の名前は一覧に足さない（v0.9.14 の H と同じ）。setTimeout は ES の lib に無いので tsc が止める。
 - 残課題: リードQA の T1_spec v0.9.14（追いを含む）の DoR。T1a-4 の起動の後、返り値のレビュー。
 
-### 2026-12-06 01:11 PMO（status.json 01:10:59）
+## 2026-12-06 01:11 PMO（status.json 01:10:59）
 - 再開（12/06 01:10、宛先はエージェント ID）。status.json を 01:10:59 の版に: 12/05 19:34〜12/06 01:06 の停止（5 時間の利用上限、サブPM・テックリード・リードQA。メイン PM のセッションの立ち上げ直しの後に再開）を activity に記録（課題にはしない）。T1_spec v0.9.14（1738cf4）、D-070 の 01:08 の追記（3223522）、T1a-4 の args（185b1d6）を activity と P1-33 の note に。waitingOnUser は「D-070 ② はユーザーに確認中（止めない）」の意味に書き直した。check_status は OK（65 ステップ・完了 17、全体 26.2%、P1-A 22.2%、未解決 H/M/L = 5/11/2）。
 - pmo.md: 版の行を更新。§5 に再開時の宛先（エージェント ID）と waitingOnUser の意味の注意を追記済み（未コミット）。
 - 残り: T1a-4 の起動・完了の記録（ダッシュボードの同期はその区切りでサブPM）。
@@ -1657,3 +1657,7 @@
   - 頼んだ形からの変更（Q-3 でキーの一覧を狭めた、M-6 を「一致」に、m-21 の入力の差し替え）と、頼まれていない追加（D の document?.write、N の config・data）は受け入れた。
   - 品質リスク登録簿 v0.9.7: QR-038 に条件 4（遷移の既知の見逃しは E2E の道とレビューだけ）、QR-025 に決定性の網（tsc とそのテスト、config・data）。
 - 残課題: T1a-4 の DoD。T1c-1 の import の突き合わせは T1a-4 のコミットの上で取り直す（N の影響: config で Date を使わない、LINT-08 の語をキーにしない）。
+
+## 2026-12-06 01:38 PMO（status.json 01:37:48）
+- status.json を 01:37:48 の版に: T1a-4 の実装ワークフロー wf_3aefa54d-88b の起動（12/06 01:36:51、journal と agent の最初の時刻で確認）を P1-33 の note と activity に入れ、P1-33 を 5% に。あわせて 5c24f61（テックリード、01:11）、723ab55・3f3637f（リードQA の DoR、01:15〜01:16）、dde3133（T1_spec v0.9.15）、0873a89（S-020 の追記、範囲に N）、636e133（DoR 通過）、e45bca9（args の確定）を activity に。check_status は OK（全体 26.2%、P1-A 22.5%、H/M/L = 5/11/2）。ダッシュボードの同期は T1a-4 の完了の区切りで（サブPM）。
+- dev_log の 01:11 の PMO の節の見出しを「### 」から「## 」に直した（サブPM の指摘）。pmo.md の「次の版で足すもの」の行は済んだので消した。
