@@ -1,0 +1,30 @@
+{
+  "_comment": "tools/workflows/impl_task.js の起動の args（T1a-3）。サブPM の下書き。テックリードが allowedPaths・notes を確かめ、lenses（観点の絞り方）と lensNotes を入れてから確定する。specVersion と T1b のハッシュは起動の前に入れる。workDir は起動のときにそのセッションのスクラッチを足す（07 §3）。S-016 で T1b と T1c-1 の間に置いたタスク",
+  "task": "T1a-3",
+  "taskName": "道具の直し（検査の分割と網）",
+  "spec": "docs/tech/tasks/T1_spec.md の §0 と §1（T1a-3 の分: §1.1 の「T1a-3 道具の直し」、AC-T1a-04・14・15、§1.4 の LINT-01・07・08・09 と対象の範囲の v0.9.9 の注）。guidelines v1.6 の §4.1 N2・§4.3 D1・§5.2。T1a の受け入れ基準（AC-T1a-01〜13）と T1b の分を壊さない",
+  "specVersion": "【起動の前に、その時の T1_spec のハッシュを入れる】（T1a-3 は v0.9.9〔13440d9〕で書かれ、リードQA の DoR は通過〔Minor 3、b12fd22〕）",
+  "allowedPaths": [
+    "tools/check.mjs（① 分ける・② 網）",
+    "tools/check_lex.mjs（新規。字句: scanJs・scanCss・stripHtmlComments など）",
+    "tools/check_graph.mjs（新規。依存のグラフ: layerOf・ALLOWED_IMPORTS・lintImportGraph・findCycles）",
+    "tools/check_dist.mjs（② の EXTERNAL_FORBIDDEN の共有と、dist の script の本文とそれ以外の分け）",
+    "test/tools/check.test.js（同じ単位で分ける。自分の LINT-11 の警告を期待値にしている所は [] にする）",
+    "test/tools/check_lex.test.js・check_graph.test.js（新規）",
+    "test/tools/build.check.test.js（dist の側のテスト）",
+    "test/tools/fixtures/check/**",
+    ".gitattributes（tools/ の下に新しいフォルダを足すときの eol=lf の行だけ。足さずに済むなら触らない）"
+  ],
+  "notes": "T1b（【起動の前にハッシュを入れる】）の上に作る。\n道具とそのテストだけを直し、製品のコード（src/**）は書かない。tools/build.mjs・gate.mjs も触らない。T1b などのファイルが新しい規則に当たったら、直さずに申告する（deviations。直すかどうかはテックリードが決める）。\n欠陥 DEF-003（TL-03: check.mjs 1,128 行・check.test.js 651 行）と DEF-004（TL-04 ②: calc の層の網が 03 より緩い）を直す（docs/qa/defects.md v1.2。リードQA が T1a-3 の DoD で確かめる）。SEC-05（DOM で作る meta refresh）・SEC-08（setHTMLUnsafe など）は品質リスク QR-038・QR-022 で追っており、DoD で違反の入力のテストを見る。\n2 段で進める。① 分ける（振る舞いを変えない。TL-03）: 終えたら npm run check の緑と、npm test の件数と名前の一覧が分ける前と同じこと（移しただけ）を確かめ、返り値に前後の一覧の差（空）を付ける。名前の一覧は describe と test の題で比べ、ファイル名は除く（分けるとファイル名は変わるため。リードQA m-13）。② 網を直す: ① の緑を確かめてから移る。\nAC-T1a-14 ①（どのファイルも 600 行以下、LINT-11 の警告 0 件）は、① の直後だけでなく ② の後（T1a-3 の終わり）にも満たす（② で伸びると DEF-003 が閉じないため。リードQA m-11）。\nAC-T1a-15 の落ちる入力・通る入力の表は、期待を手で書く（定数から作らない）。【リードQA m-12 の 3 つ（setHTML、Math?.[ と Date[ の添字、エスケープで書いたバックスラッシュ）の扱いは、テックリードが決めてここか AC に書く】\ndist の SHA-256（SOURCE_DATE_EPOCH を固定）は T1a-3 の前後で同じ（AC-T1a-14 ③）。\n検査は正規表現か esbuild の構文の情報で行い、依存を足さない（ADR-0008）。\n作らないもの: T1c-1 の分（src/platform・app の DOM のコード、自己診断、buildTime、WebRTC の網）。",
+  "date": "2026-12-05",
+  "e2eLens": "AC",
+  "portBase": 5200,
+  "lenses": "【テックリードが決める。impl_task.js の args の lenses（例 ['AC','BREAK','SEC','SPEC']）。省略すると 5 つ全部】",
+  "lensNotes": {
+    "AC": "【テックリードが入れる】",
+    "BREAK": "【テックリードが入れる】",
+    "SEC": "【テックリードが入れる】",
+    "DET": "【テックリードが入れる】",
+    "SPEC": "【テックリードが入れる】"
+  }
+}
