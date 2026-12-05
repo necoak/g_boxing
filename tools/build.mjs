@@ -5,10 +5,11 @@
 //
 // 使い方:
 //   node tools/build.mjs                    本番のビルド
-//   node tools/build.mjs --dev              開発のビルド（ライブリロードのスクリプトとそのハッシュ、connect-src 'self' を足す）
+//   node tools/build.mjs --dev              開発のビルド（ライブリロードのスクリプトとそのハッシュ、connect-src 'self' を足す）。
+//                                           既定の出力先は out/dev/（dist に書かない。開発用を配置しないため。SEC-07）
 //   node tools/build.mjs --check-dist       本番をビルドしてから dist を検査する（npm run lint の ③。LINT-01〔dist の分〕〜04・15）
 //   node tools/build.mjs --check-dist --no-build   今の dist をビルドし直さずに検査する（dist を手で壊して網を確かめるとき）
-//   --out <dir>                             出力先（既定は dist）
+//   --out <dir>                             出力先（既定は dist。--dev のときは out/dev）
 //
 // 決定性: 読み込んだ文字列の改行は LF に直し（.gitattributes と二重に守る）、buildTime は SOURCE_DATE_EPOCH、
 // 無ければ最後のコミットの時刻（03 §10.2）。どちらも無いときは今の時刻を使わずに止める。
@@ -16,21 +17,21 @@
 import * as esbuild from 'esbuild';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import {
-  existsSync,
-  mkdirSync,
-  readFileSync,
-  readdirSync,
-  realpathSync,
-  rmSync,
-  statSync,
-  writeFileSync,
-} from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { gzipSync } from 'node:zlib';
 import { evaluateSizeBudget, sizeBudgetFor } from './budget.mjs';
-import { ICON_SIZES, inspectPng, makeIcons } from './icon.mjs';
+import {
+  BUILD_REPORT,
+  DIST_ALLOWED_FILES,
+  DIST_HTML,
+  checkDist,
+  formatFindings,
+  sha256Base64,
+} from './check_dist.mjs';
+import { isMainEntry } from './entry.mjs';
+import { ICON_SIZES, makeIcons } from './icon.mjs';
 
 /** リポジトリの根（このファイルの 1 つ上）。 */
 export const PROJECT_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -40,20 +41,6 @@ export const ESBUILD_TARGET = Object.freeze(['es2022', 'safari16.4', 'chrome120'
 
 /** theme-color とマニフェストの色（04 §2 の --bg-0）。T4 で config/ui.js に移す。 */
 export const THEME_COLOR = '#0D1016';
-
-/** dist の本体（AC-T1a-02: 配布物は index.html 1 枚）。 */
-export const DIST_HTML = 'index.html';
-/** ビルドの記録（AC-T1a-05。配布物ではないが dist に置く）。 */
-export const BUILD_REPORT = 'build-report.json';
-/** dist に置いてよいファイル（AC-T1a-02: index.html と build-report.json だけ）。 */
-export const DIST_ALLOWED_FILES = Object.freeze([DIST_HTML, BUILD_REPORT]);
-
-/** 外部 URL の検査で許す名前空間の URL（guidelines §4.1 N2）。 */
-export const ALLOWED_NAMESPACE_URLS = Object.freeze([
-  'http://www.w3.org/2000/svg',
-  'http://www.w3.org/1999/xlink',
-  'http://www.w3.org/1999/xhtml',
-]);
 
 /**
  * 開発のビルドだけに入れるライブリロードのスクリプト（03 §10.2）。/__reload の Server-Sent Events を購読して読み直す。
@@ -93,22 +80,17 @@ export function normalizeEol(text) {
 
 /**
  * インラインの <script> の本文を HTML のパーサーに誤読させないように置き換える（03 §10.2 の 3）。
- * "</script" は "<\/script"、"<!--" は "<\!--" にする（JS としての意味は変わらない）。
+ * "</script" は "<\/script" にする（正規表現の "\/" はフラグなし・u・v のどれでも "/" と同じで、意味は変わらない）。
+ * "<!--" は置き換えない（"<\!--" は u・v フラグの正規表現を構文の誤りにする）。残っていれば assembleHtml が止める。
  * @param {string} js
  * @returns {string}
  */
 export function escapeInlineScript(js) {
-  return js.replace(/<\/(script)/gi, '<\\/$1').replace(/<!--/g, '<\\!--');
+  return js.replace(/<\/(script)/gi, '<\\/$1');
 }
 
-/**
- * 文字列（UTF-8）の SHA-256 を base64 で返す（CSP のハッシュの形）。
- * @param {string} text
- * @returns {string}
- */
-export function sha256Base64(text) {
-  return createHash('sha256').update(text, 'utf8').digest('base64');
-}
+/** 開発のビルドの既定の出力先（根からの相対。03 §10.2・AC-T1a-11 の注。dist に書かない。SEC-07）。 */
+export const DEV_OUT_DIR = 'out/dev';
 
 /**
  * CSP の文字列（guidelines §4.2、ADR-0006）。本番と開発の違いは script-src のハッシュの数と connect-src だけ。
@@ -136,29 +118,15 @@ export function makeCsp(scriptHashes, { isDev }) {
 }
 
 /**
- * guidelines §4.2 の CSP の文字列を、そのまま写して凍結したもの（dist の検査〔LINT-02〕の期待値。SEC-04）。
- * makeCsp（ビルドが書く側）と別に持つので、makeCsp を壊すと lint も落ちる。{hashes} に 'sha256-…' を空白区切りで入れる。
- */
-export const CSP_TEMPLATES = Object.freeze({
-  production:
-    "default-src 'none'; script-src {hashes}; style-src 'unsafe-inline'; img-src data: blob:; font-src 'none'; " +
-    "connect-src 'none'; media-src 'none'; worker-src 'none'; frame-src 'none'; object-src 'none'; " +
-    "manifest-src data:; base-uri 'none'; form-action 'none'",
-  dev:
-    "default-src 'none'; script-src {hashes}; style-src 'unsafe-inline'; img-src data: blob:; font-src 'none'; " +
-    "connect-src 'self'; media-src 'none'; worker-src 'none'; frame-src 'none'; object-src 'none'; " +
-    "manifest-src data:; base-uri 'none'; form-action 'none'",
-});
-
-/**
- * dist の検査が期待する CSP の文字列（CSP_TEMPLATES に script のハッシュを入れたもの）。
- * @param {readonly string[]} scriptHashes インラインの <script> の SHA-256（base64）を出てくる順に
+ * esbuild の出力から、インラインの <script> の本文（開発のビルドはライブリロードが先）と CSP を作る。
+ * ハッシュは "</script" を置き換えた後の本文で計算する（ブラウザが読む本文。AC-T1a-03）。
+ * @param {string} js esbuild の出力
  * @param {{isDev: boolean}} options
- * @returns {string}
+ * @returns {{scripts: string[], csp: string}}
  */
-export function expectedCsp(scriptHashes, { isDev }) {
-  const hashes = scriptHashes.map((h) => `'sha256-${h}'`).join(' ');
-  return (isDev ? CSP_TEMPLATES.dev : CSP_TEMPLATES.production).replace('{hashes}', () => hashes);
+export function inlineScriptsWithCsp(js, { isDev }) {
+  const scripts = isDev ? [DEV_RELOAD_SCRIPT, escapeInlineScript(js)] : [escapeInlineScript(js)];
+  return { scripts, csp: makeCsp(scripts.map(sha256Base64), { isDev }) };
 }
 
 /**
@@ -393,7 +361,17 @@ export function buildHeadHtml({ csp, appName, shortName, iconSvg, pngs }) {
  */
 export function assembleHtml(template, { head, css, scripts }) {
   if (/<\/style/i.test(css)) throw new BuildError('CSS に "</style" がある（インライン化できない）');
-  for (const s of scripts) if (/<\/script/i.test(s)) throw new BuildError('スクリプトに "</script" が残っている');
+  for (const s of scripts) {
+    if (/<\/script/i.test(s)) throw new BuildError('スクリプトに "</script" が残っている');
+    const at = s.indexOf('<!--');
+    if (at !== -1) {
+      throw new BuildError(
+        `スクリプト（esbuild の出力）に "<!--" がある（…${s.slice(Math.max(0, at - 30), at + 10)}…）。` +
+          'HTML のパーサーがスクリプトの終わりを取り違えうるので止める（置き換えは u・v フラグの正規表現を壊す。03 §10.2 の 3）。' +
+          "文字列は ['<', '!--'].join('')、正規表現は /<[!]--/ のように書く（'<' + '!--' は esbuild が 1 つの文字列に戻す）",
+      );
+    }
+  }
   /** @type {[string, string][]} */
   const slots = [
     ['<!--HEAD-->', head],
@@ -497,8 +475,7 @@ export async function build({ root = PROJECT_ROOT, outDir, isDev = false, env = 
     appVersion: info.appVersion,
   });
   const { svg: iconSvgText, png: iconPngs } = icons ?? makeIcons();
-  const scripts = isDev ? [DEV_RELOAD_SCRIPT, escapeInlineScript(js)] : [escapeInlineScript(js)];
-  const csp = makeCsp(scripts.map(sha256Base64), { isDev });
+  const { scripts, csp } = inlineScriptsWithCsp(js, { isDev });
   const head = buildHeadHtml({
     csp,
     appName: info.appName,
@@ -538,444 +515,13 @@ export async function build({ root = PROJECT_ROOT, outDir, isDev = false, env = 
   return { html, report };
 }
 
-// ---------------------------------------------------------------------------------------------
-// dist の検査（npm run lint の ③。LINT-01〔dist の分〕・02・03・04・15。T1_spec §1.4）
-// ---------------------------------------------------------------------------------------------
-
-/**
- * 検査の結果の 1 件。
- * @typedef {object} Finding
- * @property {string} rule     'LINT-01' など
- * @property {'error' | 'warn'} level
- * @property {string} message
- */
-
-/**
- * 外部へ出る API と、HTML の中の外部への入口（guidelines §4.1 N2 と dor_backlog DATA-12 の追加）。
- * 'stun:' などは引用符で始まる文字列だけを見る（オブジェクトのキーの turn: などを誤って拾わない）。
- * @type {ReadonlyArray<readonly [RegExp, string]>}
- */
-export const DIST_FORBIDDEN_APIS = Object.freeze([
-  [/\bfetch\s*\(/, 'fetch('],
-  [/\bXMLHttpRequest\b/, 'XMLHttpRequest'],
-  [/\bWebSocket\b/, 'WebSocket'],
-  [/\bEventSource\b/, 'EventSource'],
-  [/\bsendBeacon\b/, 'sendBeacon'],
-  [/\bimportScripts\b/, 'importScripts'],
-  [/\bimport\s*\(/, '動的 import('],
-  [/\bnew\s+Worker\s*\(/, 'new Worker('],
-  [/\bnavigator\.serviceWorker\b/, 'navigator.serviceWorker'],
-  [/\bwindow\.open\s*\(/, 'window.open('],
-  [/\blocation\.(?:assign|replace)\s*\(/, 'location.assign/replace('],
-  [/\blocation\.href\s*=(?!=)/, 'location.href ='],
-  [/<a\b[^>]*\bhref\s*=\s*["']?\s*https?:/i, '<a href="http'],
-  [/<form\b/i, '<form'],
-  [/<iframe\b/i, '<iframe'],
-  [
-    /<link\b[^>]*\brel\s*=\s*["']?(?:preconnect|dns-prefetch|prefetch|preload|modulepreload)\b/i,
-    '<link rel=preconnect 等',
-  ],
-  [/\bRTCPeerConnection\b/, 'RTCPeerConnection'],
-  [/\bRTCDataChannel\b/, 'RTCDataChannel'],
-  [/\bnavigator\.mediaDevices\b/, 'navigator.mediaDevices'],
-  [/["'`](?:stun|turn|mailto|sms|tel):/i, "'stun:'・'turn:'・'mailto:'・'sms:'・'tel:'"],
-]);
-
-/**
- * 文字列の中の data: URI のうち、base64 でないもの（%エンコード）を復号して返す（中の URL も検査するため）。
- * 入れ子（マニフェストの JSON の中の data: URI）もたどる。
- * @param {string} text
- * @returns {{decoded: string[], errors: string[]}}
- */
-export function decodeTextDataUris(text) {
-  /** @type {string[]} */
-  const decoded = [];
-  /** @type {string[]} */
-  const errors = [];
-  const queue = [text];
-  while (queue.length > 0) {
-    const current = /** @type {string} */ (queue.shift());
-    for (const m of current.matchAll(/data:([a-z0-9.+-]+\/[a-z0-9.+-]+)?((?:;[^,;"'\s]*)*),([^"'\s)<>]*)/gi)) {
-      if (/;base64/i.test(m[2])) continue;
-      try {
-        const body = decodeURIComponent(m[3]);
-        decoded.push(body);
-        queue.push(body);
-      } catch {
-        errors.push(`data: URI を復号できない（${m[0].slice(0, 60)}…）`);
-      }
-    }
-  }
-  return { decoded, errors };
-}
-
-/**
- * タグの属性を読む（ビルドが書く単純な形だけを相手にする）。
- * @param {string} attrText
- * @returns {Record<string, string>}
- */
-function parseAttrs(attrText) {
-  /** @type {Record<string, string>} */
-  const attrs = {};
-  for (const m of attrText.matchAll(/([\w:-]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+)))?/g)) {
-    attrs[m[1].toLowerCase()] = m[2] ?? m[3] ?? m[4] ?? '';
-  }
-  return attrs;
-}
-
-/**
- * 文書の開始タグを出てくる順に並べる。
- * @param {string} html
- * @returns {{name: string, attrs: Record<string, string>, index: number}[]}
- */
-function startTags(html) {
-  return [...html.matchAll(/<([a-z][a-z0-9-]*)\b([^>]*)>/gi)].map((m) => ({
-    name: m[1].toLowerCase(),
-    attrs: parseAttrs(m[2]),
-    index: m.index ?? 0,
-  }));
-}
-
-/**
- * インラインの <script> の本文を出てくる順に並べる。
- * @param {string} html
- * @returns {{attrs: Record<string, string>, body: string}[]}
- */
-export function inlineScripts(html) {
-  return [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi)].map((m) => ({
-    attrs: parseAttrs(m[1]),
-    body: m[2],
-  }));
-}
-
-/**
- * LINT-01（dist の分）: 外部 URL・外部へ出る API が無い（開発のビルドはライブリロードの EventSource だけを許す）。
- * @param {string} html
- * @param {{isDev: boolean}} options
- * @returns {Finding[]}
- */
-function checkExternal(html, { isDev }) {
-  /** @type {Finding[]} */
-  const findings = [];
-  const { decoded, errors } = decodeTextDataUris(html);
-  for (const message of errors) findings.push({ rule: 'LINT-01', level: 'error', message });
-  for (const text of [html, ...decoded]) {
-    for (const m of text.matchAll(/\b(?:https?|wss?):\/\/[^\s"'`<>)\\]*/gi)) {
-      if (!ALLOWED_NAMESPACE_URLS.includes(m[0])) {
-        findings.push({ rule: 'LINT-01', level: 'error', message: `外部 URL がある: ${m[0].slice(0, 120)}` });
-      }
-    }
-    for (const m of text.matchAll(/(?:^|[^\w:/\\])(\/\/[a-z0-9-]+(?:\.[a-z0-9-]+)+)/gi)) {
-      findings.push({ rule: 'LINT-01', level: 'error', message: `プロトコル省略の外部 URL がある: ${m[1].slice(0, 120)}` });
-    }
-  }
-  for (const [re, label] of DIST_FORBIDDEN_APIS) {
-    if (isDev && label === 'EventSource') continue;
-    if (re.test(html)) findings.push({ rule: 'LINT-01', level: 'error', message: `外部へ出る API・入口がある: ${label}` });
-  }
-  return findings;
-}
-
-/**
- * LINT-02: <meta charset> が最初、CSP が 2 番目でどの script・style・link よりも前、文字列が本番と完全に一致し、
- * script-src のハッシュがインラインの <script> の本文の SHA-256 と一致する。
- * @param {string} html
- * @param {{isDev: boolean}} options
- * @returns {Finding[]}
- */
-function checkCsp(html, { isDev }) {
-  /** @type {Finding[]} */
-  const findings = [];
-  /** @param {string} message */
-  const error = (message) => findings.push({ rule: 'LINT-02', level: 'error', message });
-  const headMatch = /<head\b[^>]*>([\s\S]*?)<\/head\s*>/i.exec(html);
-  if (!headMatch) {
-    error('<head> が無い');
-    return findings;
-  }
-  // パースした後に CSP のメタが本当に head の子になるか（SEC-02）。HTML のパーサーは、<head> より前の要素・文字や、
-  // head の中で CSP のメタより前にある文字（U+200B なども）で head を閉じ、CSP のメタを body に入れて無効にする。
-  // 読み飛ばされるのは ASCII の空白・コメント・<!doctype>・<html>（<head> の前）と、ASCII の空白・コメント（head の中）だけ。
-  const beforeHead = html
-    .slice(0, headMatch.index)
-    .replace(/<!--[\s\S]*?-->/g, '')
-    .replace(/<!doctype\b[^>]*>/i, '')
-    .replace(/<html\b[^>]*>/i, '');
-  if (/[^\t\n\f\r ]/.test(beforeHead)) {
-    error('<head> より前に要素か文字がある（パーサーが head を閉じ、CSP のメタが body に入って効かない）');
-  }
-  const cspInHead = /<meta\b[^>]*\bhttp-equiv\s*=\s*["']?content-security-policy\b/i.exec(headMatch[1]);
-  if (cspInHead) {
-    const beforeCsp = headMatch[1]
-      .slice(0, cspInHead.index)
-      .replace(/<!--[\s\S]*?-->/g, '')
-      .replace(/<meta\b[^>]*\bcharset\b[^>]*>/i, '');
-    if (/[^\t\n\f\r ]/.test(beforeCsp)) {
-      error('head の中で CSP のメタより前に、<meta charset> と空白のほかの物（文字を含む）がある（CSP のメタが body に入る）');
-    }
-  }
-  const headTags = startTags(headMatch[1]);
-  const first = headTags[0];
-  const second = headTags[1];
-  if (!first || first.name !== 'meta' || (first.attrs.charset ?? '').toLowerCase() !== 'utf-8') {
-    error('head の最初の要素が <meta charset="utf-8"> でない');
-  }
-  const isCsp = (/** @type {{name: string, attrs: Record<string, string>}} */ t) =>
-    t.name === 'meta' && (t.attrs['http-equiv'] ?? '').toLowerCase() === 'content-security-policy';
-  if (!second || !isCsp(second)) error('head の 2 番目の要素が CSP のメタでない');
-  const all = startTags(html);
-  const cspTags = all.filter(isCsp);
-  if (cspTags.length !== 1) error(`CSP のメタが ${cspTags.length} 個（1 個にする）`);
-  const firstResource = all.find((t) => t.name === 'script' || t.name === 'style' || t.name === 'link');
-  if (cspTags[0] && firstResource && firstResource.index < cspTags[0].index) {
-    error(`CSP のメタより前に <${firstResource.name}> がある`);
-  }
-  const scripts = inlineScripts(html);
-  if (scripts.some((s) => 'src' in s.attrs)) error('外部の src を持つ <script> がある');
-  const expectedCount = isDev ? 2 : 1;
-  if (scripts.length !== expectedCount) error(`インラインの <script> が ${scripts.length} 本（${expectedCount} 本にする）`);
-  if (cspTags[0]) {
-    const actual = cspTags[0].attrs.content ?? '';
-    const expected = expectedCsp(
-      scripts.map((s) => sha256Base64(s.body)),
-      { isDev },
-    );
-    if (actual !== expected) {
-      error(`CSP の文字列が本番の文字列と一致しない（スクリプトのハッシュを含む）\n    実際: ${actual}\n    期待: ${expected}`);
-    }
-  }
-  return findings;
-}
-
-/**
- * base64 の PNG の data: URI を読む（大きさと、チャンクの CRC・IHDR などの形の外れ。BREAK-03）。
- * @param {string | undefined} uri
- * @returns {{width: number, height: number, problems: string[]} | null} PNG の data: URI でなければ null
- */
-function pngUriInfo(uri) {
-  const m = /^data:image\/png;base64,([A-Za-z0-9+/=]+)$/.exec(uri ?? '');
-  return m ? inspectPng(Buffer.from(m[1], 'base64')) : null;
-}
-
-/**
- * LINT-03: ホーム画面用の meta・アイコン（SVG と PNG の 180・192・512）・data URI のマニフェスト（03 §5.6(1)）。
- * @param {string} html
- * @returns {Finding[]}
- */
-function checkHomeScreen(html) {
-  /** @type {Finding[]} */
-  const findings = [];
-  /** @param {string} message */
-  const error = (message) => findings.push({ rule: 'LINT-03', level: 'error', message });
-  const tags = startTags(html);
-  /** @param {string} name @returns {string | undefined} */
-  const metaContent = (name) => tags.find((t) => t.name === 'meta' && t.attrs.name === name)?.attrs.content;
-  /** @param {string} rel @returns {Record<string, string> | undefined} */
-  const link = (rel) => tags.find((t) => t.name === 'link' && (t.attrs.rel ?? '').toLowerCase() === rel)?.attrs;
-
-  const viewport = metaContent('viewport') ?? '';
-  if (!/\bwidth=device-width\b/.test(viewport) || !/\bviewport-fit=cover\b/.test(viewport)) {
-    error('viewport のメタに width=device-width と viewport-fit=cover が無い');
-  }
-  if (!/^#[0-9a-f]{6}$/i.test(metaContent('theme-color') ?? '')) error('theme-color のメタが無い');
-  if (metaContent('mobile-web-app-capable') !== 'yes') error('mobile-web-app-capable のメタが無い');
-  if (metaContent('apple-mobile-web-app-capable') !== 'yes') error('apple-mobile-web-app-capable のメタが無い');
-  if (!metaContent('apple-mobile-web-app-title')) error('apple-mobile-web-app-title のメタが無い');
-  if (!metaContent('apple-mobile-web-app-status-bar-style')) error('apple-mobile-web-app-status-bar-style のメタが無い');
-
-  const icon = link('icon')?.href ?? '';
-  let hasSvgIcon = false;
-  if (icon.startsWith('data:image/svg+xml,')) {
-    try {
-      hasSvgIcon = decodeURIComponent(icon.slice('data:image/svg+xml,'.length)).startsWith('<svg');
-    } catch {
-      hasSvgIcon = false; // 壊れた %エンコードは「SVG のアイコンが無い」として下で誤りにする
-    }
-  }
-  if (!hasSvgIcon) error('SVG のアイコン（<link rel="icon" href="data:image/svg+xml,…">）が無い');
-
-  /**
-   * PNG のアイコン 1 つを確かめる（大きさが違えば 1 件、形が壊れていれば外れごとに 1 件）。
-   * @param {string} missing 大きさが違う・無いときの文
-   * @param {string} label 壊れているときの文の頭
-   * @param {string | undefined} uri
-   * @param {number} size
-   */
-  const checkPngIcon = (missing, label, uri, size) => {
-    const info = pngUriInfo(uri);
-    if (!info || info.width !== size || info.height !== size) error(missing);
-    else for (const problem of info.problems) error(`${label}の PNG が壊れている: ${problem}`);
-  };
-  const t = ICON_SIZES.appleTouch;
-  checkPngIcon(`apple-touch-icon が ${t}×${t} の PNG でない`, 'apple-touch-icon ', link('apple-touch-icon')?.href, t);
-
-  const manifestHref = link('manifest')?.href ?? '';
-  const prefix = 'data:application/manifest+json,';
-  if (!manifestHref.startsWith(prefix)) {
-    error('マニフェスト（<link rel="manifest" href="data:application/manifest+json,…">）が無い');
-    return findings;
-  }
-  /** @type {{name?: unknown, short_name?: unknown, display?: unknown, icons?: {src?: string, sizes?: string}[]}} */
-  let manifest;
-  try {
-    manifest = JSON.parse(decodeURIComponent(manifestHref.slice(prefix.length)));
-  } catch {
-    error('マニフェストの JSON を読めない');
-    return findings;
-  }
-  if (typeof manifest.name !== 'string' || manifest.name === '') error('マニフェストに name が無い');
-  if (typeof manifest.short_name !== 'string' || manifest.short_name === '') error('マニフェストに short_name が無い');
-  if (manifest.display !== 'standalone') error('マニフェストの display が standalone でない');
-  for (const size of ICON_SIZES.manifest) {
-    const entry = (manifest.icons ?? []).find((i) => i.sizes === `${size}x${size}`);
-    checkPngIcon(`マニフェストに ${size}×${size} の PNG のアイコンが無い`, `マニフェストの ${size}×${size} `, entry?.src, size);
-  }
-  return findings;
-}
-
-/**
- * LINT-04: 音声・画像のデータが無い（アイコンの PNG と SVG を除く）。
- * @param {string} html
- * @returns {Finding[]}
- */
-function checkMedia(html) {
-  /** @type {Finding[]} */
-  const findings = [];
-  const texts = [html, ...decodeTextDataUris(html).decoded];
-  let pngCount = 0;
-  for (const text of texts) {
-    if (/data:(?:audio|video)\//i.test(text)) {
-      findings.push({ rule: 'LINT-04', level: 'error', message: '音声・動画のデータ（data:audio/・data:video/）がある' });
-    }
-    for (const m of text.matchAll(/data:image\/([a-z0-9.+-]+)/gi)) {
-      const type = m[1].toLowerCase();
-      if (type === 'png') pngCount++;
-      else if (type !== 'svg+xml') {
-        findings.push({ rule: 'LINT-04', level: 'error', message: `画像のデータ（data:image/${type}）がある` });
-      }
-    }
-  }
-  const iconCount = 1 + ICON_SIZES.manifest.length;
-  if (pngCount > iconCount) {
-    findings.push({
-      rule: 'LINT-04',
-      level: 'error',
-      message: `PNG のデータが ${pngCount} 個ある（アイコンの ${iconCount} 個だけにする）`,
-    });
-  }
-  return findings;
-}
-
-/**
- * LINT-15: サイズ予算（guidelines §1.1）と、本番のビルドに開発用の物（__reload・EventSource・connect-src 'self'）が無い。
- * @param {string} html
- * @param {{budget: import('./budget.mjs').SizeBudget, isDev: boolean}} options
- * @returns {Finding[]}
- */
-function checkBudgetAndDev(html, { budget, isDev }) {
-  /** @type {Finding[]} */
-  const findings = [];
-  const bytes = Buffer.from(html, 'utf8');
-  const gzipBytes = gzipSync(bytes, { level: 9 }).length;
-  const result = evaluateSizeBudget({ rawBytes: bytes.length, gzipBytes }, budget);
-  for (const f of result.findings) {
-    findings.push({ rule: 'LINT-15', level: f.level === 'fail' ? 'error' : 'warn', message: f.message });
-  }
-  if (!isDev) {
-    for (const [needle, label] of [
-      ['__reload', '__reload'],
-      ['EventSource', 'EventSource'],
-      ["connect-src 'self'", "connect-src 'self'"],
-    ]) {
-      if (html.includes(needle)) {
-        findings.push({ rule: 'LINT-15', level: 'error', message: `本番のビルドに開発用の物がある: ${label}` });
-      }
-    }
-  }
-  return findings;
-}
-
-/**
- * dist の HTML を検査する（LINT-01〔dist の分〕・02・03・04・15）。
- * @param {string} html
- * @param {{budget: import('./budget.mjs').SizeBudget, isDev?: boolean}} options
- * @returns {Finding[]}
- */
-export function checkDistHtml(html, { budget, isDev = false }) {
-  if (html.includes('\r')) {
-    return [{ rule: 'LINT-02', level: 'error', message: 'dist に CR がある（ハッシュが HTML のパーサーの改行の正規化とずれる）' }];
-  }
-  return [
-    ...checkExternal(html, { isDev }),
-    ...checkCsp(html, { isDev }),
-    ...checkHomeScreen(html),
-    ...checkMedia(html),
-    ...checkBudgetAndDev(html, { budget, isDev }),
-  ];
-}
-
-/**
- * dist のファイルの一覧を検査する（LINT-01: index.html 1 枚と build-report.json だけ。LINT-04: 音声・画像のファイルが無い）。
- * @param {readonly string[]} names dist の直下の名前（ディレクトリを含む）
- * @returns {Finding[]}
- */
-export function checkDistFiles(names) {
-  /** @type {Finding[]} */
-  const findings = [];
-  if (!names.includes(DIST_HTML)) findings.push({ rule: 'LINT-01', level: 'error', message: 'dist/index.html が無い' });
-  for (const name of names) {
-    if (!DIST_ALLOWED_FILES.includes(name)) {
-      const message = `dist に index.html と build-report.json 以外がある: ${name}`;
-      findings.push({ rule: 'LINT-01', level: 'error', message });
-    }
-    if (/\.(?:png|jpe?g|gif|webp|avif|bmp|ico|svg|mp3|m4a|aac|ogg|oga|wav|flac|opus|mp4|webm|mov)$/i.test(name)) {
-      findings.push({ rule: 'LINT-04', level: 'error', message: `dist に音声・画像のファイルがある: ${name}` });
-    }
-  }
-  return findings;
-}
-
-/**
- * dist を検査する。
- * @param {{outDir: string, budget: import('./budget.mjs').SizeBudget}} options
- * @returns {Finding[]}
- */
-export function checkDist({ outDir, budget }) {
-  if (!existsSync(outDir)) return [{ rule: 'LINT-01', level: 'error', message: `dist が無い: ${outDir}` }];
-  const names = readdirSync(outDir);
-  const findings = checkDistFiles(names);
-  if (names.includes(DIST_HTML)) {
-    findings.push(...checkDistHtml(readFileSync(path.join(outDir, DIST_HTML), 'utf8'), { budget }));
-  }
-  return findings;
-}
-
-/** dist の検査で見る規則（表の行の順）。 */
-const DIST_RULES = Object.freeze(['LINT-01', 'LINT-02', 'LINT-03', 'LINT-04', 'LINT-15']);
-
-/**
- * 検査の結果を表にする。
- * @param {readonly Finding[]} findings
- * @returns {string}
- */
-export function formatFindings(findings) {
-  const lines = ['dist の検査（LINT-01〔dist の分〕・02・03・04・15）'];
-  for (const rule of DIST_RULES) {
-    const mine = findings.filter((f) => f.rule === rule);
-    const verdict = mine.some((f) => f.level === 'error') ? '不合格' : mine.length > 0 ? '警告' : '合格';
-    lines.push(`  ${rule}  ${verdict}`);
-    for (const f of mine) lines.push(`    - ${f.level === 'error' ? '誤り' : '警告'}: ${f.message}`);
-  }
-  return lines.join('\n');
-}
-
 /**
  * 引数を読む。
  * @param {string[]} argv
  * @returns {{isDev: boolean, isCheckDist: boolean, shouldSkipBuild: boolean, outDir: string}}
  */
 export function parseBuildArgs(argv) {
-  const args = { isDev: false, isCheckDist: false, shouldSkipBuild: false, outDir: path.join(PROJECT_ROOT, 'dist') };
+  const args = { isDev: false, isCheckDist: false, shouldSkipBuild: false, outDir: '' };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--dev') args.isDev = true;
@@ -989,6 +535,7 @@ export function parseBuildArgs(argv) {
   }
   if (args.isDev && args.isCheckDist) throw new UsageError('--check-dist は本番のビルドを検査する（--dev と一緒に使わない）');
   if (args.shouldSkipBuild && !args.isCheckDist) throw new UsageError('--no-build は --check-dist と一緒に使う');
+  if (args.outDir === '') args.outDir = path.join(PROJECT_ROOT, args.isDev ? DEV_OUT_DIR : 'dist');
   return args;
 }
 
@@ -1031,43 +578,7 @@ async function main(argv) {
   return findings.some((f) => f.level === 'error') ? 1 : 0;
 }
 
-/**
- * 入口の判定のためにパスをそろえる（リンク・subst を実体のパスに直し、Windows では小文字にする）。
- * @param {string} p
- * @returns {string}
- */
-function canonicalPath(p) {
-  let resolved = path.resolve(p);
-  try {
-    resolved = realpathSync.native(resolved);
-  } catch {
-    // 意図的に無視: 実体のパスを引けない（消えた・権限が無い）ときは、打ったパスのまま比べる
-  }
-  return process.platform === 'win32' ? resolved.toLowerCase() : resolved;
-}
-
-/**
- * このファイルが node で直接実行されたか（DET-01）。Node は import.meta.url を実体のパスにするが、process.argv[1] は
- * ジャンクション・シンボリックリンクを経由した打ったパスのまま残るので、両方を実体のパスに直して比べる。
- * 'unknown' は、名前が自分と同じなのに実体が一致しないとき（本体を動かさずに終了コード 0 で終わらないように誤りにする）。
- * build・coverage・gate・serve に同じ形で置く（まとめる先の新しいファイルは T1a-1 の作ってよいパスの外）。
- * @returns {'main' | 'imported' | 'unknown'}
- */
-function entryState() {
-  const entry = process.argv[1];
-  if (!entry) return 'imported';
-  const self = fileURLToPath(import.meta.url);
-  if (canonicalPath(entry) === canonicalPath(self)) return 'main';
-  return path.basename(entry).toLowerCase() === path.basename(self).toLowerCase() ? 'unknown' : 'imported';
-}
-
-const ENTRY_STATE = entryState();
-if (ENTRY_STATE === 'unknown') {
-  console.error(`入口を判定できない（打ったパス ${process.argv[1]} が、このファイルの実体と一致しない）。何もせずに失敗で終える`);
-  process.exitCode = 1;
-}
-
-if (ENTRY_STATE === 'main') {
+if (isMainEntry(import.meta.url)) {
   main(process.argv.slice(2)).then(
     (code) => {
       process.exitCode = code;

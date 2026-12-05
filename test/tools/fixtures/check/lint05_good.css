@@ -1,0 +1,15 @@
+/* .x:hover { } はコメント */
+@media (hover: hover) {
+  .a:hover { color: red; }
+}
+@media (hover:hover) and (pointer: fine) {
+  .b:hover { color: blue; }
+}
+.c:active { color: green; }
+@media (hover: hover) {
+  @media (min-width: 600px) {
+    .d:hover { color: red; }
+  }
+}
+@media only screen and (hover: hover) { .e:hover { color: red; } }
+@media (hover: hover) and (pointer: fine), (hover: hover) and (pointer: coarse) { .f:hover { color: red; } }

@@ -14,10 +14,11 @@
 //   --no-reload は 03 §11.4 の webServer のコマンドとそろえるために受け付ける（今は何もしない。ライブリロードは dev.mjs）。
 
 import { createServer } from 'node:http';
-import { existsSync, readFileSync, readdirSync, realpathSync, statSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { networkInterfaces } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { canonicalPath, isMainEntry } from './entry.mjs';
 
 /** リポジトリの根（このファイルの 1 つ上）。 */
 const PROJECT_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -292,43 +293,7 @@ export function parseServeArgs(argv) {
   return args;
 }
 
-/**
- * 入口の判定のためにパスをそろえる（リンク・subst を実体のパスに直し、Windows では小文字にする）。
- * @param {string} p
- * @returns {string}
- */
-function canonicalPath(p) {
-  let resolved = path.resolve(p);
-  try {
-    resolved = realpathSync.native(resolved);
-  } catch {
-    // 意図的に無視: 実体のパスを引けない（消えた・権限が無い）ときは、打ったパスのまま比べる
-  }
-  return process.platform === 'win32' ? resolved.toLowerCase() : resolved;
-}
-
-/**
- * このファイルが node で直接実行されたか（DET-01）。Node は import.meta.url を実体のパスにするが、process.argv[1] は
- * ジャンクション・シンボリックリンクを経由した打ったパスのまま残るので、両方を実体のパスに直して比べる。
- * 'unknown' は、名前が自分と同じなのに実体が一致しないとき（本体を動かさずに終了コード 0 で終わらないように誤りにする）。
- * build・coverage・gate・serve に同じ形で置く（まとめる先の新しいファイルは T1a-1 の作ってよいパスの外）。
- * @returns {'main' | 'imported' | 'unknown'}
- */
-function entryState() {
-  const entry = process.argv[1];
-  if (!entry) return 'imported';
-  const self = fileURLToPath(import.meta.url);
-  if (canonicalPath(entry) === canonicalPath(self)) return 'main';
-  return path.basename(entry).toLowerCase() === path.basename(self).toLowerCase() ? 'unknown' : 'imported';
-}
-
-const ENTRY_STATE = entryState();
-if (ENTRY_STATE === 'unknown') {
-  console.error(`入口を判定できない（打ったパス ${process.argv[1]} が、このファイルの実体と一致しない）。何もせずに失敗で終える`);
-  process.exitCode = 1;
-}
-
-if (ENTRY_STATE === 'main') {
+if (isMainEntry(import.meta.url)) {
   /** @type {{port: number, host: string, root: string}} */
   let args;
   try {

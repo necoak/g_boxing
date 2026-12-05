@@ -12,7 +12,7 @@
     "dev": "node tools/dev.mjs",
     "serve": "node tools/serve.mjs",
     "devcert": "node tools/devcert.mjs",
-    "lint": "tsc -p tsconfig.core.json && tsc -p tsconfig.web.json && tsc -p tsconfig.node.json && node tools/build.mjs --check-dist",
+    "lint": "node tools/check.mjs && tsc -p tsconfig.core.json && tsc -p tsconfig.web.json && tsc -p tsconfig.node.json && node tools/build.mjs --check-dist",
     "test": "node --test --test-reporter=spec \"test/unit/**/*.test.js\" \"test/tools/**/*.test.js\"",
     "check": "node tools/gate.mjs check",
     "verify": "node tools/gate.mjs verify",

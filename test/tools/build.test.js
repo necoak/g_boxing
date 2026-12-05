@@ -11,20 +11,17 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSy
 import path from 'node:path';
 import {
   BuildError,
-  CSP_TEMPLATES,
   REPORT_TOP_MODULES,
   assembleHtml,
   build,
-  checkDist,
-  checkDistHtml,
   escapeInlineScript,
-  expectedCsp,
+  inlineScriptsWithCsp,
   makeCsp,
   normalizeEol,
   resolveBuildTime,
-  sha256Base64,
   summarizeMetafiles,
 } from '../../tools/build.mjs';
+import { CSP_TEMPLATES, checkDist, checkDistHtml, expectedCsp, sha256Base64 } from '../../tools/check_dist.mjs';
 import { sizeBudgetFor } from '../../tools/budget.mjs';
 import { makeIcons } from '../../tools/icon.mjs';
 import { copyProject, useTempDirs } from './helpers.js';
@@ -76,11 +73,39 @@ describe('build: 部品', () => {
     assert.equal(normalizeEol('﻿a\r\nb\rc\n'), 'a\nb\nc\n');
   });
 
-  test('escapeInlineScript: "</script"（大文字も）は "<\\/script"、"<!--" は "<\\!--" になる', () => {
+  test('escapeInlineScript: "</script"（大文字も）は "<\\/script" になり、"<!--" は置き換えない（v0.9.6。止めるのは assembleHtml）', () => {
     assert.equal(
-      escapeInlineScript('a="</script>";b="</SCRIPT x";c="<!--"'),
-      'a="<\\/script>";b="<\\/SCRIPT x";c="<\\!--"',
+      escapeInlineScript('a="</script>";b="</SCRIPT x";c="<!--";d=/<\\/script/u'),
+      'a="<\\/script>";b="<\\/SCRIPT x";c="<!--";d=/<\\/script/u',
     );
+  });
+
+  test('escapeInlineScript の後の正規表現 "<\\/script"（u・v フラグ）は、元と同じ文字列に一致する（意味が変わらない）', () => {
+    const escaped = escapeInlineScript('/<\\/script>/u;/<\\/script>/v;/</script>/');
+    assert.equal(escaped, '/<\\/script>/u;/<\\/script>/v;/<\\/script>/');
+    for (const flags of ['', 'u', 'v']) assert.ok(new RegExp('<\\/script>', flags).test('</script>'), flags);
+  });
+
+  test('assembleHtml: スクリプトに "<!--" があると BuildError（置き換えずに止める。AC-T1a-03・SEC-05）', () => {
+    const template = '<head><!--HEAD--><!--CSS--></head><body><!--JS--></body>';
+    assert.throws(
+      () => assembleHtml(template, { head: '', css: '', scripts: ['const re=/<!--/u;'] }),
+      (e) => e instanceof BuildError && /スクリプト（esbuild の出力）に "<!--" がある/.test(e.message),
+    );
+  });
+
+  test('inlineScriptsWithCsp: CSP のハッシュは "</script" を置き換えた後の本文の SHA-256（esbuild を通さずに確かめる。AC-04・BREAK-02）', () => {
+    const raw = 'a="</script>";';
+    const escaped = 'a="<\\/script>";';
+    const sha = (/** @type {string} */ s) => createHash('sha256').update(s, 'utf8').digest('base64');
+    const prod = inlineScriptsWithCsp(raw, { isDev: false });
+    assert.deepEqual(prod.scripts, [escaped]);
+    assert.equal(prod.csp, makeCsp([sha(escaped)], { isDev: false }));
+    assert.ok(!prod.csp.includes(sha(raw)));
+    const dev = inlineScriptsWithCsp(raw, { isDev: true });
+    assert.equal(dev.scripts.length, 2);
+    assert.equal(dev.scripts[1], escaped);
+    assert.equal(dev.csp, makeCsp([sha(dev.scripts[0]), sha(escaped)], { isDev: true }));
   });
 
   test('sha256Base64: 既知の値（"" と "abc"）', () => {
@@ -327,15 +352,41 @@ describe('build: ビルドの全体（一時フォルダに出す）', () => {
     );
   });
 
-  test('"<!--" と日本語を含む src: 置換の後の本文の SHA-256 が CSP に入る（置換の前の本文ではない。BREAK-02）', async () => {
+  /**
+   * src/main.js の末尾に 1 行を足したコピーを作る。
+   * @param {string} line
+   * @returns {string} コピーの根
+   */
+  const copyWithMainLine = (line) => {
     const copy = copyProject(tempDir());
     const mainPath = path.join(copy, 'src', 'main.js');
-    writeFileSync(mainPath, `${readFileSync(mainPath, 'utf8')}document.documentElement.dataset.probe = 'リング<!--';\n`);
+    writeFileSync(mainPath, `${readFileSync(mainPath, 'utf8')}${line}\n`);
+    return copy;
+  };
+
+  test('"<!--" を文字列に含む src は、置き換えずに BuildError で止まり、何も書かない（v0.9.6。AC-T1a-03）', async () => {
+    const copy = copyWithMainLine("document.documentElement.dataset.probe = 'リング<!--';");
+    await assert.rejects(
+      build({ root: copy, outDir: path.join(copy, 'dist'), env: ENV, icons: ICONS }),
+      (e) => e instanceof BuildError && /"<!--" がある/.test(e.message) && /\['<', '!--'\]\.join\(''\)/.test(e.message),
+    );
+    assert.equal(existsSync(path.join(copy, 'dist', 'index.html')), false);
+  });
+
+  test('"<!--" を u フラグの正規表現に含む src も BuildError（"<\\!--" に置き換えると構文の誤りになるため）', async () => {
+    const copy = copyWithMainLine("document.documentElement.dataset.probe = String(/<!--/u.test('x'));");
+    await assert.rejects(build({ root: copy, env: ENV, icons: ICONS }), (e) => e instanceof BuildError);
+    // 置き換えたものは u フラグの正規表現として読めない（止める理由。03 §10.2 の 3）
+    assert.throws(() => new RegExp('<\\!--', 'u'), SyntaxError);
+  });
+
+  test("勧める書き方（['<', '!--'].join('')・/<[!]--/u）と日本語の src は通り、本文の SHA-256 が CSP に入る（BREAK-02）", async () => {
+    const copy = copyWithMainLine(
+      "document.documentElement.dataset.probe = ['リング<', '!--'].join('') + String(/<[!]--/u.test('x'));",
+    );
     const probe = await build({ root: copy, outDir: path.join(copy, 'dist'), env: ENV, icons: ICONS });
     const bytes = readFileSync(path.join(copy, 'dist', 'index.html'));
-    const text = bytes.toString('utf8');
-    assert.ok(text.includes('リング<\\!--'), '置換の後の本文がある');
-    assert.ok(!text.includes('リング<!--'), '置換の前の本文が残っていない');
+    assert.ok(bytes.toString('utf8').includes('"リング<","!--"'), '分けた文字列が 1 つに戻っていない');
     const hashes = scriptHashesFromBytes(bytes);
     assert.equal(hashes.length, 1);
     assert.equal(cspOf(probe.html), PRODUCTION_CSP_AAAA.replace('AAAA', hashes[0]));

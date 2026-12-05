@@ -13,7 +13,7 @@ import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
 import { UsageError, build, parseBuildArgs } from '../../tools/build.mjs';
 import { makeIcons } from '../../tools/icon.mjs';
-import { useTempDirs } from './helpers.js';
+import { REPO_ROOT, useTempDirs } from './helpers.js';
 
 const BUILD_SCRIPT = fileURLToPath(new URL('../../tools/build.mjs', import.meta.url));
 /** 決まった buildTime（1970-01-02T00:00:00Z）。 */
@@ -82,6 +82,14 @@ describe('build: コマンド', () => {
     assert.throws(() => parseBuildArgs(['--dev', '--check-dist']), UsageError);
     assert.throws(() => parseBuildArgs(['--no-build']), UsageError);
     assert.throws(() => parseBuildArgs(['--out']), UsageError);
+  });
+
+  test('parseBuildArgs: --dev の既定の出力先は根の out/dev（dist に書かない。AC-T1a-11 の注・SEC-07）、--out で変えられる', () => {
+    assert.equal(parseBuildArgs(['--dev']).outDir, path.join(REPO_ROOT, 'out', 'dev'));
+    assert.equal(parseBuildArgs([]).outDir, path.join(REPO_ROOT, 'dist'));
+    assert.equal(parseBuildArgs(['--check-dist']).outDir, path.join(REPO_ROOT, 'dist'));
+    assert.equal(parseBuildArgs(['--out', 'x', '--dev']).outDir, path.resolve('x'));
+    assert.equal(parseBuildArgs(['--dev', '--out', 'x']).outDir, path.resolve('x'));
   });
 
   test('--check-dist --no-build: 正しい dist は終了コード 0 で、5 つの規則がどれも合格', () => {

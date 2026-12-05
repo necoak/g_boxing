@@ -1,12 +1,13 @@
 // @ts-check
-// dist の検査（tools/build.mjs の checkDistHtml・checkDistFiles。T1_spec §1.4 の LINT-01〔dist の分〕〜04・15）。
+// dist の検査（tools/check_dist.mjs の checkDistHtml・checkDistFiles。T1_spec §1.4 の LINT-01〔dist の分〕〜04・15）。
 // 正しい dist を 1 回作り、1 か所ずつ壊して、対応する規則が「その誤りの文で」落ちること（件数だけを見ると、
 // 別の規則が拾ったときにも通ってしまうため）と、壊さなければ通ることを確かめる。
 
 import { before, describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { crc32 as zlibCrc32 } from 'node:zlib';
-import { DIST_FORBIDDEN_APIS, build, checkDistFiles, checkDistHtml } from '../../tools/build.mjs';
+import { build } from '../../tools/build.mjs';
+import { EXTERNAL_FORBIDDEN, checkDistFiles, checkDistHtml } from '../../tools/check_dist.mjs';
 import { sizeBudgetFor } from '../../tools/budget.mjs';
 import { iconPng, makeIcons } from '../../tools/icon.mjs';
 
@@ -19,7 +20,7 @@ const errorsOf = (findings, rule) =>
   findings.filter((f) => f.rule === rule && f.level === 'error').map((f) => f.message);
 
 /** 'stun:' などの 1 本の正規表現のラベル。 */
-const SCHEME_LABEL = "'stun:'・'turn:'・'mailto:'・'sms:'・'tel:'";
+const SCHEME_LABEL = "'stun:'・'stuns:'・'turn:'・'turns:'・'mailto:'・'sms:'・'tel:'";
 /** LINT-01 の「外部へ出る API・入口」の違反の例と、出るはずのラベル（BREAK-04: 行・選択肢ごとに 1 つ以上）。 */
 const FORBIDDEN_CASES = Object.freeze([
   ['fetch(x)', 'fetch('],
@@ -31,10 +32,53 @@ const FORBIDDEN_CASES = Object.freeze([
   ['import(u)', '動的 import('],
   ['new Worker(u)', 'new Worker('],
   ['navigator.serviceWorker.register(u)', 'navigator.serviceWorker'],
-  ['window.open(u)', 'window.open('],
+  ['window.open(u)', 'open('],
+  ['open(u)', 'open('],
+  ['open(u)\n{}', 'open('],
+  ['self.open(u)', 'open('],
+  ['globalThis.open(u)', 'open('],
+  ['top.open(u)', 'open('],
+  ['parent.open(u)', 'open('],
   ['location.replace(u)', 'location.assign/replace('],
   ['location.assign(u)', 'location.assign/replace('],
-  ['location.href=u', 'location.href ='],
+  ['location.href=u', 'location.href = など'],
+  ['location.host=u', 'location.href = など'],
+  ['location.search+=u', 'location.href = など'],
+  ['location.hostname=u', 'location.href = など'],
+  ['location.port=u', 'location.href = など'],
+  ['location.pathname=u', 'location.href = など'],
+  ['location.protocol=u', 'location.href = など'],
+  ['location.href&&=u', 'location.href = など'],
+  ['location.href||=u', 'location.href = など'],
+  ['location.href??=u', 'location.href = など'],
+  ["location['href']=u", 'location.href = など'],
+  ['location=u', 'location への代入'],
+  ['location+=u', 'location への代入'],
+  ['location&&=u', 'location への代入'],
+  ['window.location=u', 'location への代入'],
+  ['document.location = u', 'location への代入'],
+  ['globalThis.location=u', 'location への代入'],
+  ['self.location=u', 'location への代入'],
+  ['top.location=u', 'location への代入'],
+  ['parent.location=u', 'location への代入'],
+  ['window.top.location=u', 'location への代入'],
+  ['window.parent.location=u', 'location への代入'],
+  ['globalThis.window.location=u', 'location への代入'],
+  ['window?.open(u)', 'open('],
+  ['window.open?.(u)', 'open('],
+  ['open?.(u)', 'open('],
+  ['window.open.call(window,u)', 'open('],
+  ['const o=window.open;o(u)', 'open('],
+  ['location?.assign(u)', 'location.assign/replace('],
+  ['location.replace.call(location,u)', 'location.assign/replace('],
+  ['globalThis.location?.replace(u)', 'location.assign/replace('],
+  ['document.defaultView.open(u)', 'open('],
+  ['document.defaultView.location=u', 'location への代入'],
+  ['fetch?.(u)', 'fetch('],
+  ['navigator?.serviceWorker.register(u)', 'navigator.serviceWorker'],
+  ['navigator\n  .serviceWorker.register(u)', 'navigator.serviceWorker'],
+  ['navigator?.mediaDevices.getUserMedia()', 'navigator.mediaDevices'],
+  ['<meta http-equiv="refresh" content="0;url=/x">', '<meta http-equiv="refresh"'],
   ['<a href="https://x.example/">a</a>', '<a href="http'],
   ['<form>', '<form'],
   ['<iframe>', '<iframe'],
@@ -44,10 +88,14 @@ const FORBIDDEN_CASES = Object.freeze([
   ['<link rel="preload" href="/x">', '<link rel=preconnect 等'],
   ['<link rel="modulepreload" href="/x">', '<link rel=preconnect 等'],
   ['new RTCPeerConnection()', 'RTCPeerConnection'],
+  ['new webkitRTCPeerConnection()', 'RTCPeerConnection'],
   ['RTCDataChannel', 'RTCDataChannel'],
+  ['window.mozRTCDataChannel', 'RTCDataChannel'],
   ['navigator.mediaDevices.getUserMedia()', 'navigator.mediaDevices'],
   ["'stun:x'", SCHEME_LABEL],
+  ["'stuns:x'", SCHEME_LABEL],
   ["'turn:x'", SCHEME_LABEL],
+  ['"turns:x"', SCHEME_LABEL],
   ['"mailto:x"', SCHEME_LABEL],
   ['`sms:x`', SCHEME_LABEL],
   ["'tel:x'", SCHEME_LABEL],
@@ -140,6 +188,30 @@ describe('build: dist の検査で 1 か所ずつ壊す（LINT-01〔dist の分�
       assert.ok(errors(html, 'LINT-02').some((m) => m.startsWith('head の中で CSP のメタより前に')));
     });
 
+    test('スクリプトの本文の U+0000 は誤り（パーサーが置き換えてハッシュが合わない。SEC-05）', () => {
+      const html = broken('performance.mark("boot:start")', 'performance.mark("boot:\u0000start")');
+      assert.ok(errors(html, 'LINT-02').includes('インラインの <script>（1 本目）の本文に U+0000 がある（ハッシュが合わなくなる）'));
+    });
+
+    test('スクリプトの本文の "<!--" は誤り（ハッシュが合っていても。SEC-05）、本文の外の HTML のコメントは誤りにしない', () => {
+      const html = broken('performance.mark("boot:start")', 'performance.mark("boot:<!--")');
+      const e = errors(html, 'LINT-02');
+      assert.ok(e.includes('インラインの <script>（1 本目）の本文に "<!--" がある（パーサーがスクリプトの終わりを取り違えうる）'));
+      assert.deepEqual(errors(withBody('<!-- 注記 -->'), 'LINT-02'), []);
+    });
+
+    test('HTML のパーサーと同じにコメントを読む（<!--> と <!---> はその場で閉じ、--!> でも閉じる）ので、間の文字は隠れない（SEC-01）', () => {
+      const zw = '​';
+      const inHead = [`<!-->${zw}<!-- -->`, `<!--->${zw}<!-- -->`, `<!-- a --!>${zw}<!-- -->`, `<!---->${zw}`];
+      for (const piece of inHead) {
+        const html = broken('<head>\n', `<head>\n${piece}\n`);
+        assert.ok(errors(html, 'LINT-02').some((m) => m.startsWith('head の中で CSP のメタより前に')), piece);
+      }
+      const beforeHead = broken('<head>', `<!-->${zw}<!-- --><head>`);
+      assert.ok(errors(beforeHead, 'LINT-02').some((m) => m.startsWith('<head> より前に要素か文字がある')));
+      assert.deepEqual(errors(broken('<head>\n', '<head>\n<!-- a -- b --> <!----> <!-- c --!>\n'), 'LINT-02'), []);
+    });
+
     test('<head> の前と head の中のコメント・ASCII の空白は許す（パーサーが読み飛ばすため。SEC-02）', () => {
       const html = broken('<head>', '<!-- 注記 -->\n \t<head>').replace(
         '<meta charset="utf-8">',
@@ -150,9 +222,9 @@ describe('build: dist の検査で 1 か所ずつ壊す（LINT-01〔dist の分�
   });
 
   describe('LINT-01（外部 URL・外部へ出る API と入口）', () => {
-    test('禁止の一覧は guidelines §4.1 N2 と DATA-12 の 20 行（行を消すとここで落ちる）', () => {
+    test('禁止の一覧は guidelines §4.1 N2（v1.5）の 22 行で、dist とソースが共有する（行を消すとここで落ちる）', () => {
       assert.deepEqual(
-        DIST_FORBIDDEN_APIS.map(([, label]) => label),
+        EXTERNAL_FORBIDDEN.map(([, label]) => label),
         [
           'fetch(',
           'XMLHttpRequest',
@@ -163,13 +235,15 @@ describe('build: dist の検査で 1 か所ずつ壊す（LINT-01〔dist の分�
           '動的 import(',
           'new Worker(',
           'navigator.serviceWorker',
-          'window.open(',
+          'open(',
           'location.assign/replace(',
-          'location.href =',
+          'location.href = など',
+          'location への代入',
           '<a href="http',
           '<form',
           '<iframe',
           '<link rel=preconnect 等',
+          '<meta http-equiv="refresh"',
           'RTCPeerConnection',
           'RTCDataChannel',
           'navigator.mediaDevices',
@@ -178,7 +252,7 @@ describe('build: dist の検査で 1 か所ずつ壊す（LINT-01〔dist の分�
       );
       assert.deepEqual(
         [...new Set(FORBIDDEN_CASES.map(([, label]) => label))].sort(),
-        DIST_FORBIDDEN_APIS.map(([, label]) => label).sort(),
+        EXTERNAL_FORBIDDEN.map(([, label]) => label).sort(),
       );
     });
 
@@ -230,6 +304,73 @@ describe('build: dist の検査で 1 か所ずつ壊す（LINT-01〔dist の分�
     test('オブジェクトのキーの turn: や、許された名前空間の URL は拒まない', () => {
       const html = withBody('<p>{turn:1,tel:2}</p><p>"http://www.w3.org/1999/xlink"</p>');
       assert.deepEqual(errors(html, 'LINT-01'), []);
+    });
+
+    test('"//" の無い URL・"\\" を使う URL も、その URL を書いて拒む（N2 v1.5 ③。SEC-03）', () => {
+      for (const url of ['https:evil.example', 'http:/evil.example/x', 'https:\\\\evil.example', 'wss:evil']) {
+        assert.ok(errors(withBody(`<p>"${url}"</p>`), 'LINT-01').includes(`外部 URL がある: ${url}`), url);
+      }
+    });
+
+    test('ドットの無い "//ホスト" と "\\\\ホスト"（JS の文字列の "\\\\\\\\" も）を拒む（SEC-03）', () => {
+      const cases = [
+        ['<p>"//intranet/x"</p>', '//intranet'],
+        ['<p>"\\\\fileserver"</p>', '\\\\fileserver'],
+        ['<p>"\\\\\\\\fileserver"</p>', '\\\\\\\\fileserver'],
+        ['<img src=//cdn.example.com/a.png>', '//cdn.example.com'],
+      ];
+      for (const [piece, shown] of cases) {
+        assert.ok(errors(withBody(piece), 'LINT-01').includes(`プロトコル省略の外部 URL がある: ${shown}`), piece);
+      }
+    });
+
+    test('拒まないもの: indexedDB.open(・function open(・open(){} の定義・素の "https:"・location.reload()・a//b など', () => {
+      const html = withBody(
+        '<p>indexedDB.open(n);function open(){}const d={open(a){return a},async open (){}};' +
+          'if(location.protocol==="https:"||location==x)location.reload();a//b;s.replace(/\\//g,"_")</p>',
+      );
+      assert.deepEqual(errors(html, 'LINT-01'), []);
+    });
+
+    test('拒まないもの: 名前空間の 3 つの URL・ほかのオブジェクトの open と location・window.opener・location.hash・"\\" で始まる正規表現（BREAK-06）', () => {
+      const html = withBody(
+        '<p>"http://www.w3.org/2000/svg" "http://www.w3.org/1999/xlink" "http://www.w3.org/1999/xhtml"</p>' +
+          '<p>details.open=!0;const o=dialog.open,w=window.opener;state.location=x;location.hash="#a";' +
+          'if(location<=x||location>=y)s=/\\d+\\/\\w+/;t=s.replace(/\\\\n/g,"\\n").split(/\\\\/)</p>',
+      );
+      assert.deepEqual(errors(html, 'LINT-01'), []);
+    });
+
+    test('スキームを変数で組んだ URL と、http・https・ws・wss 以外のスキームの "//ホスト" を拒む（SEC-03）', () => {
+      const cases = [
+        ['<p>`${s}://evil.example/`</p>', '//evil.example'],
+        ['<p>s+"://evil.example/"</p>', '//evil.example'],
+        ['<p>"intent://evil.example/#Intent;end"</p>', '//evil.example'],
+        ['<p>"googlechromes://evil.example/"</p>', '//evil.example'],
+      ];
+      for (const [piece, shown] of cases) {
+        assert.ok(errors(withBody(piece), 'LINT-01').includes(`プロトコル省略の外部 URL がある: ${shown}`), piece);
+      }
+    });
+
+    test('ホストの形のすき間（IPv6・%エンコード・下線・全角）と、"/" と "\\\\" の混ざった始まりを拒む（SEC-06）', () => {
+      const cases = [
+        ['<p>"//[2001:db8::1]/x"</p>', '//[2001:db8::1]'],
+        ['<p>"//%65vil.example/x"</p>', '//%65vil.example'],
+        ['<p>"//_evil.example/"</p>', '//_evil.example'],
+        ['<p>"//ｅｖｉｌ.example/x"</p>', '//ｅｖｉｌ.example'],
+        ['<p>"/\\\\evil-example"</p>', '/\\\\evil-example'],
+        ['<p>"\\\\/evil-example"</p>', '\\\\/evil-example'],
+      ];
+      for (const [piece, shown] of cases) {
+        assert.ok(errors(withBody(piece), 'LINT-01').includes(`プロトコル省略の外部 URL がある: ${shown}`), piece);
+      }
+    });
+
+    test('base64 の中の "+//8A" のような並びは "//ホスト" と見ない（中身は URL として読まれない）', () => {
+      const html = withBody('<p>data:image/gif;base64,R0lG+//8AAAA</p>');
+      assert.deepEqual(errors(html, 'LINT-01'), []);
+      assert.ok(errors(withBody('<p>x +//8AAAA</p>'), 'LINT-01').includes('プロトコル省略の外部 URL がある: //8AAAA'));
     });
   });
 

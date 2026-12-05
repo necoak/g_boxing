@@ -6,7 +6,7 @@
 import { after, describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import {
@@ -15,6 +15,7 @@ import {
   FIGHT_FILES,
   SIM_STAGE,
   SKIPPABLE_STAGES,
+  STAGE_LABELS,
   UsageError,
   collectChangedPaths,
   decideTestTier,
@@ -113,9 +114,13 @@ describe('gate: 試合のファイルの判定（guidelines §7.3）', () => {
 });
 
 describe('gate: 変わったファイルを集める（git の実行を差し替える）', () => {
+  /** rev-parse の 3 つの答え（--is-inside-work-tree・--show-toplevel・--show-prefix の順の 3 行）。 */
+  const revParse = (/** @type {string} */ inside, /** @type {string} */ top, /** @type {string} */ prefix) =>
+    ({ status: 0, stdout: `${inside}\n${top}\n${prefix}\n` });
+
   test('diff（ステージ済み・未ステージ）と ls-files（追跡していない新しいファイル）を合わせ、重ねずに並べる。どちらもリポジトリの根で -z で呼ぶ', () => {
     const { runGit, calls } = fakeGit({
-      'rev-parse': { status: 0, stdout: '/repo\n' },
+      'rev-parse': revParse('true', '/repo', ''),
       diff: { status: 0, stdout: 'src/core/rng.js\0src/app/boot.js\0' },
       'ls-files': { status: 0, stdout: 'src/core/fight/x.js\0src/app/boot.js\0' },
     });
@@ -124,16 +129,16 @@ describe('gate: 変わったファイルを集める（git の実行を差し替
     assert.deepEqual(
       calls.map((c) => [c.args.join(' '), c.cwd]),
       [
-        ['rev-parse --show-toplevel', '/repo'],
+        ['rev-parse --is-inside-work-tree --show-toplevel --show-prefix', '/repo'],
         ['diff --name-only --no-renames -z HEAD', '/repo'],
         ['ls-files --others --exclude-standard -z', '/repo'],
       ],
     );
   });
 
-  test('-z の出力なので、日本語や空白を含む名前も引用符なしでそのまま読む', () => {
+  test('-z の出力なので、日本語や空白を含む名前も引用符なしでそのまま読む。CRLF の答えも読む', () => {
     const { runGit } = fakeGit({
-      'rev-parse': { status: 0, stdout: '/repo\n' },
+      'rev-parse': { status: 0, stdout: 'true\r\n/repo\r\n\r\n' },
       diff: { status: 0, stdout: 'src/core/fight/試合 の 式.js\0' },
       'ls-files': { status: 0, stdout: '' },
     });
@@ -143,20 +148,59 @@ describe('gate: 変わったファイルを集める（git の実行を差し替
     });
   });
 
-  test('git の根がプロジェクトより上なら、プロジェクトの外を捨てて接頭辞を外す', () => {
-    const top = path.resolve('/work');
+  test('git の根がプロジェクトより上なら、git の答えた接頭辞（--show-prefix）でプロジェクトの外を捨てて外す', () => {
     const { runGit } = fakeGit({
-      'rev-parse': { status: 0, stdout: `${top}\n` },
+      'rev-parse': revParse('true', '/work', 'game/'),
       diff: { status: 0, stdout: 'game/src/core/rng.js\0other/src/core/fight/y.js\0' },
       'ls-files': { status: 0, stdout: 'game/src/core/fight/x.js\0' },
     });
-    assert.deepEqual(collectChangedPaths({ projectRoot: path.join(top, 'game'), runGit }), {
+    assert.deepEqual(collectChangedPaths({ projectRoot: '/work/game', runGit }), {
       ok: true,
       paths: ['src/core/fight/x.js', 'src/core/rng.js'],
     });
   });
 
-  test('rev-parse が失敗（リポジトリの中でない・git が無い）なら ok: false と理由', () => {
+  test('接頭辞は打った根の綴りではなく git の答えで外す（根を C:\\outer\\GAME と打っても game/ の変更で full。DET-01）', () => {
+    const { runGit } = fakeGit({
+      'rev-parse': revParse('true', 'C:/outer', 'game/'),
+      diff: { status: 0, stdout: 'game/src/core/fight/x.js\0' },
+      'ls-files': { status: 0, stdout: '' },
+    });
+    const collected = collectChangedPaths({ projectRoot: 'C:\\outer\\GAME', runGit });
+    assert.deepEqual(collected, { ok: true, paths: ['src/core/fight/x.js'] });
+    assert.equal(decideTestTier(collected).tier, 'full');
+  });
+
+  test('git が作業ツリーの外と答えたら（--is-inside-work-tree が false）、試合のファイルがあっても ok: false で full（TL-01・DEF-001）', () => {
+    const { runGit, calls } = fakeGit({
+      'rev-parse': revParse('false', '/b', ''),
+      diff: { status: 0, stdout: 'src/core/fight/x.js\0' },
+      'ls-files': { status: 0, stdout: '' },
+    });
+    const collected = collectChangedPaths({ projectRoot: '/a/game', runGit });
+    assert.deepEqual(collected, {
+      ok: false,
+      reason: 'プロジェクトの根が git の作業ツリーの外（git の根 /b。外の GIT_DIR・GIT_WORK_TREE は無いか）',
+    });
+    const tier = decideTestTier(collected);
+    assert.equal(tier.tier, 'full');
+    assert.match(tier.reason, /^full に倒した: プロジェクトの根が git の作業ツリーの外/);
+    assert.equal(calls.length, 1);
+  });
+
+  test('根の下の「..x」のような名前のフォルダは外と取り違えない（接頭辞を外して拾う）', () => {
+    const { runGit } = fakeGit({
+      'rev-parse': revParse('true', '/work', '..game/'),
+      diff: { status: 0, stdout: '..game/src/core/rng.js\0' },
+      'ls-files': { status: 0, stdout: '' },
+    });
+    assert.deepEqual(collectChangedPaths({ projectRoot: '/work/..game', runGit }), {
+      ok: true,
+      paths: ['src/core/rng.js'],
+    });
+  });
+
+  test('rev-parse が失敗（リポジトリの中でない・git が無い）か、答えの行が足りないなら ok: false と理由', () => {
     const { runGit, calls } = fakeGit({ 'rev-parse': { status: 128, stderr: 'fatal: not a git repository\n' } });
     assert.deepEqual(collectChangedPaths({ projectRoot: '/x', runGit }), {
       ok: false,
@@ -164,15 +208,16 @@ describe('gate: 変わったファイルを集める（git の実行を差し替
     });
     assert.equal(calls.length, 1);
     const missing = fakeGit({ 'rev-parse': { status: null, stderr: '' } });
-    assert.deepEqual(collectChangedPaths({ projectRoot: '/x', runGit: missing.runGit }), {
-      ok: false,
-      reason: 'git が使えないか、リポジトリの中でない（終了コード null）',
-    });
+    const reasonOf = (/** @type {import('../../tools/gate.mjs').RunGit} */ runGit) => collectChangedPaths({ projectRoot: '/x', runGit });
+    assert.deepEqual(reasonOf(missing.runGit), { ok: false, reason: 'git が使えないか、リポジトリの中でない（終了コード null）' });
+    const short = fakeGit({ 'rev-parse': { status: 0, stdout: 'true\n' } });
+    const shortReason = 'git が使えないか、リポジトリの中でない（rev-parse の答えに git の根が無い）';
+    assert.deepEqual(reasonOf(short.runGit), { ok: false, reason: shortReason });
   });
 
   test('HEAD が無い（diff HEAD が失敗）なら ok: false と理由', () => {
     const { runGit } = fakeGit({
-      'rev-parse': { status: 0, stdout: '/repo\n' },
+      'rev-parse': revParse('true', '/repo', ''),
       diff: { status: 128, stderr: "fatal: ambiguous argument 'HEAD'\nUse '--' to separate" },
     });
     assert.deepEqual(collectChangedPaths({ projectRoot: '/repo', runGit }), {
@@ -183,7 +228,7 @@ describe('gate: 変わったファイルを集める（git の実行を差し替
 
   test('ls-files が失敗したら ok: false と理由', () => {
     const { runGit } = fakeGit({
-      'rev-parse': { status: 0, stdout: '/repo\n' },
+      'rev-parse': revParse('true', '/repo', ''),
       diff: { status: 0, stdout: '' },
       'ls-files': { status: 1, stderr: '' },
     });
@@ -366,6 +411,82 @@ describe('gate: 一時フォルダの本物の git リポジトリ', () => {
     assert.equal(decideTestTier(collected).tier, 'full');
   });
 
+  test('外のリポジトリを GIT_DIR・GIT_WORK_TREE で指したまま、別の場所で集めると full（TL-01・DEF-001）', { skip: !hasGit && 'git が無い' }, () => {
+    const outer = path.join(base, 'tl01-outer');
+    put(path.join(outer, 'a.txt'), 'a\n');
+    git(outer, ['init', '-q']);
+    git(outer, ['add', 'a.txt']);
+    git(outer, ['commit', '-q', '-m', 'outer']);
+    const project = path.join(base, 'tl01-project');
+    put(path.join(project, 'src', 'core', 'fight', 'y.js'), 'y\n');
+    // 読むだけの git（rev-parse・diff・ls-files）に、外のリポジトリを指す 2 つの変数を渡す（ほかのリポジトリのフックの中の形）
+    const pointed = gitWith({ ...gitEnv, GIT_DIR: path.join(outer, '.git'), GIT_WORK_TREE: outer });
+    const collected = collectChangedPaths({ projectRoot: project, runGit: pointed });
+    assert.equal(collected.ok, false, JSON.stringify(collected));
+    assert.match(collected.ok ? '' : collected.reason, /^プロジェクトの根が git の作業ツリーの外/);
+    assert.equal(decideTestTier(collected).tier, 'full');
+    assert.deepEqual(git(outer, ['log', '--format=%s']).trim().split('\n'), ['outer']);
+  });
+
+  test('git の根の 1 つ上（P/sub を GIT_DIR・GIT_WORK_TREE で指し、根は P）も作業ツリーの外として full（BREAK-10）', { skip: !hasGit && 'git が無い' }, () => {
+    const project = path.join(base, 'b10-project');
+    const sub = path.join(project, 'sub');
+    put(path.join(sub, 'a.txt'), 'a\n');
+    git(sub, ['init', '-q']);
+    git(sub, ['add', 'a.txt']);
+    git(sub, ['commit', '-q', '-m', 'sub']);
+    put(path.join(project, 'src', 'core', 'fight', 'y.js'), 'y\n');
+    const pointed = gitWith({ ...gitEnv, GIT_DIR: path.join(sub, '.git'), GIT_WORK_TREE: sub });
+    const collected = collectChangedPaths({ projectRoot: project, runGit: pointed });
+    assert.equal(collected.ok, false, JSON.stringify(collected));
+    assert.equal(decideTestTier(collected).tier, 'full');
+  });
+
+  test('git の根の下のサブフォルダ（日本語と空白の名前も）のプロジェクトは、接頭辞を外して拾う', { skip: !hasGit && 'git が無い' }, () => {
+    const mono = path.join(base, 'mono-ja');
+    const game = path.join(mono, 'ゲーム 本体');
+    put(path.join(game, 'src', 'app', 'boot.js'), 'a\n');
+    put(path.join(mono, 'other', 'src', 'core', 'fight', 'z.js'), 'z\n');
+    git(mono, ['init', '-q']);
+    git(mono, ['add', '-A']);
+    git(mono, ['commit', '-q', '-m', 'init']);
+    put(path.join(game, 'src', 'core', 'fight', 'x.js'), 'x\n');
+    put(path.join(mono, 'other', 'src', 'core', 'fight', 'w.js'), 'w\n');
+    assert.deepEqual(collectChangedPaths({ projectRoot: game, runGit }), { ok: true, paths: ['src/core/fight/x.js'] });
+  });
+
+  test('根を大文字小文字の違う綴りで打っても、サブフォルダの試合のファイルを拾って full（Windows。DET-01）', {
+    skip: (!hasGit && 'git が無い') || (process.platform !== 'win32' && '大文字小文字を区別しない Windows だけ'),
+  }, () => {
+    const mono = path.join(base, 'mono-case');
+    put(path.join(mono, 'game', 'src', 'app', 'boot.js'), 'a\n');
+    git(mono, ['init', '-q']);
+    git(mono, ['add', '-A']);
+    git(mono, ['commit', '-q', '-m', 'init']);
+    put(path.join(mono, 'game', 'src', 'core', 'fight', 'x.js'), 'x\n');
+    for (const spelled of [path.join(mono, 'GAME'), path.join(mono.toUpperCase(), 'Game')]) {
+      const collected = collectChangedPaths({ projectRoot: spelled, runGit });
+      assert.deepEqual(collected, { ok: true, paths: ['src/core/fight/x.js'] }, spelled);
+      assert.equal(decideTestTier(collected).tier, 'full', spelled);
+    }
+  });
+
+  test('根をジャンクション・シンボリックリンクを経由して打っても拾う（TEMP がリンクの環境。DET-02）', { skip: !hasGit && 'git が無い' }, () => {
+    const real = path.join(base, 'link-real');
+    put(path.join(real, 'src', 'app', 'boot.js'), 'a\n');
+    git(real, ['init', '-q']);
+    git(real, ['add', '-A']);
+    git(real, ['commit', '-q', '-m', 'init']);
+    put(path.join(real, 'src', 'core', 'fight', 'x.js'), 'x\n');
+    const link = path.join(base, 'link-via');
+    symlinkSync(real, link, 'junction');
+    try {
+      assert.deepEqual(collectChangedPaths({ projectRoot: link, runGit }), { ok: true, paths: ['src/core/fight/x.js'] });
+    } finally {
+      unlinkSync(link); // リンクだけを外す（後片付けの再帰の削除にリンクをたどらせない）
+    }
+  });
+
   test('コミットが 1 つも無い（HEAD が無い）リポジトリと、リポジトリでないフォルダは full に倒す', { skip: !hasGit && 'git が無い' }, () => {
     const empty = path.join(base, 'empty');
     mkdirSync(empty);
@@ -382,6 +503,15 @@ describe('gate: 一時フォルダの本物の git リポジトリ', () => {
 });
 
 describe('gate: 引数と段の表', () => {
+  test('段の名前: ① はソースの静的検査・tsc×3・dist の検査の 3 つを名前に出す（SPEC-05。期待は手で書く）', () => {
+    assert.deepEqual({ ...STAGE_LABELS }, {
+      lint: '① lint（静的検査・tsc×3・dist の検査）',
+      unit: '② ユニット quick＋カバレッジ',
+      sim: '③ sim smoke',
+      e2e: '④ E2E スモーク',
+    });
+  });
+
   test('parseGateArgs: check だけなら飛ばす段なし', () => {
     assert.deepEqual(parseGateArgs(['check'], {}), { mode: 'check', skip: [], skipSource: '' });
   });

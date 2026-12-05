@@ -17,12 +17,13 @@
 // 子のプロセスは .cmd を通さず node で直接動かす（Node 22 の shell なしの .cmd の禁止と、空白を含むパスのため）。
 
 import { spawn, spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, readdirSync, realpathSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, rmSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { DURATION_BUDGETS } from './budget.mjs';
 import { runCoverage } from './coverage.mjs';
+import { isMainEntry } from './entry.mjs';
 
 /** リポジトリの根（このファイルの 1 つ上）。 */
 const PROJECT_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -93,17 +94,24 @@ function splitNul(out) {
 
 /**
  * 変わったファイル（ステージ済み・未ステージ・追跡していない新しいファイル）を、プロジェクトの根からの相対パスで集める。
- * git の根がプロジェクトの根より上にあるときは、プロジェクトの外を捨てて接頭辞を外す。
+ * git の根がプロジェクトの根より上にあるときは、プロジェクトの外を捨てて接頭辞を外す。作業ツリーの中か外かと接頭辞は、
+ * 打った根の綴り（大文字小文字・8.3 の短い名前・ジャンクション）に左右されないように git に聞く（DET-01・DET-02）。
  * @param {{projectRoot: string, runGit?: RunGit}} options
  * @returns {{ok: true, paths: string[]} | {ok: false, reason: string}}
  */
 export function collectChangedPaths({ projectRoot, runGit = runGitDefault }) {
-  const top = runGit(['rev-parse', '--show-toplevel'], projectRoot);
-  if (top.status !== 0 || top.stdout.trim() === '') {
-    const detail = firstLine(top.stderr) || `終了コード ${top.status}`;
+  const top = runGit(['rev-parse', '--is-inside-work-tree', '--show-toplevel', '--show-prefix'], projectRoot);
+  // 答えは 3 行（"true"／"false"、git の根、根からの接頭辞〔根そのものなら空の行〕）
+  const [inside = '', toplevel = '', prefixLine = ''] = top.stdout.replace(/\r\n?/g, '\n').split('\n');
+  if (top.status !== 0 || toplevel.trim() === '') {
+    const detail = firstLine(top.stderr) || (top.status === 0 ? 'rev-parse の答えに git の根が無い' : `終了コード ${top.status}`);
     return { ok: false, reason: `git が使えないか、リポジトリの中でない（${detail}）` };
   }
-  const toplevel = top.stdout.trim();
+  // 根が git の作業ツリーの外（外の GIT_DIR・GIT_WORK_TREE が残っているときなど）は、どのパスもプロジェクトの物と
+  // 言えないので「分からない」として full に倒す（TL-01・DEF-001）
+  if (inside.trim() !== 'true') {
+    return { ok: false, reason: `プロジェクトの根が git の作業ツリーの外（git の根 ${toplevel}。外の GIT_DIR・GIT_WORK_TREE は無いか）` };
+  }
   const diff = runGit(['diff', '--name-only', '--no-renames', '-z', 'HEAD'], toplevel);
   if (diff.status !== 0) {
     const detail = firstLine(diff.stderr) || `終了コード ${diff.status}`;
@@ -113,8 +121,8 @@ export function collectChangedPaths({ projectRoot, runGit = runGitDefault }) {
   if (untracked.status !== 0) {
     return { ok: false, reason: `git ls-files が失敗した（${firstLine(untracked.stderr) || `終了コード ${untracked.status}`}）` };
   }
-  const prefixRaw = path.relative(path.resolve(toplevel), path.resolve(projectRoot)).replace(/\\/g, '/');
-  const prefix = prefixRaw === '' ? '' : `${prefixRaw}/`;
+  const prefixRaw = prefixLine.replace(/\\/g, '/'); // 空白で始まる・終わるフォルダ名もあるので trim しない
+  const prefix = prefixRaw === '' || prefixRaw.endsWith('/') ? prefixRaw : `${prefixRaw}/`;
   /** @type {Set<string>} */
   const paths = new Set();
   for (const p of [...splitNul(diff.stdout), ...splitNul(untracked.stdout)]) {
@@ -327,7 +335,7 @@ export const DEFAULT_GATE_DEPS = Object.freeze({
 
 /** 段の名前（表の 1 列目）。 */
 export const STAGE_LABELS = Object.freeze({
-  lint: '① lint（tsc×3・dist の検査）',
+  lint: '① lint（静的検査・tsc×3・dist の検査）',
   unit: '② ユニット quick＋カバレッジ',
   sim: '③ sim smoke',
   e2e: '④ E2E スモーク',
@@ -494,43 +502,7 @@ export async function runCheck({ root, skip, skipSource }, deps = DEFAULT_GATE_D
   return { code: results.some((r) => r.status === 'fail') ? 1 : 0, results };
 }
 
-/**
- * 入口の判定のためにパスをそろえる（リンク・subst を実体のパスに直し、Windows では小文字にする）。
- * @param {string} p
- * @returns {string}
- */
-function canonicalPath(p) {
-  let resolved = path.resolve(p);
-  try {
-    resolved = realpathSync.native(resolved);
-  } catch {
-    // 意図的に無視: 実体のパスを引けない（消えた・権限が無い）ときは、打ったパスのまま比べる
-  }
-  return process.platform === 'win32' ? resolved.toLowerCase() : resolved;
-}
-
-/**
- * このファイルが node で直接実行されたか（DET-01）。Node は import.meta.url を実体のパスにするが、process.argv[1] は
- * ジャンクション・シンボリックリンクを経由した打ったパスのまま残るので、両方を実体のパスに直して比べる。
- * 'unknown' は、名前が自分と同じなのに実体が一致しないとき（本体を動かさずに終了コード 0 で終わらないように誤りにする）。
- * build・coverage・gate・serve に同じ形で置く（まとめる先の新しいファイルは T1a-1 の作ってよいパスの外）。
- * @returns {'main' | 'imported' | 'unknown'}
- */
-function entryState() {
-  const entry = process.argv[1];
-  if (!entry) return 'imported';
-  const self = fileURLToPath(import.meta.url);
-  if (canonicalPath(entry) === canonicalPath(self)) return 'main';
-  return path.basename(entry).toLowerCase() === path.basename(self).toLowerCase() ? 'unknown' : 'imported';
-}
-
-const ENTRY_STATE = entryState();
-if (ENTRY_STATE === 'unknown') {
-  console.error(`入口を判定できない（打ったパス ${process.argv[1]} が、このファイルの実体と一致しない）。何もせずに失敗で終える`);
-  process.exitCode = 1;
-}
-
-if (ENTRY_STATE === 'main') {
+if (isMainEntry(import.meta.url)) {
   /** @type {{mode: 'check' | 'verify' | 'soak', skip: string[], skipSource: string}} */
   let args;
   try {

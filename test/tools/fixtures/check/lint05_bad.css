@@ -1,0 +1,10 @@
+.a:hover { color: red; }
+@media (min-width: 600px) {
+  .b:hover { color: blue; }
+}
+@media not (hover: hover) {
+  .c:hover { color: red; }
+}
+@media (hover: hover), (pointer: coarse) {
+  .d:hover { color: red; }
+}
