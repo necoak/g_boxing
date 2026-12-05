@@ -1,6 +1,7 @@
 // リードQA: repro_full.sh の出力ディレクトリから、06 §6.2 の判定（pass／warn／fail）付きの表を Markdown で出す。
 // 使い方: node docs/qa/tools/summarize_full.mjs <full_ディレクトリ> <組> <選択なしの組>
 //   例: node docs/qa/tools/summarize_full.mjs C:/.../full_ld20_ebaf8dc_201751 ld20 ld18n
+//   B27B=1 で回した出力なら、B-27b の表も出す（D-070 の合否はラストスパートとチャンスのボディ）。
 // 判定（06 §6.2）: pass ＝ 値と 95% 区間が目標の中、warn ＝ 値は中だが区間が境界をまたぐ、fail ＝ 値が目標の外。
 // 割合の区間は 1.96·√(p(1−p)/N)。B-25 の区間はツール（repro_choice.mjs）が出した対の比較の区間をそのまま使う。
 import fs from 'node:fs';
@@ -39,6 +40,31 @@ for (const k of ['pinch', 'chance', 'clutch']) {
   out.push(`| ${k} | ${cells.join(' | ')} |`);
 }
 out.push('');
+
+// B-27b（--b27b で回したときだけ。選択肢を強制した勝率 − その場面で選択なし〔noneFirst〕の勝率。線 −3pt）
+// 合否は D-070 の 2 つ（勝負どころのラストスパート、チャンスのボディ。qa_repro_2026-12-05 §4.1・§4.4）、ほかは報告。
+// 報告の選択肢で、場面が 200 以上かつ値が −3.0pt 以下のものに印を付ける（新しく出たものはメイン PM へ。11:23 ①。足を使えは QR-051）。
+const B27B_JUDGED = { clutch: ['spurt'], chance: ['body'] };
+const j27b = (o) => (o.diff <= -0.03) ? 'fail' : (o.ci95[0] <= -0.03) ? 'warn' : 'pass';
+const b27b10 = read(`${P}_b25_R10.json`).b27b;
+if (b27b10) {
+  const b27b = { 10: b27b10, 6: read(`${P}_b25_R6.json`).b27b };
+  out.push('| B-27b（強制 − 選択なし） | 選択肢 | 10R 値 [95% 区間]（場面） | 判定 | 6R 値 [95% 区間]（場面） | 判定 |');
+  out.push('|---|---|---|---|---|---|');
+  for (const k of ['pinch', 'chance', 'clutch']) {
+    for (const id of Object.keys(b27b[10][k].options)) {
+      const judged = (B27B_JUDGED[k] || []).includes(id);
+      const cells = [10, 6].map((R) => {
+        const o = b27b[R][k].options[id];
+        if (!o) return '— | —';
+        const mark = judged ? j27b(o) : (o.n >= 200 && o.diff <= -0.03 ? '報告（−3.0 以下）' : '報告');
+        return `${pct(o.diff)}pt [${pct(o.ci95[0])}, ${pct(o.ci95[1])}]（${o.n}） | ${mark}`;
+      });
+      out.push(`| ${k} | ${id} | ${cells.join(' | ')} |`);
+    }
+  }
+  out.push('');
+}
 
 // B-27（いちばん勝てる選択肢の割合の最大、≤60%。分母はその選択肢が提示された場面の数）
 out.push('| B-27（勝率の最良の割合の最大） | 10R 選択肢 値 [95% 区間]（提示） | 判定 | 6R 選択肢 値 [95% 区間]（提示） | 判定 |');
