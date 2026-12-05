@@ -1614,3 +1614,11 @@
 
 ## 2026-12-05 19:31 PMO（status.json 19:31:18 版）
 - やったこと: **P1-32（T1a-3）を完了**（doneAt はリードQA の DoD の通過 f94d1e0 の 19:30:57。DEF-003・004 は完了、未解決の欠陥 0、登録簿 v0.9.6）。currentStepId を P1-33（T1a-4）にし doing・0%（T1_spec v0.9.14 の DoR 待ち）。19:30:18 版（ユーザーの依頼の可視化）に DoD を入れた版で、臨時の同期と区切りの同期を 1 回にする。pmo.md §3 を書き直した。check_status OK（done 17、全体 26.2%、P1-A 22.2%、未完了 H/M/L = 5/11/2）。ユーザー向けの要約の差分をメイン PM に送った。
+
+## 2026-12-06 01:10 テックリード（再開。T1_spec v0.9.14 の追い〔m-17〕、impl_T1a-4.json と impl_T1c-1.json のテックリードの分）
+- やったこと: 12/05 19:34 の利用上限から再開した。作業ツリーの tools と src に、テックリードの壊し試験の書き換えは残っていない（19:1x に当てた 14 件は、そのたびに元へ戻し、SHA-256 で確かめ済み。スクラッチの写しでは回していない）。
+  - T1_spec v0.9.14 の追い（版は上げない。リードQA の v0.9.14 の DoR の前なので同じ DoR で見てもらう）: AC-T1c-19 に自己診断の代表の点（① の 2 つの例、② の U+FC00・U+FEFF・U+FFFF、③ の digest の 4 つ）を書いた（リードQA の T1c-1 の DoR m-17）。§3.4 から指し、§3.1 の T1c の順序に T1a-4 を足した。
+  - impl_T1a-4.json: lenses は AC・BREAK・SEC の 3 つ（SPEC と DET は立てない。範囲が道具の網だけで、AC-T1a-16・17 の入力が網そのものを決めているため）。SPEC と DET で見ていた所（import の向き・§9 の規約・追補 3 の文と網の一致・区切りのパスの RangeError・isPureModule と tsconfig.core の一致）を AC の lensNotes に足した。notes に (a)〜(f) の決定と塞ぐ組の一覧を足した。
+  - impl_T1c-1.json: notes の〈〉に、T1a-3・T1a-4 の網で T1c-1 のコードに効くもの ①〜⑥ を入れた（platform の calc の import の交わり、tsc の core の設定と @ts-expect-error、Math・Date・Intl のキー、HTML の文字参照、名前と一致する文字列・URL の部品の代入・constructor、test/helpers）。自己診断の代表の点を書いた。lenses は 5 つ全部（製品のコードで、AC-T1c-07・16・19 の決定性の確かめがあるので DET も立てる）、lensNotes を 5 つ書いた。
+  - メイン PM の質問への答え: tsconfig.core.json の include は src/**/*.calc.js を含むので、T1c-1 の platform/env.calc.js・kv.calc.js も対象。決定性の網は「tsc ＋ 純粋な層の @ts-expect-error の禁止 ＋ ES の lib の非決定的な 4 つの名前（WeakRef・FinalizationRegistry・SharedArrayBuffer・Atomics）」で足り、DOM・Node の名前は一覧に足さない（v0.9.14 の H と同じ）。setTimeout は ES の lib に無いので tsc が止める。
+- 残課題: リードQA の T1_spec v0.9.14（追いを含む）の DoR。T1a-4 の起動の後、返り値のレビュー。
