@@ -1,6 +1,6 @@
 # 課題管理表（PMO）
 
-最終更新: 2026-12-05 19:25（PMO）　※ `docs/pmo/status.json` の issues から生成した写し（正本は status.json。D-024）。ID は固定で、閉じた課題も削除しない。対応欄は次の一手だけを書く。
+最終更新: 2026-12-05 19:31（PMO）　※ `docs/pmo/status.json` の issues から生成した写し（正本は status.json。D-024）。ID は固定で、閉じた課題も削除しない。対応欄は次の一手だけを書く。
 
 品質リスク（QR-xxx）の正本はリードQA の `docs/qa/risk_register.md`。high の品質リスクは必ず本表の課題に連携し、件名に QR ID を書く（登録簿側にも I-xxx を書く）。medium でも対応する課題があれば件名に併記する。
 
