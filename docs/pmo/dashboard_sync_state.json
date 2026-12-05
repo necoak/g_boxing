@@ -1,11 +1,11 @@
 {
   "dashboardUrl": "https://claude.ai/artifact/9b3Ej18xit1s5SSbidwFsd",
   "dashboardSlug": "4589c69c-aea5-410c-8929-5cb76e48e8c0",
-  "currentAssetId": "ee142abd8dfd2521913ef45807627dfd",
-  "currentAssetUrl": "/_blob/ee142abd8dfd2521913ef45807627dfd",
-  "datasetVersion": 16,
-  "syncedStatusUpdatedAt": "2026-12-05T19:31:18+09:00",
-  "syncedAt": "2026-12-05T19:32:27+09:00",
+  "currentAssetId": "d64ace0756342d08e127808fe2b90379",
+  "currentAssetUrl": "/_blob/d64ace0756342d08e127808fe2b90379",
+  "datasetVersion": 17,
+  "syncedStatusUpdatedAt": "2026-12-06T05:45:55+09:00",
+  "syncedAt": "2026-12-06T05:47:43+09:00",
   "syncedBy": "サブPM",
   "staleAssets": [
     "b0bbd00beaa130d3e752d383dcd2e45a",
@@ -13,7 +13,8 @@
     "2b73729cccad8d6a11dceb173eb6fbbf",
     "d4a5b842f2000a049e238683542c81e7",
     "0bdbe527a151474da9d084ecce5af2ef",
-    "dfbbce40b1e76458264b1721a549fd33"
+    "dfbbce40b1e76458264b1721a549fd33",
+    "ee142abd8dfd2521913ef45807627dfd"
   ],
   "note": "同期のたびに更新する。datasets/meta・steps・issues・gates・activity の5つは同じ版で進む。ずれたら db_get（slug、path=datasets/meta）で版を確認する。同期はステップの区切りだけ（D-024）。sync-prep.mjs は /_blob/ 以降だけを使い形式違いはエラーで止まる（4ebbe5a）ので Git Bash からでも安全。2026-12-04 から道具の名前が変わった（upload_asset・db_write・delete_asset。手順は sub-pm.md §1）。staleAssets はどこからも参照していない古い asset。delete_asset は 2026-12-04 に権限で拒否された。消すかどうかはユーザーの判断なので（メイン PM、12/04）、それまで削除は試さずに足していく。"
 }
