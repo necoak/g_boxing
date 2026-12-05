@@ -28,6 +28,7 @@
 | 12/04 06:50 | lead-designer・lead-qa | PI-026（笑いのある件の割合の上限）の推奨とユーザー確認の要否（返事が必要、期限は P2-1 の DoR の前） | pm_inbox に推奨を書き、節目にメイン PM へ |
 
 ### 決めたこと・メモ
+- 12/06 01:11 テックリードの区切り（5c24f61）: m-17 は (A)。AC-T1c-19 に代表の点（① の 2 例・② の U+FC00・U+FEFF・U+FFFF・③ の digest 4 つ）を v0.9.14 の追いで書いた（版は上げない）。T1a-4 の args は lenses AC・BREAK・SEC（e2eLens AC。見込み 9 エージェント）、notes に (a)〜(f) と塞ぐ組。T1c-1 の args は lenses 5 つ（DET を立てる）、notes に網の ①〜⑥ と代表の点。残り: リードQA の v0.9.14 の DoR（1738cf4＋5c24f61 を 1 回で）→ T1a-4 の specVersion と date を入れて起動の依頼。tl_review・tl_review2 のジャンクションはテックリードのもの（本人の確認）。
 - 12/06 01:09 宛先の ID の一覧を §6 に書いた（メイン PM 01:09）。PMO と企画オーナーには ID で工程の見通しを送り直した（名前の分は届いていなかった）。テックリード・リードQA への 01:07 の連絡は名前で「送信済み」と出たので、返事が来なければ ID で送り直す。D-070 に 01:08 の追記（3223522。② は決定済みのまま進め、ユーザーには確認中〔止めない〕）。
 - 12/06 01:08 **再開**: 12/05 19:34 から 5 時間の利用上限で、サブPM・テックリード・リードQA が止まっていた（上限は 21:30 に戻った。メイン PM のセッションが再起動し、01:06 に ID で再開）。止まる直前のテックリードの区切り（T1_spec v0.9.14 ほか 6 ファイル）を 1738cf4 でコミット。名前での SendMessage は tech-lead・lead-qa には届き、pmo・lead-designer には届かない（"No agent named ... is reachable"）。メイン PM に ID（apmo-b97ae1d6a8ebae93・alead-designer-9e88709ec1251554）を添えて、起動し直しを頼んだ。
 - 12/06 01:08 T1a-4 の args を v0.9.14 とテックリードの要点で仕上げた（185b1d6）。残り: テックリードの lenses の判断（案 AC・BREAK・SEC）と、リードQA の v0.9.14 の DoR。起動の前に specVersion へ DoR のコミット、date を起動の日に直す。メイン PM の tsconfig の質問は、T1_spec §1.1 の H（tsc を決定性の網の一部と数え、純粋な層で @ts-expect-error を禁止。WeakRef など 4 語を足す）で取り入れられている。
@@ -239,8 +240,8 @@
 |---|---|---|---|
 | snap_base_b2fdb77_1925\node_modules | C:\dev\g_boxing\node_modules | 12/05 19:16 | リードQA（T1a-3 の DoD の準備。本人の申告） |
 | snap_4833723_1926\node_modules | C:\dev\g_boxing\node_modules | 12/05 19:25 | リードQA（T1a-3 の DoD。本人の申告） |
-| tl_review\repo\node_modules | C:\dev\g_boxing\node_modules | 12/05 04:39 | テックリード（レビュー。フォルダ名からの推定） |
-| tl_review2\repo\node_modules | C:\dev\g_boxing\node_modules | 12/05 09:43 | テックリード（レビュー。フォルダ名からの推定） |
+| tl_review\repo\node_modules | C:\dev\g_boxing\node_modules | 12/05 04:39 | テックリード（T1a-1・T1a-2 のレビュー。本人の確認 12/06 01:10） |
+| tl_review2\repo\node_modules | C:\dev\g_boxing\node_modules | 12/05 09:43 | テックリード（T1a-1・T1a-2 のレビュー。本人の確認 12/06 01:10） |
 | wf\impl_T1a-1\crlf_fix_1\crlf\node_modules | C:\dev\g_boxing\node_modules | 12/05 03:39 | T1a-1 のワークフロー（直し役） |
 | wf\impl_T1a-1\crlf_fix_1\lf\node_modules | C:\dev\g_boxing\node_modules | 12/05 03:39 | T1a-1 のワークフロー（直し役） |
 | wf\impl_T1a-1\mut_fix_1\node_modules | C:\dev\g_boxing\node_modules | 12/05 03:39 | T1a-1 のワークフロー（直し役） |
