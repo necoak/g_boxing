@@ -1,0 +1,56 @@
+#!/bin/bash
+# リードQA: D-070 の確かめ（repro_full〔B27B=1〕→ B-11 と、QS-09 を並べて回す）。8 プロセスの合間に回す（S-015）。読み方は qa_repro_2026-12-05.md §4.1。
+# 使い方: bash d070_run_1140.sh <組> <選択なしの組> <コミット> <スクラッチ（C:/... の形）>
+# 通しの試し用の環境変数（本番は付けない）: QUICK=1（repro_full を小さく）、QS9X="--scenes 16 --K1 4 --K2 4"、QS9_PAR（既定 4）、
+#   FULL_PAR（既定 4）、B11_NS（既定 "6000 24000"）、QS9B_RS（作戦 B の R。既定 10）、SERIAL=1（流れ 1 と 2 を順に。FULL_PAR=1・QS9_PAR=1 と合わせて 1 本）
+# 最大の本数: 流れ 1（FULL_PAR）＋ 流れ 2（QS9_PAR）＝ 既定で 8。B-11 は流れ 1 の repro_full の後に 1 本。
+# 終わりに確かめ（repro_full の NG 0、qs09 の rc=0 の数、分割の .json の数、b11 の rc=0 の数、b25 の出力に B-27b）をして、
+# 自分の progress.log に「ALL DONE（確かめの NG n 件）」を書く（wait_mark.mjs の印）。
+set -u
+P="$1"; PN="$2"; C="$3"; S="$4"
+REPO=/c/dev/g_boxing
+O="$S/d070_${P}_${C}_$(date +%H%M%S)"; mkdir -p "$O"
+log() { echo "$(date '+%H:%M:%S') $*" >> "$O/progress.log"; }
+SNAP="$S/snap_$C"
+if [ ! -d "$SNAP/tools/model_check" ]; then mkdir -p "$SNAP" && git -C "$REPO" archive "$C" tools/model_check docs/qa/tools | tar -x -C "$SNAP" || { log "git archive に失敗"; exit 1; }; fi
+T="docs/qa/tools/repro_choice.mjs"
+QP="${QS9_PAR:-4}"
+B11N="${B11_NS:-6000 24000}"
+log "start $P / $PN（$C）道具 sha256 $(sha256sum "$SNAP/$T" | cut -c1-16) QUICK=${QUICK:-0} QS9X=${QS9X:-なし} QS9_PAR=$QP FULL_PAR=${FULL_PAR:-4} B11_NS=$B11N QS9B_RS=${QS9B_RS:-10}"
+# 流れ 1: repro_full（B-27b 込み）→ B-11（v1.2 の定義、選択なしの組）
+(
+  PAR="${FULL_PAR:-4}" B27B=1 bash "$REPO/docs/qa/tools/repro_full.sh" "$P" "$PN" "$C" "$S" > "$O/full_dir.txt" 2>&1; rc=$?
+  log "full 終了 rc=$rc 出力 $(tail -1 "$O/full_dir.txt")"
+  cd "$SNAP" || exit 1
+  for n in $B11N; do node tools/model_check/b11_v12.mjs "$PN" $n > "$O/${PN}_b11v12_N$n.txt" 2>&1; log "b11 N=$n rc=$?"; done
+) &
+if [ "${SERIAL:-0}" = "1" ]; then wait; fi  # 通しの試しで 1 本に収めるとき: 流れ 1 が終わってから流れ 2
+# 流れ 2: QS-09（作戦 N の 10R・6R が合否、作戦 B は報告）
+(
+  cd "$SNAP" || exit 1
+  q() { local TA="$1" R="$2" tag="$3" s rc; for s in $(seq 0 15); do
+      node "$T" --params "$P" --R $R --part qs09 --tacticA $TA ${QS9X:-} --shard $s/16 --out "$O/${P}_qs09${tag}_R${R}_s$s.json" > "$O/${P}_qs09${tag}_R${R}_s$s.txt" 2>&1 &
+      if [ $(( (s + 1) % QP )) -eq 0 ]; then wait; fi; done; wait
+    IN=$(for s in $(seq 0 15); do printf "%s," "$O/${P}_qs09${tag}_R${R}_s$s.json"; done | sed 's/,$//')
+    node "$T" --part qs09merge --in "$IN" --out "$O/${P}_qs09${tag}_R$R.json" > "$O/${P}_qs09${tag}_R$R.txt" 2>&1; rc=$?
+    log "qs09 作戦 $TA R$R rc=$rc"; }
+  q N 10 ""; q N 6 ""
+  for R in ${QS9B_RS:-10}; do q B $R "B"; done
+) &
+wait
+# 終わりの確かめ
+FD=$(tail -1 "$O/full_dir.txt")
+FULLNG=$(grep -o "ALL DONE（NG [0-9]* 件）" "$FD/progress.log" 2>/dev/null | grep -o "[0-9][0-9]*" | head -1)
+NQ=$(( 2 + $(echo ${QS9B_RS:-10} | wc -w) ))
+QRC=$(grep -c "qs09 作戦 .* rc=0" "$O/progress.log")
+SH=0; for f in "$O"/*_qs09*_s*.json; do [ -s "$f" ] && SH=$((SH+1)); done
+NB=$(echo $B11N | wc -w)
+B11OK=$(grep -c "b11 N=.* rc=0" "$O/progress.log")
+BAD=0
+[ "${FULLNG:-x}" = "0" ] || { BAD=$((BAD+1)); log "確かめ: repro_full の NG が 0 でない（${FULLNG:-印なし}）"; }
+[ "$QRC" = "$NQ" ] || { BAD=$((BAD+1)); log "確かめ: qs09 の rc=0 が $QRC／$NQ"; }
+[ "$SH" = "$((NQ*16))" ] || { BAD=$((BAD+1)); log "確かめ: qs09 の分割の .json が $SH／$((NQ*16))"; }
+[ "$B11OK" = "$NB" ] || { BAD=$((BAD+1)); log "確かめ: b11 の rc=0 が $B11OK／$NB"; }
+{ grep -q "^B-27b clutch" "$FD/${P}_b25_R10.txt" && grep -q "^B-27b clutch" "$FD/${P}_b25_R6.txt"; } 2>/dev/null || { BAD=$((BAD+1)); log "確かめ: b25 の出力に B-27b が無い"; }
+log "ALL DONE（確かめの NG $BAD 件）"
+echo "$O"

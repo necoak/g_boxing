@@ -1,0 +1,303 @@
+{
+ "meta": {
+  "tool": "docs/qa/tools/repro_choice.mjs",
+  "params": "ld24",
+  "R": 10,
+  "part": "b27merge",
+  "ovr": {},
+  "date": "2026-12-05T04:56:16.685Z",
+  "mergedFrom": [
+   "ld24_b27_R10_s0.json",
+   "ld24_b27_R10_s1.json",
+   "ld24_b27_R10_s2.json",
+   "ld24_b27_R10_s3.json",
+   "ld24_b27_R10_s4.json",
+   "ld24_b27_R10_s5.json",
+   "ld24_b27_R10_s6.json",
+   "ld24_b27_R10_s7.json",
+   "ld24_b27_R10_s8.json",
+   "ld24_b27_R10_s9.json",
+   "ld24_b27_R10_s10.json",
+   "ld24_b27_R10_s11.json",
+   "ld24_b27_R10_s12.json",
+   "ld24_b27_R10_s13.json",
+   "ld24_b27_R10_s14.json",
+   "ld24_b27_R10_s15.json"
+  ],
+  "K": 200
+ },
+ "b27": {
+  "pinch": {
+   "scenes": 1000,
+   "presented": {
+    "clinch": 1000,
+    "footwork": 996,
+    "hitback": 1000,
+    "breathe": 4
+   },
+   "shards": [
+    "0/16",
+    "1/16",
+    "2/16",
+    "3/16",
+    "4/16",
+    "5/16",
+    "6/16",
+    "7/16",
+    "8/16",
+    "9/16",
+    "10/16",
+    "11/16",
+    "12/16",
+    "13/16",
+    "14/16",
+    "15/16"
+   ],
+   "win": {
+    "clinch": {
+     "best": 450.5,
+     "share": 0.4505,
+     "judged": true
+    },
+    "footwork": {
+     "best": 66,
+     "share": 0.06626506024096386,
+     "judged": true
+    },
+    "hitback": {
+     "best": 479.5,
+     "share": 0.4795,
+     "judged": true
+    },
+    "breathe": {
+     "best": 4,
+     "share": 1,
+     "judged": false
+    },
+    "maxJudgedShare": 0.4795
+   },
+   "koAvoid": {
+    "clinch": {
+     "best": 595.1666666666666,
+     "share": 0.5951666666666666,
+     "judged": true
+    },
+    "footwork": {
+     "best": 249.16666666666666,
+     "share": 0.2501673360107095,
+     "judged": true
+    },
+    "hitback": {
+     "best": 155.16666666666669,
+     "share": 0.15516666666666667,
+     "judged": true
+    },
+    "breathe": {
+     "best": 0.5,
+     "share": 0.125,
+     "judged": false
+    },
+    "maxJudgedShare": 0.5951666666666666
+   },
+   "koWin": {
+    "clinch": {
+     "best": 96.33333333333333,
+     "share": 0.09633333333333333,
+     "judged": true
+    },
+    "footwork": {
+     "best": 80.33333333333333,
+     "share": 0.08065595716198125,
+     "judged": true
+    },
+    "hitback": {
+     "best": 819.3333333333334,
+     "share": 0.8193333333333334,
+     "judged": true
+    },
+    "breathe": {
+     "best": 4,
+     "share": 1,
+     "judged": false
+    },
+    "maxJudgedShare": 0.8193333333333334
+   }
+  },
+  "chance": {
+   "scenes": 1000,
+   "presented": {
+    "body": 1000,
+    "jabpoint": 787,
+    "rush": 1000,
+    "bait": 213
+   },
+   "shards": [
+    "0/16",
+    "1/16",
+    "2/16",
+    "3/16",
+    "4/16",
+    "5/16",
+    "6/16",
+    "7/16",
+    "8/16",
+    "9/16",
+    "10/16",
+    "11/16",
+    "12/16",
+    "13/16",
+    "14/16",
+    "15/16"
+   ],
+   "win": {
+    "body": {
+     "best": 124.5,
+     "share": 0.1245,
+     "judged": true
+    },
+    "jabpoint": {
+     "best": 442,
+     "share": 0.5616264294790343,
+     "judged": true
+    },
+    "rush": {
+     "best": 341.5,
+     "share": 0.3415,
+     "judged": true
+    },
+    "bait": {
+     "best": 92,
+     "share": 0.431924882629108,
+     "judged": true
+    },
+    "maxJudgedShare": 0.5616264294790343
+   },
+   "koAvoid": {
+    "body": {
+     "best": 340.8333333333333,
+     "share": 0.3408333333333333,
+     "judged": true
+    },
+    "jabpoint": {
+     "best": 258.83333333333337,
+     "share": 0.32888606522659897,
+     "judged": true
+    },
+    "rush": {
+     "best": 277.83333333333337,
+     "share": 0.2778333333333334,
+     "judged": true
+    },
+    "bait": {
+     "best": 122.5,
+     "share": 0.5751173708920188,
+     "judged": true
+    },
+    "maxJudgedShare": 0.5751173708920188
+   },
+   "koWin": {
+    "body": {
+     "best": 37.5,
+     "share": 0.0375,
+     "judged": true
+    },
+    "jabpoint": {
+     "best": 204.5,
+     "share": 0.25984752223634056,
+     "judged": true
+    },
+    "rush": {
+     "best": 651,
+     "share": 0.651,
+     "judged": true
+    },
+    "bait": {
+     "best": 107,
+     "share": 0.5023474178403756,
+     "judged": true
+    },
+    "maxJudgedShare": 0.651
+   }
+  },
+  "clutch": {
+   "scenes": 1000,
+   "presented": {
+    "allin": 1000,
+    "guard": 1000,
+    "spurt": 1000
+   },
+   "shards": [
+    "0/16",
+    "1/16",
+    "2/16",
+    "3/16",
+    "4/16",
+    "5/16",
+    "6/16",
+    "7/16",
+    "8/16",
+    "9/16",
+    "10/16",
+    "11/16",
+    "12/16",
+    "13/16",
+    "14/16",
+    "15/16"
+   ],
+   "win": {
+    "allin": {
+     "best": 375,
+     "share": 0.375,
+     "judged": true
+    },
+    "guard": {
+     "best": 551.5,
+     "share": 0.5515,
+     "judged": true
+    },
+    "spurt": {
+     "best": 73.5,
+     "share": 0.0735,
+     "judged": true
+    },
+    "maxJudgedShare": 0.5515
+   },
+   "koAvoid": {
+    "allin": {
+     "best": 83.33333333333333,
+     "share": 0.08333333333333333,
+     "judged": true
+    },
+    "guard": {
+     "best": 822.3333333333334,
+     "share": 0.8223333333333334,
+     "judged": true
+    },
+    "spurt": {
+     "best": 94.33333333333333,
+     "share": 0.09433333333333332,
+     "judged": true
+    },
+    "maxJudgedShare": 0.8223333333333334
+   },
+   "koWin": {
+    "allin": {
+     "best": 977.5,
+     "share": 0.9775,
+     "judged": true
+    },
+    "guard": {
+     "best": 19,
+     "share": 0.019,
+     "judged": true
+    },
+    "spurt": {
+     "best": 3.5,
+     "share": 0.0035,
+     "judged": true
+    },
+    "maxJudgedShare": 0.9775
+   }
+  }
+ }
+}

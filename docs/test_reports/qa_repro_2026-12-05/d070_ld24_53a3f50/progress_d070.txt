@@ -1,0 +1,8 @@
+13:32:39 start ld24 / ld24n（53a3f50）道具 sha256 e64b9e1375a8dd9a QUICK=0 QS9X=なし QS9_PAR=4 FULL_PAR=4 B11_NS=6000 24000 QS9B_RS=10
+13:49:50 qs09 作戦 N R10 rc=0
+14:02:59 qs09 作戦 N R6 rc=0
+14:11:44 full 終了 rc=0 出力 C:/Users/necoak/AppData/Local/Temp/claude/89fc2101dad3325e/0e70331e-0ae2-41c4-91a9-d76876de09a9/scratchpad/full_ld24_53a3f50_133239
+14:11:57 b11 N=6000 rc=0
+14:12:40 b11 N=24000 rc=0
+14:17:11 qs09 作戦 B R10 rc=0
+14:17:12 ALL DONE（確かめの NG 0 件）
