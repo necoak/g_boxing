@@ -28,6 +28,7 @@
 | 12/04 06:50 | lead-designer・lead-qa | PI-026（笑いのある件の割合の上限）の推奨とユーザー確認の要否（返事が必要、期限は P2-1 の DoR の前） | pm_inbox に推奨を書き、節目にメイン PM へ |
 
 ### 決めたこと・メモ
+- 14:14 dev-T1b-fix の 1 回目（v0.9.11 の分）: 533/533、lint 合格、core 100、変異 27 個すべて落ちた、範囲外 0（fix_T1bdev_result.md）。残課題 2 つはテックリードが決めた（aa78d30、code_T1b §4.6）: errors.js のコメント 1 行は開発者へ、test/tools の生の U+FEFF 2 か所は T1a-3（notes に 1 行、allowedPaths に build.test.js の 1 か所。10 項目）。**回答は 3 回になる見込み**: dev_result2.md（v0.9.12 の 3 点）→ dev_result3.md（errors.js の 1 行）。テックリードの §6 と承認は 3 回目の後、コミットはその後（開発者の dev_log 14:09 の節も一緒に）。
 - 13:59 メイン PM の確認: テックリードの 13:53 の 3 点（v0.9.12）は dev-T1b-fix の受け箱に入ったままで、開発者は v0.9.11 で作業中。止めずに進める → 1 回目の回答は fix_T1bdev_result.md、3 点を入れた 2 回目は fix_T1bdev_result2.md。**テックリードの §6・承認とコミットは 2 回目を見てから**（1 回目だけではコミットしない）。3 点に取りかからなければメイン PM が送り直す。
 - 13:58 テックリードが T1b の直しの仕様を 3 点変更（13:47 の見直し。F-3 は uint32 の整数だけ、F-4 は core の例外をすべて InvariantError、F-2 の U+061C はエスケープ。理由は code_T1b の §4.5）。dev-T1b-fix には 13:53 にテックリードが直接送った（プロンプトの v0.9.11 より新しい）。文書は b5d6517（T1_spec v0.9.12・guidelines v1.7 の追補・03・T2_spec §3.5・code_T1b・T1a-3 の args）。T1a-3 の specVersion を v0.9.12 に（41c16a5。範囲は v0.9.11 と同じ）。§6 の確かめに WebKit の 1 回が加わった（ALL DONE の後）。
 - 13:50 メイン PM が開発者 **dev-T1b-fix** を起動（general-purpose、fork でない、worktree なし、1 エージェント。プロンプトは fix_T1bdev_prompt.md の全文）。最終の回答は scratchpad の fix_T1bdev_result.md でサブPM とテックリードに渡る。届いたら: テックリードの §6 の確かめ（npm run check は D-070 の本番の ALL DONE の後）→ §7 の承認 → コミット（T1b の 28 ファイル＋直し＋開発者の dev_log の節）。
