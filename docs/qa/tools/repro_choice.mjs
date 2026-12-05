@@ -143,7 +143,7 @@ if (part === 'b25') {
         opts[id] = { n, win: rs.reduce((s, r) => s + r[id].win, 0) / n, noneWin: rs.reduce((s, r) => s + r.__none.win, 0) / n, diff: mean, ci95: [mean - 1.96 * se, mean + 1.96 * se], laterChoiceRate: rs.reduce((s, r) => s + r[id].later, 0) / n };
       }
       const nl = rows.length ? rows.reduce((s, r) => s + r.__none.later, 0) / rows.length : null;
-      out.b27b[k] = { scenes: rows.length, noneDef: k === 'clutch' ? 'clutchBand=-1（その場面だけ出さない）' : 'choiceA=false（A の選択を切る）', noneWin: rows.length ? rows.reduce((s, r) => s + r.__none.win, 0) / rows.length : null, noneLaterRate: nl, options: opts };
+      out.b27b[k] = { scenes: rows.length, noneDef: 'noneFirst（4 本目の枝。場面は数に入り、効果だけ掛けない）', noneWin: rows.length ? rows.reduce((s, r) => s + r.__none.win, 0) / rows.length : null, noneLaterRate: nl, options: opts };
       console.log(`B-27b ${k}: 選択なし ${out.b27b[k].noneWin === null ? '-' : pct(out.b27b[k].noneWin)}（場面 ${rows.length}、${out.b27b[k].noneDef}、後の選択あり ${nl === null ? '-' : pct(nl)}%）| ` + Object.entries(opts).map(([id, o]) => `${id} ${pct(o.win)}−${pct(o.noneWin)}＝${pct(o.diff)}pt [${pct(o.ci95[0])}, ${pct(o.ci95[1])}]（場面 ${o.n}、後の選択あり ${pct(o.laterChoiceRate)}%）`).join(' | '));
     }
   }
