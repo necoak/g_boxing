@@ -2,7 +2,7 @@
   "_comment": "tools/workflows/impl_task.js の起動の args（T1a-3）。サブPM の下書き。テックリードが allowedPaths・notes を確かめ、lenses（観点の絞り方）と lensNotes を入れてから確定する。specVersion と T1b のハッシュは起動の前に入れる。workDir は起動のときにそのセッションのスクラッチを足す（07 §3）。S-016 で T1b と T1c-1 の間に置いたタスク",
   "task": "T1a-3",
   "taskName": "道具の直し（検査の分割と網）",
-  "spec": "docs/tech/tasks/T1_spec.md の §0 と §1（T1a-3 の分: §1.1 の「T1a-3 道具の直し」、AC-T1a-04・14・15、§1.4 の LINT-01・07・08・09 と対象の範囲の v0.9.9 の注）。guidelines v1.6 の §4.1 N2・§4.3 D1・§5.2。T1a の受け入れ基準（AC-T1a-01〜13）と T1b の分を壊さない",
+  "spec": "docs/tech/tasks/T1_spec.md の §0 と §1（T1a-3 の分: §1.1 の「T1a-3 道具の直し」、AC-T1a-04・14・15、§1.4 の LINT-01・07・08・09 と対象の範囲の v0.9.9 の注）。guidelines v1.7（v1.7 の追補を含む）の §4.1 N2・§4.3 D1・§5.2。T1a の受け入れ基準（AC-T1a-01〜13）と T1b の分を壊さない",
   "specVersion": "v0.9.11（84d34c3。T1a-3 は v0.9.9〔13440d9・86aa0e6〕で書かれ、リードQA の DoR は通過〔Minor 3、b12fd22〕。v0.9.10〔029f082〕で m-11〜13 を反映し、DoR は条件なしで通過〔4634903〕。v0.9.11 は T1b のレビュー〔docs/tech/reviews/code_T1b_2026-12-05.md〕から、LINT-08 の網〔BREAK-09〕と AC-T1a-15 の入力を足した。v0.9.11 の差分の DoR はリードQA が確かめる〔【起動の前に結果を入れる】〕。起動の前に T1_spec が変わったら、ハッシュを入れ直す）",
   "allowedPaths": [
     "tools/check.mjs（① 分ける・② 網）",
@@ -30,6 +30,6 @@
     "BREAK": "分けたモジュールの境目と、② の網を壊す。check_lex: scanJs の文字列・テンプレート・正規表現・コメントの判定、エスケープの戻し（\\\\・\\xHH・\\uHHHH・\\u{…}・行の継続・知らない 1 文字）、タグ付きのテンプレートの判定。check_graph: layerOf（*.calc.js の層・render.js・app.boot.test.js の例外）と、層の行と純粋な層の行の交わり。これらを 1 か所ずつ変えて、テストが落ちるかを見る。② で足した各規則の正規表現も、1 文字ずつ緩めて落ちるかを見る。check.test.js を分けたときに、テストが黙って消えていないか（件数だけでなく名前で）。 LINT-08 の網（T1_spec v0.9.11）も 1 文字ずつ緩めて、AC-T1a-15 の落ちる入力が落ちるかを見る。",
     "SEC": "② の網をすり抜ける形を探す。見つけたら confirmed に出す。LINT-01 で試す形: エスケープ（\\x5c・\\u005c・\\u{5c}・\\x2f・https\\x3a・http\\x2dequiv）、テンプレートの文字の部分、String.raw、dist の script の中と外。httpEquiv の別の書き方: m['httpEquiv']、Reflect.set、setAttribute の大文字小文字、setAttributeNS、Object.assign。LINT-09 で試す形: setHTMLUnsafe・parseHTMLUnsafe・setHTML の添字（el['setHTMLUnsafe']）。test/unit の動的 import の例外が 1 本の定数だけで、ほかのファイルが似たパス（大文字小文字・区切り）で抜けられないか。文字列の連結と正規表現のリテラルは既知の見逃し（guidelines N2 ③）なので、confirmed にしない。それ以外の見逃しは、網を直すか、既知の見逃しとして注に足す案を specIssues に出す（黙って通さない）。 LINT-08 の網（Date・Math・Intl・normalize）を、別名・分割代入・?.・引数の形ですり抜けられないかも試す。",
     "DET": "（この回は使わない。決定性の分は AC に入れた: dist の SHA の前後の一致・Windows の区切り・eol）",
-    "SPEC": "範囲を見る: tools と test だけか。src・tools/build.mjs・gate.mjs を触っていないか。分けたファイルの名前と置き場（tools/*.mjs の直下の check_lex・check_graph）を見る。import は一方向か: check は check_lex・check_graph・check_dist を import してよい。check_lex・check_graph は check を import しない。循環も無いこと。guidelines v1.6 の文（N2 ②③・D1・§5.2 の各行）と網が一致するか。網が文より狭い所・広い所は specIssues に出す。LINT_SCOPE が、src/** と tsconfig.node.json の include・exclude にそろっているか。§9 の規約（// @ts-check・JSDoc・named export・日本語のコメント・空の catch・600 行）を守っているか。T1b などのファイルが新しい規則に当たったら、直さずに deviations に申告したか。"
+    "SPEC": "範囲を見る: tools と test だけか。src・tools/build.mjs・gate.mjs を触っていないか。分けたファイルの名前と置き場（tools/*.mjs の直下の check_lex・check_graph）を見る。import は一方向か: check は check_lex・check_graph・check_dist を import してよい。check_lex・check_graph は check を import しない。循環も無いこと。guidelines v1.7 の追補の文（N2 ②③・D1・§5.2 の各行）と網が一致するか。網が文より狭い所・広い所は specIssues に出す。LINT_SCOPE が、src/** と tsconfig.node.json の include・exclude にそろっているか。§9 の規約（// @ts-check・JSDoc・named export・日本語のコメント・空の catch・600 行）を守っているか。T1b などのファイルが新しい規則に当たったら、直さずに deviations に申告したか。"
   }
 }

@@ -84,7 +84,7 @@
 |---|---|---|
 | `src/config/` | なし（定数だけ） | すべて |
 | `src/data/` | `config/` | 他すべて |
-| `src/core/` | `core/`, `config/`, `data/` | DOM・`window`・`document`・`navigator`・`localStorage`・`indexedDB`・`performance`・`Date.now`・`new Date(`・`new` の無い `Date(`・括弧の無い `new Date`・`Math[`・`Date[` の添字（guidelines v1.6 §5.2）・`Math.random`・超越関数と `**`（§3.2）・`localeCompare`・`Intl.`・`toLocaleString` |
+| `src/core/` | `core/`, `config/`, `data/` | DOM・`window`・`document`・`navigator`・`localStorage`・`indexedDB`・`performance`・`Date.now`・`new Date(`・`new` の無い `Date(`・括弧の無い `new Date`・`Math[`・`Date[` の添字（guidelines v1.6 §5.2）・`Math` を値として使う形と識別子 `Date` のどの使い方も・`?.` の形（guidelines v1.7 の追補 §5.2）・`Math.random`・超越関数と `**`（§3.2）・`localeCompare`・`Intl.`・`toLocaleString` |
 | `src/match/`, `src/portrait/`（`render.js` 以外）, `src/**/*.calc.js` | `core/`, `config/`, `data/`, 同じ層（`*.calc.js` は、そのファイルの層の行とこの行の両方が許すものだけ。guidelines v1.6 §5.2） | 上と同じ |
 | `src/portrait/render.js` | `core/`, `config/`, `data/`, `portrait/`（純粋な部分） | `ui/`, `app/`, `platform/`, `audio/`, `match/`（guidelines v1.6 §5.2） |
 | `src/platform/` | `config/`, `platform/`, core のうち `core/types.js`・`core/hash.js`・`core/save/**`（純粋。ルールを含まない） | `ui/`, `app/`, `audio/`、上記以外の core |
@@ -994,7 +994,7 @@ export function createRng(seed) {
 }
 export function rngFromState(state) {}  // 再開用（MatchState.rngState から復元）
 ```
-- **引数の検査**（T1b のレビュー SEC-05・SPEC-03・AC-03。F1 で凍結。guidelines §5.6 の分け方）: `deriveSeed` の世界シードと `createRng` の種は、**安全な整数でなければ投げる**（世界シードは `hash32` の鍵と同じく `InvalidDataError`〔`hash-key`〕、`createRng` は `InvariantError`）。安全な整数は `>>> 0` で uint32 にする（例 −1 → 0xFFFFFFFF。ゴールデン値は変わらない）。前は NaN・undefined・文字列・小数を黙って 0 などの種にしていて、壊れたセーブがどれも同じ世界になりえた。`rngFromState` は 0〜0xFFFFFFFF の整数だけを受ける。`seedToCode` は uint32 の整数でなければ `InvariantError`、`codeToSeed` はどの入力でも投げずに null。シードのコードの検査文字（7 文字の値の和 mod 32）は **1 文字の打ち間違いを見つけるが、文字の入れ替えは見つけない**（見つけられなくても、別の正しい世界になるだけで壊れない）。`dailySeed` の入力は 8 桁の数字の文字列 `'YYYYMMDD'` だけ（数は受けない。日付の正しさは呼ぶ側が見る）。`hash32` では、数と、同じ値の 10 進の文字列が同じ鍵になる（`hash32(1)` と `hash32('1')`。種の鍵は型の決まった ID だけを渡す）。
+- **引数の検査**（T1b のレビュー SEC-05・SPEC-03・AC-03。F1 で凍結。guidelines v1.7 の追補 §5.6 の分け方）: `deriveSeed` の世界シードと `createRng` の種は、**uint32 の整数（0〜0xFFFFFFFF）でなければ `InvariantError` を投げる**（`seed-range`・`rng-seed`）。−1 や 2^32+5 も受けない（`>>> 0` で黙って別の世界の種にしないため。`seedToCode`・`rngFromState` と同じ範囲）。上のコードの `>>> 0` は残るが、検査の後では値を変えない。`hash32` の鍵の誤り（`hash-key`）も `InvariantError`（`InvalidDataError` は検証の関数だけが投げる）。前は NaN・undefined・文字列・小数を黙って 0 などの種にしていて、壊れたセーブがどれも同じ世界になりえた。`rngFromState` は 0〜0xFFFFFFFF の整数だけを受ける。`seedToCode` は uint32 の整数でなければ `InvariantError`、`codeToSeed` はどの入力でも投げずに null。シードのコードの検査文字（7 文字の値の和 mod 32）は **1 文字の打ち間違いを見つけるが、文字の入れ替えは見つけない**（見つけられなくても、別の正しい世界になるだけで壊れない）。`dailySeed` の入力は 8 桁の数字の文字列 `'YYYYMMDD'` だけ（数は受けない。日付の正しさは呼ぶ側が見る）。`hash32` では、数と、同じ値の 10 進の文字列が同じ鍵になる（`hash32(1)` と `hash32('1')`。種の鍵は型の決まった ID だけを渡す）。
 - **演出の種 fx**: GDD §3.10 の「(fightNo, tick)」は、本書では `fxSeed = deriveSeed(world, 'fx', fightNo)` を作り、tick ごとの値は `hash32(fxSeed, t, …)` で引く（§6.5）。`STREAMS` の fx の鍵は fightNo だけ（T1b のレビュー SPEC-04）。
 - **ゴールデン値**: T1 で `hash32(1,'fight',1)`・`createRng(1)` の最初の5値・`checksum32` の既知ベクトル（日本語を含む文字列を含める）などを `test/fixtures/golden_rng.json` に固定する。以後この定義を変えることは禁止（変えると全セーブの NPC・試合が変わる）。
 - **乱数を引く順序はエンジン仕様の一部**。`core/fight/tick.js` の冒頭コメントに列挙し、ユニットテストで「1tick で引いた回数」を検査する。G1 通過後に順序を変える場合は `ENGINE_VERSION` を上げる。暫定の順序（T2 が確定させる）:
@@ -1013,7 +1013,7 @@ export function rngFromState(state) {}  // 再開用（MatchState.rngState か�
 | 規則 | 理由 |
 |---|---|
 | 使ってよい演算: `+ − × ÷`、`Math.sqrt`、`Math.floor/ceil/round/trunc/abs/min/max/sign`、`Math.imul`、ビット演算 | IEEE 754 で結果が一意に決まる（JS は FMA で縮約しない） |
-| 禁止: `Math.exp/log/log10/pow/sin/cos/tan/atan2/hypot/cbrt/expm1/log1p`、`**` 演算子、`Math.random`、`Date.now`、`performance.now`、`new Date()`（括弧の無い `new Date`、`new` の無い `Date()`、`Math[`・`Date[` の添字も。LINT-08） | 超越関数は仕様上「実装依存の近似」で、V8 と JavaScriptCore で最下位ビットが違いうる。シード共有（P3）とセーブ再開の一致が壊れる |
+| 禁止: `Math.exp/log/log10/pow/sin/cos/tan/atan2/hypot/cbrt/expm1/log1p`、`**` 演算子、`Math.random`、`Date.now`、`performance.now`、`new Date()`（括弧の無い `new Date`、`new` の無い `Date()`、`Math[`・`Date[` の添字、`Math` を値として使う形〔分割代入・別名・引数〕、識別子 `Date` のどの使い方も、`Math?.random` のような `?.` の形も。LINT-08） | 超越関数は仕様上「実装依存の近似」で、V8 と JavaScriptCore で最下位ビットが違いうる。シード共有（P3）とセーブ再開の一致が壊れる |
 | `exp` が要る式（予想勝率 §5.2、AIリーグ §7.3、人生曲線の log10 §8.5）は `core/math.js` の `detExp`・`detLog` を使う（範囲縮小＋多項式。ln2 を上位・下位に分割、2^k は指数ビットを直接組み立てる） | 決定的・精度 1e−14 相対で十分 |
 | 合計・平均は `STAT_KEYS` 配列の順に足す。オブジェクトのキー列挙順に依存しない | 加算順で丸めが変わる |
 | `Array.prototype.sort` は比較関数を全順序にし、同値は ID で決着させる | 安定ソートでも比較が不定だと順序が変わる |
@@ -2345,3 +2345,4 @@ P1-C 育成・キャリア・セーブ（Phase1 完成）───────�
 | 2026-12-05 06:36 | v1.2（おまかせのピンチ） | 版の番号は上げない。D-068（P-LD-05 の採用。条件の QS-09 は合格）: §3.3 の `autoChoice` の注に、ピンチの状況の規則を `config/fight.js` の `autoPinchRule` で選ぶこと（既定 `'loseHalf'`、前の規則 `'v12'` は ld19 の再現用）と、残りのラウンドを R−r+1 で数えることを書いた（T2_spec v0.9.8 AC-T2b-12）。チャンスの P-LD-07 はメイン PM の判断待ち |
 | 2026-12-05 09:54 | v1.2（T1a-2 のレビュー） | 版の番号は上げない。T1a-2 のコードレビュー（`docs/tech/reviews/code_T1a-2_2026-12-05.md` §5.2）から直した: §1.2 の依存方向の表に `portrait/render.js` の行を足し、`*.calc.js` は層の行と両方が許すものだけとした（TL-04、guidelines v1.6 §5.2）。§10.1 に「作業フォルダのパスに `&` を含めない」を足した（DET-03）。§13 規約 12 に、ファイル名の下線の扱いを足した（src/ の言語の接尾辞、tools/・test/ の補助。SPEC-09）。§1.2 の core の禁止 API・test/unit の行と §3.2 の禁止の行を guidelines v1.6 §5.2 にそろえた（10:03） |
 | 2026-12-05 13:43 | v1.2（T1b のレビュー） | 版の番号は上げない。T1b のコードレビュー（`docs/tech/reviews/code_T1b_2026-12-05.md`）から、§3.1 に引数の検査（deriveSeed の世界シードと createRng の種は安全な整数でなければ投げる、安全な整数は >>> 0）、シードのコードの検査文字が入れ替えを見つけないこと、dailySeed の入力の形、hash32 の数と 10 進の文字列が同じ鍵になること、fx の種の作り方（GDD の (fightNo, tick) との対応）を書いた。F1 で凍結 |
+| 2026-12-05 13:55 | v1.2（T1b のレビューの追補） | 版の番号は上げない。§3.1 の引数の検査を直した: 世界シードと createRng の種は uint32 の整数だけ（13:43 の版の「安全な整数は >>> 0」をやめた）、例外は InvariantError（hash32 の鍵も）。§1.2 の core の行と §3.2 の禁止の欄に、LINT-08 の網（Math を値として使う形・識別子 Date・?. の形）を足した（guidelines v1.7 の追補） |
