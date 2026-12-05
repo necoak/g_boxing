@@ -3,7 +3,7 @@
   "task": "T1a-4",
   "taskName": "道具の直し 2（check_dist の分割と、CSP の後ろ盾が無い網）",
   "spec": "docs/tech/tasks/T1_spec.md の §0 と §1（T1a-4 の分: §1.1 の「T1a-4 道具の網の追加」の線・①・②〔添字の定義・A〜K・N とレビュー §6〕・許されたパス、§1.2 の AC-T1a-04・14・16・17、§1.4 の LINT-01・07・08・09・10・14 の v0.9.14・v0.9.15 の注）。guidelines v1.7（追補 3 の追いまで）の §4.1 N2 ③・§4.3 D1・§5.2（既知の見逃し と test/helpers の行）。リードQA の T1a-4 の DoR（docs/qa/reviews/task_T1_2026-12-04.md の 01:14）。T1a-3 のレビュー docs/tech/reviews/code_T1a-3_2026-12-05.md の §3・§5・§6。T1a の受け入れ基準（AC-T1a-01〜15）は T1a-4 の後も満たす。",
-  "specVersion": "v0.9.15（〈コミット〉。リードQA の T1a-4 の DoR〔01:14、線は条件付きで受け入れ・AC は条件付き通過〕の M-6・m-18〜m-25・Q-3・Q-4 と、テックリードの確かめの 2 つ〔D の document?.write、N の config・data〕を入れた。guidelines v1.7 の追補 3 の追いと 03 §1.2 も同じコミット）。v0.9.14 は 1738cf4、その追いは 5c24f61。リードQA の v0.9.15 の解消の確かめは〈コミット〉",
+  "specVersion": "v0.9.15（dde3133。リードQA の T1a-4 の DoR〔01:14、線は条件付きで受け入れ・AC は条件付き通過〕の M-6・m-18〜m-25・Q-3・Q-4 と、テックリードの確かめの 2 つ〔D の document?.write、N の config・data〕を入れた。guidelines v1.7 の追補 3 の追いと 03 §1.2 も同じコミット）。v0.9.14 は 1738cf4、その追いは 5c24f61。リードQA の v0.9.15 の解消の確かめは〈コミット〉",
   "allowedPaths": [
     "tools/check*.mjs（check.mjs・check_lex.mjs・check_graph.mjs・check_dist.mjs と、新規の check_external.mjs〔① LINT-01 の一覧と照合を check_dist.mjs から移す〕・check_html.mjs〔作るなら〕）",
     "test/tools/check*.test.js（新規のテストを含む。check_graph.test.js の MATRIX の説明の直しを含む）",
