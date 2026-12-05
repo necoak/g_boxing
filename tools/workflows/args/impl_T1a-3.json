@@ -3,7 +3,7 @@
   "task": "T1a-3",
   "taskName": "道具の直し（検査の分割と網）",
   "spec": "docs/tech/tasks/T1_spec.md の §0 と §1（T1a-3 の分: §1.1 の「T1a-3 道具の直し」、AC-T1a-04・14・15、§1.4 の LINT-01・07・08・09 と対象の範囲の v0.9.9 の注）。guidelines v1.7（v1.7 の追補を含む）の §4.1 N2・§4.3 D1・§5.2。T1a の受け入れ基準（AC-T1a-01〜13）と T1b の分を壊さない",
-  "specVersion": "v0.9.12（b5d6517。T1a-3 は v0.9.9〔13440d9・86aa0e6〕で書かれ、リードQA の DoR は通過〔Minor 3、b12fd22〕。v0.9.10〔029f082〕で m-11〜13 を反映し、DoR は条件なしで通過〔4634903〕。v0.9.11〔84d34c3〕は T1b のレビュー〔docs/tech/reviews/code_T1b_2026-12-05.md〕から LINT-08 の網〔BREAK-09〕と AC-T1a-15 の入力を足した。v0.9.12 は T1b の AC-T1b-02・04・05 の直しと、guidelines v1.7・03 の文をそろえただけで、T1a-3 の範囲は v0.9.11 と同じ。v0.9.11・v0.9.12 の差分〔U+FEFF の 2 か所を含む〕の DoR はリードQA が通過とした〔Minor 3: m-14〜16、c6299df、docs/qa/reviews/task_T1_2026-12-04.md の末尾の節〕。起動の前に T1_spec が変わったら、ハッシュを入れ直す）",
+  "specVersion": "v0.9.13（cb26bbc。T1a-3 は v0.9.9〔13440d9・86aa0e6〕で書かれ、リードQA の DoR は通過〔Minor 3、b12fd22〕。v0.9.10〔029f082〕で m-11〜13 を反映し、DoR は条件なしで通過〔4634903〕。v0.9.11〔84d34c3〕は T1b のレビュー〔docs/tech/reviews/code_T1b_2026-12-05.md〕から LINT-08 の網〔BREAK-09〕と AC-T1a-15 の入力を足した。v0.9.12〔b5d6517〕は T1b の AC-T1b-02・04・05 と guidelines v1.7・03 の文をそろえただけ。v0.9.11・v0.9.12 の差分〔U+FEFF の 2 か所を含む〕の DoR はリードQA が通過とした〔Minor 3: m-14〜16、c6299df、docs/qa/reviews/task_T1_2026-12-04.md の末尾 2 節〕。v0.9.13 はその Minor 3 を仕様に入れた〔Math は許す 18 個だけ、純粋な層で globalThis・self・global を禁止、text.js の落ちる入力。範囲は LINT-08 の網の中で少し広がるだけ〕。起動の前に T1_spec が変わったら、ハッシュを入れ直す）",
   "allowedPaths": [
     "tools/check.mjs（① 分ける・② 網）",
     "tools/check_lex.mjs（新規。字句: scanJs・scanCss・stripHtmlComments など）",
