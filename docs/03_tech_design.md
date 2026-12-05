@@ -1014,7 +1014,7 @@ export function rngFromState(state) {}  // 再開用（MatchState.rngState か�
 ### 3.2 決定性のための演算規則（core・match・portrait の純粋部分）
 | 規則 | 理由 |
 |---|---|
-| 使ってよい演算: `+ − × ÷`、`Math.sqrt`、`Math.floor/ceil/round/trunc/abs/min/max/sign`、`Math.imul`、ビット演算 | IEEE 754 で結果が一意に決まる（JS は FMA で縮約しない） |
+| 使ってよい演算: `+ − × ÷`、`Math.sqrt`、`Math.floor/ceil/round/trunc/abs/min/max/sign`、`Math.imul`、ビット演算。Math の定数（`E`・`LN2`・`LN10`・`LOG2E`・`LOG10E`・`PI`・`SQRT1_2`・`SQRT2`）。**Math はこの一覧の名前だけ**（一覧の外は LINT-08 が落とす。guidelines v1.7 の追補 2） | IEEE 754 で結果が一意に決まる（JS は FMA で縮約しない） |
 | 禁止: `Math.exp/log/log10/pow/sin/cos/tan/atan2/hypot/cbrt/expm1/log1p`、`**` 演算子、`Math.random`、`Date.now`、`performance.now`、`new Date()`（括弧の無い `new Date`、`new` の無い `Date()`、`Math[`・`Date[` の添字、`Math` を値として使う形〔分割代入・別名・引数〕、識別子 `Date` のどの使い方も、`Math?.random` のような `?.` の形も。LINT-08） | 超越関数は仕様上「実装依存の近似」で、V8 と JavaScriptCore で最下位ビットが違いうる。シード共有（P3）とセーブ再開の一致が壊れる |
 | `exp` が要る式（予想勝率 §5.2、AIリーグ §7.3、人生曲線の log10 §8.5）は `core/math.js` の `detExp`・`detLog` を使う（範囲縮小＋多項式。ln2 を上位・下位に分割、2^k は指数ビットを直接組み立てる） | 決定的・精度 1e−14 相対で十分 |
 | 合計・平均は `STAT_KEYS` 配列の順に足す。オブジェクトのキー列挙順に依存しない | 加算順で丸めが変わる |
@@ -2349,3 +2349,4 @@ P1-C 育成・キャリア・セーブ（Phase1 完成）───────�
 | 2026-12-05 13:43 | v1.2（T1b のレビュー） | 版の番号は上げない。T1b のコードレビュー（`docs/tech/reviews/code_T1b_2026-12-05.md`）から、§3.1 に引数の検査（deriveSeed の世界シードと createRng の種は安全な整数でなければ投げる、安全な整数は >>> 0）、シードのコードの検査文字が入れ替えを見つけないこと、dailySeed の入力の形、hash32 の数と 10 進の文字列が同じ鍵になること、fx の種の作り方（GDD の (fightNo, tick) との対応）を書いた。F1 で凍結 |
 | 2026-12-05 13:55 | v1.2（T1b のレビューの追補） | 版の番号は上げない。§3.1 の引数の検査を直した: 世界シードと createRng の種は uint32 の整数だけ（13:43 の版の「安全な整数は >>> 0」をやめた）、例外は InvariantError（hash32 の鍵も）。§1.2 の core の行と §3.2 の禁止の欄に、LINT-08 の網（Math を値として使う形・識別子 Date・?. の形）を足した（guidelines v1.7 の追補） |
 | 2026-12-05 14:28 | v1.2（T1b の承認） | 版の番号は上げない。§3.1 のコードの deriveSeed と createRng に、「実装は先に検査する（下の引数の検査）」の注を 1 行ずつ足した（コードの塊だけを読んで検査が無いと誤解しないように） |
+| 2026-12-05 16:41 | v1.2（T1a-3 の DoR） | 版の番号は上げない。§3.2 の使ってよい演算に Math の定数 8 個を足し、「Math はこの一覧の名前だけ」と書いた（リードQA の DoR m-14） |

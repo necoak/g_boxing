@@ -1263,3 +1263,11 @@
   - 出力は ③ と同じ sim choices。扱いは ⑤ と同じで、warn・fail を直すのは B1。
   - tools/sim のテストに、線ちょうどの判定の例を足した。
 - 残り: リードQA に T2d の DoR の差分を伝える。
+
+## 2026-12-05 16:42 テックリード（T1_spec v0.9.13: T1a-3 の DoR の Minor m-14〜16）
+- リードQA の T1a-3 の差分の DoR（通過、Minor 3）を受けて、3 つとも仕様に入れた。
+  - m-14: Math は、許すものを並べる方式にした。03 §3.2 の演算 10 個と定数 8 個の、18 個だけを許す。落ちる入力に Math.fround、通る入力に Math.PI を足した。
+  - m-15: 純粋な層で、識別子 globalThis・self・global を禁止した。落ちる入力に globalThis['Math'].random() などを足した。
+  - m-16: text.js としても落ちる入力（new Intl.Collator('ja')・Math.random()）を足した。
+- 今の src/core の Math の名前（floor・imul・max・min・round・SQRT2）は、全部一覧の中にある。globalThis・self・global はコードに無い（types.js のコメントの 'self' だけ）。
+- 変えたファイル: T1_spec（v0.9.13。§1.1 の T1a-3 ② と AC-T1a-15）、guidelines（v1.7 の追補 2。§5.2）、03 §3.2（定数と「この一覧の名前だけ」）、impl_T1a-3.json の notes に 1 行。
