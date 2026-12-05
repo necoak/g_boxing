@@ -1622,3 +1622,8 @@
   - impl_T1c-1.json: notes の〈〉に、T1a-3・T1a-4 の網で T1c-1 のコードに効くもの ①〜⑥ を入れた（platform の calc の import の交わり、tsc の core の設定と @ts-expect-error、Math・Date・Intl のキー、HTML の文字参照、名前と一致する文字列・URL の部品の代入・constructor、test/helpers）。自己診断の代表の点を書いた。lenses は 5 つ全部（製品のコードで、AC-T1c-07・16・19 の決定性の確かめがあるので DET も立てる）、lensNotes を 5 つ書いた。
   - メイン PM の質問への答え: tsconfig.core.json の include は src/**/*.calc.js を含むので、T1c-1 の platform/env.calc.js・kv.calc.js も対象。決定性の網は「tsc ＋ 純粋な層の @ts-expect-error の禁止 ＋ ES の lib の非決定的な 4 つの名前（WeakRef・FinalizationRegistry・SharedArrayBuffer・Atomics）」で足り、DOM・Node の名前は一覧に足さない（v0.9.14 の H と同じ）。setTimeout は ES の lib に無いので tsc が止める。
 - 残課題: リードQA の T1_spec v0.9.14（追いを含む）の DoR。T1a-4 の起動の後、返り値のレビュー。
+
+### 2026-12-06 01:11 PMO（status.json 01:10:59）
+- 再開（12/06 01:10、宛先はエージェント ID）。status.json を 01:10:59 の版に: 12/05 19:34〜12/06 01:06 の停止（5 時間の利用上限、サブPM・テックリード・リードQA。メイン PM のセッションの立ち上げ直しの後に再開）を activity に記録（課題にはしない）。T1_spec v0.9.14（1738cf4）、D-070 の 01:08 の追記（3223522）、T1a-4 の args（185b1d6）を activity と P1-33 の note に。waitingOnUser は「D-070 ② はユーザーに確認中（止めない）」の意味に書き直した。check_status は OK（65 ステップ・完了 17、全体 26.2%、P1-A 22.2%、未解決 H/M/L = 5/11/2）。
+- pmo.md: 版の行を更新。§5 に再開時の宛先（エージェント ID）と waitingOnUser の意味の注意を追記済み（未コミット）。
+- 残り: T1a-4 の起動・完了の記録（ダッシュボードの同期はその区切りでサブPM）。
