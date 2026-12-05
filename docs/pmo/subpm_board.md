@@ -28,6 +28,7 @@
 | 12/04 06:50 | lead-designer・lead-qa | PI-026（笑いのある件の割合の上限）の推奨とユーザー確認の要否（返事が必要、期限は P2-1 の DoR の前） | pm_inbox に推奨を書き、節目にメイン PM へ |
 
 ### 決めたこと・メモ
+- 12/06 01:09 宛先の ID の一覧を §6 に書いた（メイン PM 01:09）。PMO と企画オーナーには ID で工程の見通しを送り直した（名前の分は届いていなかった）。テックリード・リードQA への 01:07 の連絡は名前で「送信済み」と出たので、返事が来なければ ID で送り直す。D-070 に 01:08 の追記（3223522。② は決定済みのまま進め、ユーザーには確認中〔止めない〕）。
 - 12/06 01:08 **再開**: 12/05 19:34 から 5 時間の利用上限で、サブPM・テックリード・リードQA が止まっていた（上限は 21:30 に戻った。メイン PM のセッションが再起動し、01:06 に ID で再開）。止まる直前のテックリードの区切り（T1_spec v0.9.14 ほか 6 ファイル）を 1738cf4 でコミット。名前での SendMessage は tech-lead・lead-qa には届き、pmo・lead-designer には届かない（"No agent named ... is reachable"）。メイン PM に ID（apmo-b97ae1d6a8ebae93・alead-designer-9e88709ec1251554）を添えて、起動し直しを頼んだ。
 - 12/06 01:08 T1a-4 の args を v0.9.14 とテックリードの要点で仕上げた（185b1d6）。残り: テックリードの lenses の判断（案 AC・BREAK・SEC）と、リードQA の v0.9.14 の DoR。起動の前に specVersion へ DoR のコミット、date を起動の日に直す。メイン PM の tsconfig の質問は、T1_spec §1.1 の H（tsc を決定性の網の一部と数え、純粋な層で @ts-expect-error を禁止。WeakRef など 4 語を足す）で取り入れられている。
 - 19:32 **ダッシュボード 版 16** を同期（status.json 19:31:18、asset ee142abd…）。ユーザーの依頼の臨時の同期と、P1-32 完了の区切りの同期を 1 回で。メイン PM に版と URL を送った。
@@ -253,3 +254,19 @@
 | wf\impl_T1a-3\fix1\pre\node_modules | C:\dev\g_boxing\node_modules | 12/05 18:40 | T1a-3 のワークフローの直し役 |
 | wf\impl_T1a-3\fix1\probe1\node_modules | C:\dev\g_boxing\node_modules | 12/05 18:43 | T1a-3 のワークフローの直し役 |
 | wf\impl_T1a-3\fix1\probe2\node_modules | C:\dev\g_boxing\node_modules | 12/05 18:54 | T1a-3 のワークフローの直し役 |
+
+## 6. 常駐エージェントの宛先（12/06 01:06 のメイン PM のセッションの再起動の後。01:09 に記入）
+
+再起動の後は、名前（sub-pm など）では届かないことがあるので、**エージェント ID で送る**。止まっているエージェントも、ID で送れば会話を保ったまま再開する（メイン PM 01:09）。
+
+| ロール | 宛先（エージェント ID） | 12/06 01:10 の状態 |
+|---|---|---|
+| サブPM | asub-pm-907fa9476cfa0eac | 再開済み |
+| テックリード | atech-lead-8ac8e9ca77872eb8 | 再開済み |
+| リードQA | alead-qa-581997010dece11b | 再開済み |
+| PMO | apmo-b97ae1d6a8ebae93 | メイン PM が ID で再開 |
+| 企画オーナー | alead-designer-9e88709ec1251554 | メイン PM が ID で再開（01:07 に返事あり） |
+| シニアPM | asenior-pm-7be7a7cd465bdcab | 止まっている（用があるときだけ。メイン PM の相談役） |
+| メイン PM | team-lead（届かなければ main） | — |
+
+ID は transcript のファイル名（`subagents/agent-<ID>.jsonl`）と同じ。セッションが変わったら、ここを書き直す。
