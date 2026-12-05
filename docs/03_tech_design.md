@@ -542,9 +542,9 @@ g_boxing/
  * @property {'mul'|'add'} op
  * @property {number} value
  * @property {{ticks:number}|'round'|'nextRound'|'fight'} dur
- *  // チャンスの 4 つ（ラッシュ・ボディで削れ・ジャブでポイント・誘ってカウンター）の {ticks} の期限は、config/fight.js の chanceDurRule が
+ *  // GDD v1.2.5 §4.3 の「2ラウンド先の終わりまで」: チャンスの 4 つ（ラッシュ・ボディで削れ・ジャブでポイント・誘ってカウンター）の {ticks} の期限は、config/fight.js の chanceDurRule が
  *  // 'rounds'（既定。D-070 ①）なら、Modifier に展開するときに「今のラウンド r から chanceRounds 先のラウンドの最終 tick」（最終 R を超えない）に
- *  // 置き換える。成功の効果と代償、「効果は半分」の失敗が対象で、失敗の反動・即時・試合終了までの効果は変えない。データの {ticks} は変えず、
+ *  // 置き換える。成功の効果と代償、「効果は半分」の失敗が対象で、失敗の反動・即時・試合終了までの効果と、P2 の弱点を突け（8tick のまま）は変えない。データの {ticks} は変えず、
  *  // 新しい dur の形（{rounds:n} など）は足さない（データが規則によらず同じなので、'ticks' に戻せる。T2_spec AC-T2b-13。D-070 の追記 16:49、d047cf4）
  *  // R ≤ chanceShortMaxR の試合では、chanceRounds の代わりに chanceRoundsShort を使い（null なら chanceRounds）、ボディで削れの代償の value を bodyCostShort で
  *  // 置き換える（どちらも null なら chanceRounds・data の値をそのまま使う）。既定（6・null・null）は今の動きと同じ（B1 の候補の枠。S-017）
@@ -1066,7 +1066,7 @@ export function applyChoice(st, id, by) {}
  * 読むのは view の st（自分の s）・scoreState・r・R だけ（残りは R−r+1 で数え、view.roundsLeft の定義に頼らない）。
  * チャンスの状況の規則は config/fight.js の autoChanceRule で選ぶ（D-070 ②。T2_spec AC-T2b-13）: 既定 'jabNB' ＝ GDD §4.5 のチャンスの規則の
  * ①（相手の h<0.35 → ラッシュ）と ②（自分の s<0.4 → ジャブでポイント）、作戦 P・K・O・C の行は変えず、作戦 B・N の行を
- * 「ジャブでポイント、提示されていなければ誘ってカウンター」にする。'v12' ＝ GDD v1.2.4 §4.5 のまま（作戦 B・N → ボディで削れ。
+ * 「3 つ目の枠（ジャブでポイントか誘ってカウンターの、提示されているほう）」にする（GDD v1.2.5 §4.5）。'v12' ＝ GDD v1.2.4 §4.5 のまま（作戦 B・N → ボディで削れ。
  * T2_spec AC-T2d-08 の ld19 の再現と、B1 の候補のために残す）。D-070 の追記 16:49、d047cf4。
  * 規則を変えるのは値の変更と分ける（T-029: 提案 → PM → ENGINE_VERSION とゴールデン値）。
  * @param {ChoicePrompt} prompt @param {{tactic:Tactic, policy:SecondPolicy}} own @returns {string}
@@ -2361,3 +2361,4 @@ P1-C 育成・キャリア・セーブ（Phase1 完成）───────�
 | 2026-12-05 14:28 | v1.2（T1b の承認） | 版の番号は上げない。§3.1 のコードの deriveSeed と createRng に、「実装は先に検査する（下の引数の検査）」の注を 1 行ずつ足した（コードの塊だけを読んで検査が無いと誤解しないように） |
 | 2026-12-05 16:41 | v1.2（T1a-3 の DoR） | 版の番号は上げない。§3.2 の使ってよい演算に Math の定数 8 個を足し、「Math はこの一覧の名前だけ」と書いた（リードQA の DoR m-14） |
 | 2026-12-05 16:53 | v1.2（D-070 の既定） | 版の番号は上げない。D-070 の追記 16:49、d047cf4（規則の形は採用、値は ld24 を暫定）を受けて、§2.3 の Effect.dur と Modifier.until の注に、チャンスの期限を chanceDurRule（既定 'rounds'）で置き換えることを書いた。新しい dur の形は足さない。§3.3 の autoChoice の注に、チャンスの規則を autoChanceRule（既定 'jabNB'）で選ぶことを書いた（T2_spec v0.9.14 AC-T2b-13）。16:55: Effect.dur の注に、6R 以下の試合の枠（chanceShortMaxR・chanceRoundsShort・bodyCostShort。S-017。既定は今の動きと同じ）を足した |
+| 2026-12-05 17:03 | v1.2（GDD v1.2.5） | 版の番号は上げない。企画オーナーの GDD v1.2.5（49406ac）にそろえた: Effect.dur の注に GDD §4.3 の「2ラウンド先の終わりまで」と、P2 の弱点を突けは 8tick のままであることを書いた。autoChoice の 'jabNB' の作戦 B・N の行を、GDD §4.5 の書き方（3 つ目の枠の、提示されているほう）にした。値は 03 に写していない |
