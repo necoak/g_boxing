@@ -28,6 +28,7 @@
 | 12/04 06:50 | lead-designer・lead-qa | PI-026（笑いのある件の割合の上限）の推奨とユーザー確認の要否（返事が必要、期限は P2-1 の DoR の前） | pm_inbox に推奨を書き、節目にメイン PM へ |
 
 ### 決めたこと・メモ
+- 19:20 **S-019**（ジャンクションの扱い）: メイン PM の勧めで決めた。スクラッチに本物の node_modules を指すジャンクションが 16 個（§5 の表）。消すのは禁止、外すのは cmd /c rmdir で 1 つずつ、片付けはセッションの終わりにサブPM がまとめて。一覧はステップの区切りとセッションの終わりに取り直す。全員に伝えた。
 - 19:15 **T1a-3 が終わった**（wf_dce9ba70-66b、16:43〜19:11、11 エージェント、エラー 0。needs-attention、checkGreen true〔確認役の 18:56 の check: ユニット 559/559・E2E 60・LINT-11 の警告 0。16:55 のメモリ不足の影響なし〕。confirmed 23〔high 3: BREAK-01・BREAK-02・SEC-01〕・直した 22、残りは SPEC-07〔check_dist.mjs がちょうど 600 行〕。テックリードの判断待ち unresolved (a)〜(f)、specIssues 22）。返り値をアーカイブ（b2fdb77。filesChanged 23 は作業ツリーと一致）。テックリードにレビューを依頼、PMO・リードQA に知らせた。**⚠ scratchpadwfimpl_T1a-3CONFhead2_node_modules_unused は本物の node_modules へのジャンクション。消さない**（外すなら cmd の rmdir でジャンクションだけ）。合間に入った（リードQA・企画オーナーは 8 本まで）。**T1c-1 の args の下書き**（44f930b）をテックリードに確かめてもらう（allowedPaths・notes・lenses・lensNotes、T1a-3 のレビューの決定のうち T1c-1 に効くもの）。リードQA に T1c-1 の DoR が v0.9.13 で通過と言えるかを聞いた。次: レビューの承認 → コミット（D-064）→ リードQA の DoD → PMO が P1-32 を完了 → ダッシュボードの同期（v16）→ T1c-1 の args の確定 → 起動依頼。
 - 17:22 **T2_spec v0.9.17（a92e165）の差分の DoR が通過**（リードQA、29953a5。v0.9.16〜v0.9.17 の AC-T2d-14 ⑧⑨。M-3〔測り直しの読み方 ①〜④、企画オーナーとリードQA の合意、06 §6.2.1 ④ の 17:14 の追記 b78512d〕・m-8〔4 倍は試合 0〜4N−1〕・m-9〔丸める前の値〕を解消。テックリードの 2 つの読みも 06 と同じで、17:21 の追記に）。**T2d の args の specVersion は v0.9.17（a92e165）以降、DoR は 29953a5**。リードQA の T2d の DoR の宿題: 本物のエンジンでの再現の方法、4 倍の再現の回し方、--fight-config の 12 キーの突き合わせ。docs の未コミットは 0。T1a-3（wf_dce9ba70-66b、16:43 起動）は実行中。
 - 17:08 **PI-032 ⑴⑻ の物差しが決まった**（企画オーナーとリードQA の合意、T2d の出力を見る前。メイン PM は 17:07 に知らせで了解、D-070 の 17:07 の追記 f60eb87。PI-032 は bf8d3c8・bda0ca2）。⑴ 全種類（10R・6R）で B-25 と B-27b ② を対にして判定、合否は提示 1,000 場面以上、5,000 未満で −3.0 以下なら 4 倍で 1 回測り直す。⑻ 合否は変えず「最良 − 選択なし」を報告に。下限の確かめは企画オーナーとリードQA の値で同じ（スパート 5,000／5,000、ボディ 11,315／6,145。外れる項目なし）。足を使えは G1 の合否の項目に（B1 で直らなければ G1 で保留して通すかをメイン PM が判断し、その前にユーザーへ）。記録: 06 §6.2.1（リードQA、d58e624・9df56de）、AC-T2d-14 ⑧⑨（テックリード、T2_spec v0.9.16、6b466ad）。**順番の小さなずれ**: テックリードは 17:07 にリードQA の確かめを待たずに AC を書いていた（順番の直しの連絡の前）。確かめの結果は同じで 06 とも合うので中身はそのまま。測り直しの「4 倍の場面」の作り方（同じシードの式の列を延ばす）はリードQA に確認中で、違えばテックリードが追いで直す。
@@ -219,3 +220,26 @@
 | 12/04 17:38 | 13 | 12/04 17:34 | d4a5b842… | P1-9 完了（P1-A_tasks v1.0・T1 と T2 の DoR 通過）・current P1-1（T1a-1、doing 0%、起動待ち）の区切り。5 つとも版 13・新しい url を db_list で確認。旧 asset 2b73729c… は staleAssets に（削除はユーザーの判断まで試さない）。表示は未確認 |
 | 12/05 10:01 | 14 | 12/05 10:00 | 0bdbe527… | P1-1（T1a 開発の道具）完了（T1a-1 6bdf981・T1a-2 623c9f5、DoD 586381b）・current P1-24（T1b）の区切り。5 つとも版 14・新しい url を db_list で確認（title・description は残っている）。旧 asset d4a5b842… は staleAssets に（削除はユーザーの判断まで試さない）。表示は未確認 |
 | 12/05 16:45 | 15 | 12/05 16:41:59 | dfbbce40… | P1-24（T1b）完了（55a634f、DoD c6299df、凍結点 F1）・current P1-32（T1a-3、起動待ち）の区切り。5 つとも版 15・新しい url を db_list で確認（title・description は残っている）。旧 asset 0bdbe527… は staleAssets に（削除はユーザーの判断まで試さない）。表示は未確認 |
+
+## 5. 本物のリポジトリを指すジャンクション（S-019。2026-12-05 19:20 に取り直し）
+
+スクラッチ（scratchpad）の中で、Target が C:\dev\g_boxing の下を指すもの。**消さない**。外すときは 1 つずつ `cmd /c rmdir <パス>`（/s を付けない）。片付けはセッションの終わりにサブPM がまとめて行う。スクラッチの中を指すジャンクション（ほかに 16 個）は、先もスクラッチなので本物には届かないが、片付けは同じ手順で行う。
+
+| パス（scratchpad\ の下） | 指す先 | 作った時刻 | 作った人 |
+|---|---|---|---|
+| snap_base_b2fdb77_1925\node_modules | C:\dev\g_boxing\node_modules | 12/05 19:16 | リードQA（T1a-3 の DoD の準備。本人の申告） |
+| tl_review\repo\node_modules | C:\dev\g_boxing\node_modules | 12/05 04:39 | テックリード（レビュー。フォルダ名からの推定） |
+| tl_review2\repo\node_modules | C:\dev\g_boxing\node_modules | 12/05 09:43 | テックリード（レビュー。フォルダ名からの推定） |
+| wf\impl_T1a-1\crlf_fix_1\crlf\node_modules | C:\dev\g_boxing\node_modules | 12/05 03:39 | T1a-1 のワークフロー（直し役） |
+| wf\impl_T1a-1\crlf_fix_1\lf\node_modules | C:\dev\g_boxing\node_modules | 12/05 03:39 | T1a-1 のワークフロー（直し役） |
+| wf\impl_T1a-1\mut_fix_1\node_modules | C:\dev\g_boxing\node_modules | 12/05 03:39 | T1a-1 のワークフロー（直し役） |
+| wf\impl_T1a-3\CONF\head2_node_modules_unused | C:\dev\g_boxing\node_modules | 12/05 19:01 | T1a-3 のワークフローの確認役 |
+| wf\impl_T1a-3\CONF\head\node_modules | C:\dev\g_boxing\node_modules | 12/05 18:57 | T1a-3 のワークフローの確認役 |
+| wf\impl_T1a-3\CONF\repo\node_modules | C:\dev\g_boxing\node_modules | 12/05 18:56 | T1a-3 のワークフローの確認役 |
+| wf\impl_T1a-3\CONF\repo2\node_modules | C:\dev\g_boxing\node_modules | 12/05 19:01 | T1a-3 のワークフローの確認役 |
+| wf\impl_T1a-3\CONF\snap1tree\node_modules | C:\dev\g_boxing\node_modules | 12/05 18:58 | T1a-3 のワークフローの確認役 |
+| wf\impl_T1a-3\fix1\post\node_modules | C:\dev\g_boxing\node_modules | 12/05 18:41 | T1a-3 のワークフローの直し役 |
+| wf\impl_T1a-3\fix1\post2\node_modules | C:\dev\g_boxing\node_modules | 12/05 18:49 | T1a-3 のワークフローの直し役 |
+| wf\impl_T1a-3\fix1\pre\node_modules | C:\dev\g_boxing\node_modules | 12/05 18:40 | T1a-3 のワークフローの直し役 |
+| wf\impl_T1a-3\fix1\probe1\node_modules | C:\dev\g_boxing\node_modules | 12/05 18:43 | T1a-3 のワークフローの直し役 |
+| wf\impl_T1a-3\fix1\probe2\node_modules | C:\dev\g_boxing\node_modules | 12/05 18:54 | T1a-3 のワークフローの直し役 |
