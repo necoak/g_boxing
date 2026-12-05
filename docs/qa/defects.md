@@ -1,6 +1,6 @@
 # 欠陥の一覧（DEF）
 
-- 版: v1.1（2026-12-05 04:49。T1a-1 の DoD の確認で DEF-001・002 を起票）／v1.0（2026-12-04 17:30）／作成: リードQA（`lead-qa`）
+- 版: v1.2（2026-12-05 09:58。T1a-2 の DoD の確認で DEF-001・002 を完了、DEF-003・004 を起票）／v1.1（2026-12-05 04:49。T1a-1 の DoD の確認で DEF-001・002 を起票）／v1.0（2026-12-04 17:30）／作成: リードQA（`lead-qa`）
 - 根拠: 05 §4（欠陥管理。S1／S2 が未解決ならゲートを通過できない）、06 §12、`docs/qa/README.md` §5（重大度・優先度・ライフサイクル・起票の様式）
 - 状態: **P1-A の実装の開始（T1a-1）に合わせて作った。起票 0 件。**
 
@@ -26,14 +26,16 @@
 ## 3. 一覧
 | ID | 起票日 | 重大度 | 優先度 | 状態 | 件名 | 環境（端末・ブラウザ・ビューポート・ビルド） | 再現手順（シード・`__game` の操作を含む） | 期待 | 実際 | 関連（REQ・QR・テストID） | 担当 | 解決 |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| DEF-001 | 2026-12-05 | S3 | P2 | 割当 | `npm run check` の ② が、プロジェクトの根が git の作業ツリーの外にあると、理由を出さずに quick になる（`tools/gate.mjs` の `collectChangedPaths`） | 開発の道具（Node）。製品の dist には効かない。6bdf981 | 外の `GIT_DIR`・`GIT_WORK_TREE` がほかのリポジトリを指したまま（例: ほかのリポジトリの git のフックの中）で `npm run check` を回す。テックリードが見つけ、偽の git と本物の git で再現した（レビューの記録 §3、99b656c）。T1a-2 で足す偽の git のテストが再現テストになる | AC-T1a-07「分からなければ full」: 根からの相対パスが `..` で始まるか絶対パスなら `ok: false`（理由「プロジェクトの根が git の作業ツリーの外」）で full に倒す | 接頭辞が `../…` になって全部のパスが捨てられ、`ok: true`・空の一覧で返る → ② が quick。確かめるテストも無い | TL-01（`docs/tech/reviews/code_T1a-1_2026-12-05.md` §3）、AC-T1a-07、テックリードのユニットテストの充足の条件 | T1a-2 の開発者（期限: T1a-2 の完了）。検証: リードQA（T1a-2 の DoD） | — |
-| DEF-002 | 2026-12-05 | S4 | P2 | 割当 | `tools/build.mjs` が 1,080 行で、LINT-11 の 600 行の警告の線を超える。入口の判定（`entryState`）が 4 本の道具に重複 | 開発の道具。6bdf981（`wc -l`: build 1,080・gate 557・coverage 422・serve 357） | `wc -l tools/*.mjs` | テックリードの決定（レビュー §4.2）: `tools/check_dist.mjs`（dist の検査と禁止の一覧の定数）と `tools/entry.mjs`（`canonicalPath`・`entryState`）に分け、build.mjs を 600 行以下にする。gate.mjs は T2d で分ける | 分けていない（許可されたパスの外の新しいファイルが要ったため。ワークフローの notFixed） | SPEC-08（wf_965e2c9d-a37 の返り値）、guidelines の LINT-11 | T1a-2 の開発者（期限: T1a-2 の完了）。検証: リードQA（T1a-2 の DoD） | — |
+| DEF-001 | 2026-12-05 | S3 | P2 | 完了 | `npm run check` の ② が、プロジェクトの根が git の作業ツリーの外にあると、理由を出さずに quick になる（`tools/gate.mjs` の `collectChangedPaths`） | 開発の道具（Node）。製品の dist には効かない。6bdf981 | 外の `GIT_DIR`・`GIT_WORK_TREE` がほかのリポジトリを指したまま（例: ほかのリポジトリの git のフックの中）で `npm run check` を回す。テックリードが見つけ、偽の git と本物の git で再現した（レビューの記録 §3、99b656c）。T1a-2 で足す偽の git のテストが再現テストになる | AC-T1a-07「分からなければ full」: 根からの相対パスが `..` で始まるか絶対パスなら `ok: false`（理由「プロジェクトの根が git の作業ツリーの外」）で full に倒す | 接頭辞が `../…` になって全部のパスが捨てられ、`ok: true`・空の一覧で返る → ② が quick。確かめるテストも無い | TL-01（`docs/tech/reviews/code_T1a-1_2026-12-05.md` §3）、AC-T1a-07、テックリードのユニットテストの充足の条件 | T1a-2 の開発者（期限: T1a-2 の完了）。検証: リードQA（T1a-2 の DoD） | **12/05 09:58 完了**（623c9f5）: `collectChangedPaths` は、外かどうかと接頭辞を git の答え（`--is-inside-work-tree`・`--show-prefix`）で決める。再現テスト: `test/tools/gate.test.js` の偽の git（「git が作業ツリーの外と答えたら…full（TL-01・DEF-001）」）と、本物の git（「外のリポジトリを GIT_DIR・GIT_WORK_TREE で指したまま…full」）。テックリードの変異 M4 は killed。リードQA が HEAD で `npm run check` の緑を確かめた |
+| DEF-002 | 2026-12-05 | S4 | P2 | 完了 | `tools/build.mjs` が 1,080 行で、LINT-11 の 600 行の警告の線を超える。入口の判定（`entryState`）が 4 本の道具に重複 | 開発の道具。6bdf981（`wc -l`: build 1,080・gate 557・coverage 422・serve 357） | `wc -l tools/*.mjs` | テックリードの決定（レビュー §4.2）: `tools/check_dist.mjs`（dist の検査と禁止の一覧の定数）と `tools/entry.mjs`（`canonicalPath`・`entryState`）に分け、build.mjs を 600 行以下にする。gate.mjs は T2d で分ける | 分けていない（許可されたパスの外の新しいファイルが要ったため。ワークフローの notFixed） | SPEC-08（wf_965e2c9d-a37 の返り値）、guidelines の LINT-11 | T1a-2 の開発者（期限: T1a-2 の完了）。検証: リードQA（T1a-2 の DoD） | **12/05 09:58 完了**（623c9f5）: `wc -l` で build.mjs 591 行。`tools/check_dist.mjs`（600 行）と `tools/entry.mjs` に分けた。`entryState` は entry.mjs の 1 本で、build・check・coverage・gate・serve の 5 本が import する。分けた後も dist の SHA-256 は前と同じ（テックリードの確かめ）。新しい check.mjs の行数は DEF-003 で追う |
+| DEF-003 | 2026-12-05 | S4 | P2 | 割当 | `tools/check.mjs` が 1,128 行、`test/tools/check.test.js` が 651 行で、LINT-11 の 600 行の警告の線を超える。check.test.js は自分の LINT-11 の警告を期待値として固めている | 開発の道具。623c9f5（`wc -l`） | `wc -l tools/check.mjs test/tools/check.test.js`。`npm run lint` で LINT-11 の警告 2 件 | テックリードの決定（code_T1a-2 §3 TL-03）: 振る舞いを変えずに `tools/check_lex.mjs`（字句）と `tools/check_graph.mjs`（依存のグラフ）に分け、361 件が緑のままであることを確かめる。テストも分け、自分の警告の期待値は `[]` にする | 分けていない（許可されたパスの外の新しいファイルが要ったため。ワークフローの lowDeclined の AC-08） | TL-03（`docs/tech/reviews/code_T1a-2_2026-12-05.md` §3）、AC-08・SPEC-03（wf_899e4e42-f37）。DEF-002 と同じ種類 | T1a-3 の開発者（期限: T1a-3 の完了）。検証: リードQA（T1a-3 の DoD） | — |
+| DEF-004 | 2026-12-05 | S4 | P2 | 割当 | LINT-07 の依存方向で、`src/platform/x.calc.js` を platform の層として扱っている。03 §1.2 では `src/**/*.calc.js` は純粋な層なので、網が仕様より緩い | 開発の道具。623c9f5 | `test/tools/check.test.js` の依存方向の表（行き先 17 × 元の層 15）で、`src/platform/x.calc.js` が platform の行として固めてある | テックリードの決定（code_T1a-2 §4.2 ②）: `src/**/*.calc.js` は純粋な層とする。import してよい先は、そのファイルの層の行と純粋な層の行の**両方に入るもの**だけ（例: `src/platform/x.calc.js` は `core/types.js`・`core/hash.js`・`core/save/**`・`config/`・同じフォルダの *.calc.js）。`layerOf` とテストの表を直す | platform の層の行だけで判定している（仮置き） | TL-04 ②（code_T1a-2 §3・§4.2）、03 §1.2、guidelines §5.2 | T1a-3 の開発者（期限: T1a-3 の完了。T1c-1 が `env.calc.js`・`kv.calc.js` を作る前）。検証: リードQA（T1a-3 の DoD） | — |
 
 ## 4. 集計
 | 状態 | S1 | S2 | S3 | S4 |
 |---|---|---|---|---|
-| 未解決（新規・割当・修正中・修正済み・再オープン） | 0 | 0 | 1 | 1 |
-| 完了 | 0 | 0 | 0 | 0 |
+| 未解決（新規・割当・修正中・修正済み・再オープン） | 0 | 0 | 0 | 2 |
+| 完了 | 0 | 0 | 1 | 1 |
 | 却下・重複・保留 | 0 | 0 | 0 | 0 |
 
 ## 5. 変更履歴
@@ -41,3 +43,4 @@
 |---|---|---|
 | 2026-12-04 17:30 | v1.0 | 新規（P1-A の実装の開始に合わせて。06 §12・README §5）。DEF にするものとしないもの（§1）を決めた |
 | 2026-12-05 04:49 | v1.1 | T1a-1（6bdf981）の DoD の確認で起票: DEF-001（TL-01、S3・P2）・DEF-002（SPEC-08、S4・P2）。どちらも T1a-2 で直す。§1 に、テックリードの指摘（TL-nn）で直さずにコミットしたものも DEF にすること、unresolved の「未確認」は DEF にしないこと（DET-01・DET-02 はレビュー §4.2 の決定で追う）を書いた |
+| 2026-12-05 09:58 | v1.2 | T1a-2（623c9f5）の DoD の確認: DEF-001・002 を完了にした（再現テストと行数を確かめ、HEAD で `npm run check` が緑）。起票: DEF-003（TL-03、check.mjs・check.test.js の行数、S4・P2）、DEF-004（TL-04 ②、calc の層の網が 03 より緩い、S4・P2）。どちらも T1a-3 で直す。specIssues の網の穴（SEC-05・SEC-08・AC-06）は仕様の穴として DEF にせず、QR-038 などで追う |
