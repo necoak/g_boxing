@@ -8,6 +8,7 @@
 //   node docs/qa/tools/repro_choice.mjs --params ld20 --R 10 --part qs09 [--kinds pinch,chance,clutch] [--scenes 1000] [--K1 100] [--K2 100] [--shard s/n] [--out f.json]
 //   node docs/qa/tools/repro_choice.mjs --part qs09merge --in a.json,b.json,... [--out f.json]   （QS-09 のオートの質。2026-12-05 に足した）
 //  --shard s/n: 最初の --scenes 場面のうち、番号 % n === s の場面だけを回す（前景の時間に収めるため。足し合わせれば分けない場合と同じ値）
+//  --tacticA X: A の作戦（P・K・O・C・B・N。既定 N＝おまかせ。合否は N だけ。ほかは報告用。D-070 の「作戦 B のときの QS-09」。2026-12-05 に足した）
 //   環境変数 OVR（JSON）で係数を上書きできる（model_check と同じ）。
 //
 // 定義（D-058(4) の QA 案。06 §15.2 REQ-004 ④）:
@@ -42,12 +43,14 @@ const K27 = +(args.K || 200);
 const minPresented = +(args.minPresented || 200);
 const kinds = (args.kinds || 'pinch,chance,clutch').split(',');
 const OV = process.env.OVR ? JSON.parse(process.env.OVR) : {};
+const TACTIC_A = String(args.tacticA || 'N');
+if (!['P', 'K', 'O', 'C', 'B', 'N'].includes(TACTIC_A)) { console.error('--tacticA は P・K・O・C・B・N のどれか'); process.exit(1); }
 const P0 = getParams(name);
 const P = { ...P0, ...OV, v11: { ...(P0.v11 || {}), ...(OV.v11 || {}) } };
 
 const cfgOf = (i, extra) => {
   const pair = i % 25;
-  return { R, seed: 1000 + 7919 * i, A: { stats: flat(55), style: STYLES[Math.floor(pair / 5)], tactic: 'N', pace: 'even' }, B: { stats: flat(55), style: STYLES[pair % 5], tactic: 'N', pace: 'even' }, choiceA: true, record: false, ...extra };
+  return { R, seed: 1000 + 7919 * i, A: { stats: flat(55), style: STYLES[Math.floor(pair / 5)], tactic: TACTIC_A, pace: 'even' }, B: { stats: flat(55), style: STYLES[pair % 5], tactic: 'N', pace: 'even' }, choiceA: true, record: false, ...extra };
 };
 const metricsOf = (r) => ({
   win: r.winner === 'A' ? 1 : r.winner === 'D' ? 0.5 : 0,
@@ -57,7 +60,7 @@ const metricsOf = (r) => ({
 const METRICS = ['win', 'koAvoid', 'koWin'];
 const pct = (x) => (100 * x).toFixed(1);
 
-const out = { meta: { tool: 'docs/qa/tools/repro_choice.mjs', params: name, R, part, ovr: OV, date: new Date().toISOString() } };
+const out = { meta: { tool: 'docs/qa/tools/repro_choice.mjs', params: name, R, part, ovr: OV, ...(TACTIC_A !== 'N' ? { tacticA: TACTIC_A } : {}), date: new Date().toISOString() } };
 
 if (part === 'b25') {
   const groups = {}; // key -> {kind, ids, scenes:[{id:metrics}]}
@@ -201,7 +204,10 @@ if (part === 'b25') {
 } else if (part === 'qs09merge') {
   const files = (args.in || '').split(',').filter(Boolean).map((f) => JSON.parse(fs.readFileSync(f, 'utf8')));
   out.meta.mergedFrom = (args.in || '').split(',').map((f) => f.split(/[\\/]/).pop());
-  Object.assign(out.meta, { params: files[0]?.meta?.params, R: files[0]?.meta?.R, K1: files[0]?.meta?.K1, K2: files[0]?.meta?.K2, scan: files[0]?.meta?.scan });
+  Object.assign(out.meta, { params: files[0]?.meta?.params, R: files[0]?.meta?.R, K1: files[0]?.meta?.K1, K2: files[0]?.meta?.K2, scan: files[0]?.meta?.scan, ...(files[0]?.meta?.tacticA ? { tacticA: files[0].meta.tacticA } : {}) });
+  // 組・R・K・作戦が違う分割を混ぜない
+  const sig = (m) => [m?.params, m?.R, m?.K1, m?.K2, m?.tacticA || 'N', JSON.stringify(m?.ovr || {})].join('|');
+  if (files.some((f) => sig(f.meta) !== sig(files[0].meta))) { console.error('qs09merge: 組・R・K1・K2・作戦・OVR が違う分割が混ざっている'); process.exit(1); }
   out.qs09 = {};
   for (const k of [...new Set(files.flatMap((f) => Object.keys(f.qs09 || {})))]) {
     const acc = { n: 0, sA: 0, sB: 0, sR: 0, s21: 0, q21: 0, s31: 0, q31: 0, agree: 0, bestPick: {}, autoPick: {} };
@@ -215,7 +221,7 @@ if (part === 'b25') {
   qs09Print(out);
 } else if (part === 'b27merge') {
   const files = (args.in || '').split(',').filter(Boolean).map((f) => JSON.parse(fs.readFileSync(f, 'utf8')));
-  out.meta.mergedFrom = (args.in || '').split(',');
+  out.meta.mergedFrom = (args.in || '').split(',').map((f) => f.split(/[\\/]/).pop()); // ファイル名だけ（スクラッチの絶対パスを記録に残さない。12/05 から）
   out.meta.K = files[0]?.meta?.K; out.meta.params = files[0]?.meta?.params; out.meta.R = files[0]?.meta?.R; out.b27 = {};
   const ks = [...new Set(files.flatMap((f) => Object.keys(f.b27 || {})))];
   for (const k of ks) {
@@ -242,7 +248,7 @@ function qs09Print(o) {
   const stat = (s, q, n) => { const m = s / n; const v = n > 1 ? (q - n * m * m) / (n - 1) : 0; const se = Math.sqrt(Math.max(0, v) / n); return { value: m, se, ci95: [m - 1.96 * se, m + 1.96 * se] }; };
   const scan = o.meta.scan || { fights: 0, firstCount: {} };
   let w21 = 0, v21 = 0, w31 = 0, v31 = 0;
-  console.log(`== QS-09（最初の選択の場面）${o.meta.params} R=${o.meta.R} K1=${o.meta.K1} K2=${o.meta.K2}（走査 ${scan.fights} 試合）`);
+  console.log(`== QS-09（最初の選択の場面）${o.meta.params} R=${o.meta.R} K1=${o.meta.K1} K2=${o.meta.K2}${o.meta.tacticA ? ` 作戦 ${o.meta.tacticA}（報告用）` : ''}（走査 ${scan.fights} 試合）`);
   for (const [k, e] of Object.entries(o.qs09)) {
     const a = e.raw; if (!a.n) continue;
     const d21 = stat(a.s21, a.q21, a.n), d31 = stat(a.s31, a.q31, a.n);

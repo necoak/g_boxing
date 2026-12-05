@@ -908,3 +908,19 @@
   - ADR-0009 の要約を合わせた。
   - T1_spec を v0.9.8 にした。§2.1 の細目に ⓪ 順序を足し、AC-T1b-08 に手書きの 6 例・NFC・孤立したサロゲート・混ぜた入力を足した。m-10 は、int の境界が安全な整数でないときと、幅が 2^32 を超えるときを InvariantError にし、AC-T1b-05 に足した。
 - 残課題: T1b の args の notes（normalizeName と不正な引数の行）を同じ内容にし、specVersion を v0.9.8 のハッシュに直す。
+
+## 2026-12-05 09:39 リードQA（lead-qa）— repro_choice.mjs の --tacticA の試し、DoR の読み直し 3 件
+- repro_choice.mjs の変更:
+  - `--tacticA` を足した（A の作戦。既定は N で、合否は N だけ。D-070 の「作戦 B のときの QS-09」の報告用）。
+  - qs09merge は、組・R・K・作戦・OVR が違う分割を拒む。
+  - b27merge の mergedFrom は、ファイル名だけを残す（スクラッチの絶対パスを記録に残さない）。
+- 試した結果（09:38、ebaf8dc の model_check、小さな件数）:
+  - 既定（N）の QS-09 と B-27 は、前の版の出力と JSON・表示とも一致した。
+  - 作戦 B では値が変わり、meta に tacticA が入る。
+  - 混ぜた分割と、不正な作戦は終了コード 1。
+  - b27merge の mergedFrom はファイル名だけになった。
+- qa/README v0.9.5: §8 に QS-09 の行を足した。
+- 午前の DoR の読み直し（記録は reviews/task_T1・task_T2）:
+  - T2_spec v0.9.6〜v0.9.9 は通過。m-4 は v0.9.10 の AC-T2d-08 ⑦ で解消。
+  - T1b（T1_spec v0.9.7）は条件付き通過。M-5（normalizeName の順序で冪等が崩れる）と m-10 が出たが、ca7fca1 で解消し、通過になった。
+- 残課題: D-070 の確かめ（企画オーナーの組が固まった後の最初の合間。台本はスクラッチに用意）、T1a-2 の DoD（頼まれたら）。
