@@ -1639,3 +1639,14 @@
 ## 2026-12-06 01:15 リードQA（T1_spec v0.9.14 の追い〔5c24f61〕: T1c-1 の DoR の m-17 は解消）
 - やったこと: 5c24f61 の AC-T1c-19 に自己診断の代表の点（① の 2 例、② の U+FC00・U+FEFF・U+FFFF、③ の digest 4 つ。OK／NG と値）が書かれたことを確かめ、task_T1 に解消の表を付けた。T1c-1 の DoR は通過のまま（import の突き合わせは T1a-4 のコミットの上で）。再起動の後は名前の宛先が届かないことがあるので、T1a-4 の DoR の結果（723ab55）をテックリードとサブPM にエージェント ID で送り直した。
 - 残課題: テックリードの M-6・Minor の直しの確かめ。
+
+## 2026-12-06 01:27 テックリード（T1_spec v0.9.15: リードQA の T1a-4 の DoR〔01:14〕の M-6・m-18〜25・Q-3・Q-4）
+- やったこと:
+  - T1_spec v0.9.15: 線は T1a-4 の実装のワークフローのレビューだけに使う（条件 1）、指摘にしないのは既知の見逃しの一覧に載っている形だけ（条件 2）。**M-6**: H に tsc の網のテスト ①〜④（tsconfig.core.json の lib・types・include の .js の行・exclude、`--listFilesOnly` と isPureModule の一致、代表のパス、本物を extends で継いだ一時の設定で fixture に tsc。テックリードが同じ形で流し、top・crypto・setTimeout は TS2304、parent は TS2552、process は TS2591、良い fixture は 0 で終わるのを確かめた）。m-18・m-20（B の名前の参照の字面、script・style の中は戻さない、B・C を dist にも）、m-19（戻せない字句は例外を出さない、String.raw の誤検知の扱い、入力の固定）、m-21（添字の定義を E・G・I で共有。check_lex の正規表現の判定の裏）、m-22（K の .git の無いコピー）、m-23（AC-T1a-16 ② の SHA の一覧、④ は ① の直後で判定）、m-24（合格のままの対象に test/unit・test/helpers・dist）。
+  - **Q-3**: G のキーの一覧を、点の形でも禁止の名前だけに狭めた（random・now・超越関数の名前を外した）。lintFile で `o.random()`・`o.exp(1)` が HEAD でも通ることを確かめた。キーだけ禁止しても塞がらず、`stats['exp']` の誤検知だけが増えるため。
+  - **Q-4**: `document` の直後の添字を LINT-09 の誤りにした。確かめの中で、`document?.write(s)` が HEAD の表で通ることが分かったので、D に足した（仕様の文の誤り）。
+  - **N（新規）**: LINT-08 の範囲に src/config・src/data を足した。HEAD では `src/config/x.js` の `export const a = Date.now();` が通り、core がそれを import できる（決定性の網の穴。線の ①）。今の config・data の 11 ファイルは、HEAD の規則にも T1a-4 の G・H の形にも当たらない。LINT-08 の語（window・indexedDB など）はオブジェクトのキーでも当たるので、config・data ではキーや名前にしない（T1c-1 の notes ⑦）。
+  - guidelines v1.7 の追補 3 の追い（N2 ③ の古い 2 文に印〔m-25〕、ⓒ ⓓ、D1、§5.2 の範囲・キー・tsc のテスト・既知の見逃しの `.d.ts`）、03 §1.2 の config・data の行。
+  - impl_T1a-4.json（spec・specVersion〈コミット〉・notes・lensNotes を v0.9.15 に）、impl_T1c-1.json の notes（G のキー、D の document、⑦ config・data と build_info.js・globals.d.ts）。
+  - 事前の確かめ（src・test/unit・test/helpers の 32 ファイル、dist）: document の添字・document?.・WeakRef など・@ts-nocheck・src の .mjs・禁止の名前のキーは 0 件。語の normalize は text.js と test/unit だけ、@ts-expect-error は test/unit/types.test.js だけ（どちらも通る）。dist の script と style の外に文字参照は無い。
+- 残課題: リードQA の v0.9.15 の解消の確かめ。サブPM のコミットと T1a-4 の起動。T1a-4 のレビュー。

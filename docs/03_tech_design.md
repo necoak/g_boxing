@@ -82,8 +82,8 @@
 **依存ルール（`npm run lint` で機械検査する。esbuild の `metafile` の import グラフで判定。正は guidelines §5.2）**
 | モジュール | import してよいもの | 禁止 |
 |---|---|---|
-| `src/config/` | なし（定数だけ） | すべて |
-| `src/data/` | `config/` | 他すべて |
+| `src/config/` | なし（定数だけ） | すべて。禁止 API は core と同じ（定数だけの純粋な層。guidelines v1.7 の追補 3 の追い §5.2。T1_spec v0.9.15 の N） |
+| `src/data/` | `config/` | 他すべて。禁止 API は core と同じ（config と同じ） |
 | `src/core/` | `core/`, `config/`, `data/` | DOM・`window`・`document`・`navigator`・`localStorage`・`indexedDB`・`performance`・`Date.now`・`new Date(`・`new` の無い `Date(`・括弧の無い `new Date`・`Math[`・`Date[` の添字（guidelines v1.6 §5.2）・`Math` を値として使う形と識別子 `Date` のどの使い方も・`?.` の形（guidelines v1.7 の追補 §5.2）・プロパティの位置とキーの `Math`・`Date`・`Intl`、ES の非決定的な `WeakRef`・`FinalizationRegistry`・`SharedArrayBuffer`・`Atomics`、語の `normalize`（`core/text.js` の外）、禁止の名前の添字の文字列のキー（guidelines v1.7 の追補 3 §5.2。T1a-3・T1a-4）・`Math.random`・超越関数と `**`（§3.2）・`localeCompare`・`Intl.`・`toLocaleString` |
 | `src/match/`, `src/portrait/`（`render.js` 以外）, `src/**/*.calc.js` | `core/`, `config/`, `data/`, 同じ層（`*.calc.js` は、そのファイルの層の行とこの行の両方が許すものだけ。guidelines v1.6 §5.2） | 上と同じ |
 | `src/portrait/render.js` | `core/`, `config/`, `data/`, `portrait/`（純粋な部分） | `ui/`, `app/`, `platform/`, `audio/`, `match/`（guidelines v1.6 §5.2） |
@@ -2364,3 +2364,4 @@ P1-C 育成・キャリア・セーブ（Phase1 完成）───────�
 | 2026-12-05 16:53 | v1.2（D-070 の既定） | 版の番号は上げない。D-070 の追記 16:49、d047cf4（規則の形は採用、値は ld24 を暫定）を受けて、§2.3 の Effect.dur と Modifier.until の注に、チャンスの期限を chanceDurRule（既定 'rounds'）で置き換えることを書いた。新しい dur の形は足さない。§3.3 の autoChoice の注に、チャンスの規則を autoChanceRule（既定 'jabNB'）で選ぶことを書いた（T2_spec v0.9.14 AC-T2b-13）。16:55: Effect.dur の注に、6R 以下の試合の枠（chanceShortMaxR・chanceRoundsShort・bodyCostShort。S-017。既定は今の動きと同じ）を足した |
 | 2026-12-05 17:03 | v1.2（GDD v1.2.5） | 版の番号は上げない。企画オーナーの GDD v1.2.5（49406ac）にそろえた: Effect.dur の注に GDD §4.3 の「2ラウンド先の終わりまで」と、P2 の弱点を突けは 8tick のままであることを書いた。autoChoice の 'jabNB' の作戦 B・N の行を、GDD §4.5 の書き方（3 つ目の枠の、提示されているほう）にした。値は 03 に写していない |
 | 2026-12-05 19:29 | v1.2（T1a-3 のレビュー） | 版の番号は上げない。T1a-3 のコードレビュー（`docs/tech/reviews/code_T1a-3_2026-12-05.md`）から、§1.2 の core の行の禁止と test/helpers の行、§3.2 の禁止の行を guidelines v1.7 の追補 3 にそろえた（プロパティの位置とキーの Math・Date・Intl、WeakRef など、語の normalize、添字のキー） |
+| 2026-12-06 01:28 | v1.2（T1a-4 の DoR） | 版の番号は上げない。リードQA の T1a-4 の DoR から、§1.2 の config・data の行に「禁止 API は core と同じ」を足した（guidelines v1.7 の追補 3 の追い §5.2。T1_spec v0.9.15 の N。HEAD の LINT-08 は config・data に当てておらず、config の `Date.now()` が通るため） |
