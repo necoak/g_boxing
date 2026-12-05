@@ -1,0 +1,46 @@
+{
+  "_comment": "tools/workflows/impl_task.js の起動の args（T1c-1）。サブPM の下書き（2026-12-05 19:2x）。テックリードが allowedPaths・notes を確かめ、lenses（観点の絞り方）と lensNotes を入れてから確定する。T1a-3 のコミットのハッシュと、T1a-3 のレビューの決定（unresolved の (a)〜(f)・specIssues）のうち T1c-1 に効くものは、レビューの承認の後に入れる。specVersion は起動の前に、その時の T1_spec のコミットのハッシュを入れる。workDir は起動のときにそのセッションのスクラッチを足す（07 §3）。S-016 の順の T1a-3 の次",
+  "task": "T1c-1",
+  "taskName": "ブラウザの基盤と自己診断",
+  "spec": "docs/tech/tasks/T1_spec.md の §0 と §3（T1c-1 の分: §3.1 の「T1c-1 ブラウザの基盤と自己診断」、AC-T1c-01〜08・11・14〜17・19、§3.4 の自己診断の項目、§3.6 のテスト観点、§3.7 の window.__game v1 の T1 の分、§3.8）。guidelines v1.7（追補を含む）の §1.2・§1.7・§2.3・§4.1 N3・§4.6・§4.7・§5.6・§5.7・§6.2・§7.1。03 §5.1・§7.7・§11.4・§11.5。T1a の受け入れ基準（AC-T1a-01〜15）と T1b の分（core のユニット・ゴールデン値）を壊さない",
+  "specVersion": "（起動の前に入れる。今の HEAD の T1_spec は v0.9.13〔cb26bbc〕。T1c の DoR は v0.9.5〔0b2fb2c〕で通過〔docs/qa/reviews/task_T1_2026-12-04.md〕。v0.9.6 で AC-T1c-16・17・18、v0.9.9 で自己診断の期待値の置き場、v0.9.11 で AC-T1c-19 を足した。これらの差分の DoR の確かめをリードQA に頼む）",
+  "allowedPaths": [
+    "src/platform/env.js・env.calc.js（新規）",
+    "src/platform/viewport.js（新規。--app-h と安全領域の読み取り、リサイズ・回転の購読。レイアウトモードと tier は T4a なので作らない）",
+    "src/platform/kv.js・kv.calc.js（新規）",
+    "src/platform/lifecycle.js（新規。購読の口だけ）",
+    "src/platform/images/store.js（新規。プローブだけ）",
+    "src/app/errors.js・log.js・debug.js・selftest.js（新規）",
+    "src/app/boot.js・src/main.js（window.__game v1 の骨格と、errors・debug・selftest の結線に要る分だけ）",
+    "src/audio/probe.js（新規）",
+    "src/config/storage.js（T1b の雛形に、ringline.probe・ringline.mark などのキーの名前を足す。持ち主は T4）",
+    "src/config/build_info.js（新規）・src/types/globals.d.ts（新規。declare const の 3 行だけ）",
+    "src/data/selftestGolden.js（新規。自己診断の期待値。§3.1）",
+    "src/index.html・src/styles/*.css（自己診断の 1 画面に要る分だけ）",
+    "tsconfig.core.json・tsconfig.web.json（include に src/types/globals.d.ts を足すことだけ）",
+    "tools/build.mjs（AC-T1c-16 の buildTime の決め方と define の埋め込みだけ）",
+    "test/e2e/fixtures.mjs（CSP 違反の検査を __game.errors() に切り替える、WebRTC の網。routeWebSocket と 'failed' の中止は残す）",
+    "test/e2e/*.spec.mjs（スモークの拡張と、自己診断・偽装・縮退・ゴールデン値・オフライン・後片付け・印・音・WebRTC の網・AC-T1c-19 の E2E。新規のファイルでもよい）",
+    "test/unit/env.calc.test.js・kv.calc.test.js・selftestGolden.test.js（新規。ほかに要るユニットがあれば test/unit/ の下に新規で）",
+    "test/unit/app.boot.test.js（骨格の変更に合わせる分だけ）",
+    "test/tools/build.test.js（AC-T1c-16 の (a)〜(c)）"
+  ],
+  "notes": "T1a-3（〈コミットのハッシュ〉。返り値は docs/pm/archive/wf_dce9ba70-66b/、レビューは docs/tech/reviews/code_T1a-3_2026-12-05.md）の上に作る。T1a-3 で tools/check.mjs が check_lex.mjs・check_graph.mjs・check_dist.mjs に分かれ、LINT-01・07・08・09 の網と calc の層の規則が強くなった。新しいファイル（特に src/platform/*.calc.js と src/data/selftestGolden.js）は、その網に合格すること。規則に当たって通せないときは、網を緩めずに申告する（deviations）。\n範囲は T1c-1 だけ。T1c-2 の分（tools/devcert.mjs・serve.mjs の --https・--cert-dir・--ca・--root、tools/dev.mjs、device_setup.md、spike_P1-A.md）は作らない。本物の .devcert/ は作らない。\nF4（window.__game の形の凍結）は P1-B の初日。ここでは §3.7 の T1 の分だけを作る（apiVersion・version・ready・scene()・errors()、debug の hashFights・env()・storage.mode()・storage.estimate()・perf()）。debug は ?debug=1 か dev のときだけ。window.__GAME_ENV__ の重ね合わせも ?debug=1 のときだけ（AC-T1c-03。本番で偽装できない）。\ndebug.hashFights は、T1 の時点では T1b のゴールデン値の計算を返す口（AC-T1c-07）。T2a が試合の計算に差し替える。\n自己診断の期待値は src/data/selftestGolden.js の .js の定数に置き、test/unit で test/fixtures/golden_rng.json の同じ項目と一致することを確かめる。JSON は src から束ねない（LINT-07）。AC-T1c-19 の 3 つ（normalizeName の固定の例、U+D800 の後ろに U+FC00〜U+FFFF を続けた 1,024 通り、digest の 4 つ）は E2E（WebKit・Chromium）で全部、自己診断では代表の点を見る。\nプローブの後片付け（AC-T1c-05・06）: kv の ringline.probe と、ringline DB の images の __probe__ は、プローブの後に必ず消す。保存領域の印（AC-T1c-14）は ringline.mark と別の DB ringline-mark に、ボタンを押したときだけ書く（製品の ringline DB には書かない）。persist() はボタンを押したときだけ呼ぶ（guidelines §4.7 T2）。プローブは起動を待たせない。\n音（AC-T1c-15）は試験音を OscillatorNode で作る。音声ファイルを使わない（LINT-04）。\nbuildTime（AC-T1c-16）: 今の時刻は使わない。テストの (b) の一時の git のリポジトリと (c) のコピーは out/test/ の下に実行ごとに一意の名前で作る（test-results/ は Playwright が消すので使わない）。\nE2E は T1a の 4 プロジェクト（Chromium・WebKit のモバイルのエミュレーションと file-chromium など）で緑にする。障害の注入は addInitScript で行う。外部への要求 0（AC-T1c-08 のオフラインの起動版を含む）。\n作らないもの: レイアウトモード・tier（T4a）、ImageStore の読み書き（T6）、音のエンジン（T7）、セーフモード、persist() の自動の呼び出し、スパイクの S-1〜S-8 の PC の結果の記録（T1c-2 の spike_P1-A.md）。自己診断の &spike=1 の画面の口は §3.4 のとおり作ってよい（中身の測りは自己診断の中で動く形）。\n〈テックリード: T1a-3 のレビューの決定のうち T1c-1 に効くもの（unresolved の (a) calc の層の import、(f) 純粋な層の top・parent・frames・crypto・process など）をここに足す〉",
+  "date": "2026-12-05",
+  "e2eLens": "AC",
+  "portBase": 5200,
+  "lenses": [
+    "AC",
+    "BREAK",
+    "SEC",
+    "DET",
+    "SPEC"
+  ],
+  "lensNotes": {
+    "AC": "〈テックリードが入れる〉",
+    "BREAK": "〈テックリードが入れる〉",
+    "SEC": "〈テックリードが入れる〉",
+    "DET": "〈テックリードが入れる〉",
+    "SPEC": "〈テックリードが入れる〉"
+  }
+}
