@@ -85,7 +85,8 @@
 | `src/config/` | なし（定数だけ） | すべて |
 | `src/data/` | `config/` | 他すべて |
 | `src/core/` | `core/`, `config/`, `data/` | DOM・`window`・`document`・`navigator`・`localStorage`・`indexedDB`・`performance`・`Date.now`・`new Date(`・`Math.random`・超越関数と `**`（§3.2）・`localeCompare`・`Intl.`・`toLocaleString` |
-| `src/match/`, `src/portrait/`（`render.js` 以外）, `src/**/*.calc.js` | `core/`, `config/`, `data/`, 同じ層 | 上と同じ |
+| `src/match/`, `src/portrait/`（`render.js` 以外）, `src/**/*.calc.js` | `core/`, `config/`, `data/`, 同じ層（`*.calc.js` は、そのファイルの層の行とこの行の両方が許すものだけ。guidelines v1.6 §5.2） | 上と同じ |
+| `src/portrait/render.js` | `core/`, `config/`, `data/`, `portrait/`（純粋な部分） | `ui/`, `app/`, `platform/`, `audio/`, `match/`（guidelines v1.6 §5.2） |
 | `src/platform/` | `config/`, `platform/`, core のうち `core/types.js`・`core/hash.js`・`core/save/**`（純粋。ルールを含まない） | `ui/`, `app/`, `audio/`、上記以外の core |
 | `src/audio/` | `config/`, `data/`, `audio/`, `platform/`, `core/types.js` | `ui/`, `app/`, `match/runner.js` |
 | `src/ui/` | `config/`, `data/`, `core/`（読み取り関数・型）, `match/`（`runner.js` 以外）, `portrait/`, `platform/`, `ui/` 内 | `core` の状態を直接書き換えること（必ず `store.dispatch`）、`match/runner.js`（先行計算のバッファを読まない。T-13） |
@@ -1921,6 +1922,7 @@ export function migrate(raw) {}
 - 実行時の依存（dependencies）は **0**。版は完全に固定（`^`・`~` なし）。`package-lock.json` をコミットし、`npm ci` で入れる。
 - `@playwright/test` はグローバルの Playwright 1.58.2 と同じ版に固定する（ブラウザのキャッシュ `%LOCALAPPDATA%\ms-playwright` を共有するため。Chromium と WebKit は導入済み）。
 - Windows の npm scripts は cmd.exe で動くため、glob はダブルクォートをエスケープして渡す（Node 22 の `--test` は glob を自分で展開する）。
+- **作業フォルダのパスに `&` を含めない**。npm の .cmd の shim を cmd.exe が起動するとき、`&` をコマンドの区切りと読む。そのため `npm run lint` の tsc が起動できず、`check` の ① が赤になる。T1a-1 以前からの制約で、コードでは直さない（T1a-2 のレビュー DET-03）。
 - **型検査は 3 つの設定**（ADR-0002、guidelines §5.4）: `tsconfig.core.json`（純粋な層。`lib: ["ES2022"]`、`types: []`）、`tsconfig.web.json`（`src/**`。`lib: ["ES2022","DOM","DOM.Iterable"]`）、`tsconfig.node.json`（`tools/**`・`test/**`。`tools/model_check/`・`tools/workflows/`・`tools/pmo/`・`tools/handover/`（既存の道具。試作・ワークフローの台本・PMO の補助で、規約の対象外）と、lint の規則のテスト用のわざと違反した入力（`test/tools/fixtures/check/**`）を除く。`types: ["node"]`）。共通: `checkJs`・`allowJs`・`noEmit`・`strict`・`noImplicitReturns`・`noFallthroughCasesInSwitch`・`module: ESNext`・`moduleResolution: Bundler`・`skipLibCheck`。
 
 ### 10.2 ビルド（`tools/build.mjs`）
@@ -2243,7 +2245,7 @@ P1-C 育成・キャリア・セーブ（Phase1 完成）───────�
 | 9 | 保存・ファイル・画像・音声の API は `platform/`・`audio/` の包みだけから呼ぶ。直接 `localStorage`・`indexedDB` を触らない。すべて try/catch し、失敗は結果オブジェクト（`{ok:false, reason}`）で返す（想定内の失敗は例外にしない。guidelines §5.6） |
 | 10 | イベントリスナーはシーンの `unmount` で必ず外す（`ui/dom.js` の `on()` が解除関数を返す）。タイマーも同様 |
 | 11 | rAF の中で配列・オブジェクトを毎フレーム作らない。Canvas の `shadowBlur`・`filter` は使わない（低スペック端末で重い） |
-| 12 | 名前: 関数・変数は camelCase、型（typedef）は PascalCase、定数は UPPER_SNAKE、ファイルは camelCase.js、シーン ID は小文字 |
+| 12 | 名前: 関数・変数は camelCase、型（typedef）は PascalCase、定数は UPPER_SNAKE、ファイルは camelCase.js（src/ の JS。言語などの接尾辞は `strings_ja.js` のように下線で付けてよい。tools/・test/ の道具とテストの補助は `check_dist.mjs` のような下線の区切りも許す。T1a-2 のレビュー SPEC-09）、シーン ID は小文字 |
 | 13 | 書式: 2 スペース、セミコロンあり、シングルクォート、1 行 120 字以内（`.editorconfig`）。フォーマッタの依存は入れない |
 | 14 | テスト: 新しい純粋関数にはユニットテストを付ける。GDD の式は「手計算した具体例」をテストにする。バグを直すときは再現テストを先に書く |
 | 15 | `npm run lint` が検査するもの: guidelines §10（層の依存方向と循環〔§1.1〕、core 等での禁止 API、下限で使えない API、`innerHTML` 等、`eval`・`new Function`、外部通信の API と URL、default export、`console.*` の直接呼び出し、ファイルの行数、`:hover` だけの規則、型検査 3 設定、dist の検査） |
@@ -2339,3 +2341,4 @@ P1-C 育成・キャリア・セーブ（Phase1 完成）───────�
 | 2026-12-04 20:17 | v1.2（会長のひとこと・トランクス） | 版の番号は上げない。§11.2 の `data.text.test.js` に会長のひとことの `tone` とユーモアの割合（guidelines 追記 6）、`portrait.test.js` の UI-R2 を 04 v1.2.1 に合わせた（トランクスの色は替えず、相手の両脇に腰ゴムの色の縦の線。REQ-09） |
 | 2026-12-05 04:54 | v1.2（T1a-1 のレビュー） | 版の番号は上げない。T1a-1 のコードレビュー（`docs/tech/reviews/code_T1a-1_2026-12-05.md`）から: §10.1 の check の E2E スモークに file-chromium（4 プロジェクト。guidelines §10 とそろえた）。§10.2 の手順 3: `<!--` は置換せず、JS に残っていれば BuildError（AC-06・BREAK-10・SEC-05）。buildTime の「最後のコミットの時刻」の定義（`git log -1 --format=%ct -- .`）と、どちらも無いときの 0・`'none'`（T1c-1 から）。build.mjs の引数（`--dev` の出力先 `out/dev/`・`--check-dist`・`--no-build`・`--out`）。配置の手順（SEC-07）。§11.4 の webServer（`E2E_PORT`・`--host 127.0.0.1`）と共通フィクスチャ（`route.abort('failed')`・`routeWebSocket`・T1a の CSP 違反の拾い方・WebRTC の網）。§13 規約 2 の default export の例外（`playwright.config.mjs`） |
 | 2026-12-05 06:36 | v1.2（おまかせのピンチ） | 版の番号は上げない。D-068（P-LD-05 の採用。条件の QS-09 は合格）: §3.3 の `autoChoice` の注に、ピンチの状況の規則を `config/fight.js` の `autoPinchRule` で選ぶこと（既定 `'loseHalf'`、前の規則 `'v12'` は ld19 の再現用）と、残りのラウンドを R−r+1 で数えることを書いた（T2_spec v0.9.8 AC-T2b-12）。チャンスの P-LD-07 はメイン PM の判断待ち |
+| 2026-12-05 09:54 | v1.2（T1a-2 のレビュー） | 版の番号は上げない。T1a-2 のコードレビュー（`docs/tech/reviews/code_T1a-2_2026-12-05.md` §5.2）から直した: §1.2 の依存方向の表に `portrait/render.js` の行を足し、`*.calc.js` は層の行と両方が許すものだけとした（TL-04、guidelines v1.6 §5.2）。§10.1 に「作業フォルダのパスに `&` を含めない」を足した（DET-03）。§13 規約 12 に、ファイル名の下線の扱いを足した（src/ の言語の接尾辞、tools/・test/ の補助。SPEC-09） |

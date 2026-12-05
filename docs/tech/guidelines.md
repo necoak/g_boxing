@@ -1,6 +1,6 @@
 # 技術指針（テックリード）
 
-- 版: **v1.5**（2026-12-05。T1a-1 のコードレビューから: §4.1 N2 の一覧・N3 ⑥・CSP が止めないもの、§7.3 の 10 秒の当てる先。変更履歴の最終行）
+- 版: **v1.6**（2026-12-05。T1a-2 のコードレビューから: §4.1 N2 ②③・§4.3 D1・§5.2・§5.3。変更履歴の最終行）
 - 作成: テックリード（`tech-lead`。05 §5 で技術判断を委譲されたロール）
 - 参照した版: 00（19:54）、02 GDD v1.0（20:34）、03 技術設計 v1.0（21:03）、04 UI設計 v1.0（21:15）、05（21:17）、06 テスト戦略 v0.9 ドラフト（21:40）、`docs/qa/risk_register.md` v0.9、`docs/pmo/issues.md`（21:09）
 - 位置づけ: 開発者・レビュアー・QA が守る**非機能・セキュリティ・保守性・テストのしやすさ・ユニットテストの充足基準**の正。個々の判断の理由は ADR（`docs/tech/adr/`）に書く。
@@ -210,7 +210,7 @@
 | # | 層 | 規則・検査 | どこで |
 |---|---|---|---|
 | N1 | CSP | §4.2 のメタを `<head>` の 2 番目（`<meta charset>` の次）、どの `<script>`・`<style>` よりも前に置く | ビルド、`lint`（SC-02） |
-| N2 | 静的検査（src と dist） | 禁止: `fetch(`、`XMLHttpRequest`、`WebSocket`、`EventSource`、`sendBeacon`、`importScripts`、動的 `import(`、`new Worker(`、`navigator.serviceWorker`、`window.open`、`location.assign/replace` と `location.href =`（`location.reload()` は可）、`<a href="http`、`<form`、`<iframe`、`<link rel="preconnect\|dns-prefetch\|prefetch\|preload\|modulepreload">`、`http://`・`https://`・`ws://`・`wss://`・`//ホスト` の文字列（許可は `http://www.w3.org/2000/svg`・`http://www.w3.org/1999/xlink`・`http://www.w3.org/1999/xhtml` だけ）、本番の dist にライブリロード（`__reload`）が無いこと。**v1.5 で足したもの**（T1a-1 のレビュー SEC-01・SEC-03。DATA-12 の分を含めて 1 つの一覧にし、dist とソースの検査で同じ定数を使う）: ①WebRTC と外部のアプリの入口: `RTCPeerConnection`・`RTCDataChannel`（接頭辞つきの `webkitRTCPeerConnection` なども拾う。先頭に語の区切りを求めない）、`navigator.mediaDevices`、引用符で始まる `'stun:'`・`'stuns:'`・`'turn:'`・`'turns:'`・`'mailto:'`・`'sms:'`・`'tel:'` ②画面の遷移: `location` への直接の代入（`window.`・`document.`・`self.`・`top.`・`parent.`・`globalThis.` の付いたものも）、`open(` の素の呼び出しと `window.`・`self.`・`globalThis.`・`top.`・`parent.` の付いたもの（`indexedDB.open(` などほかのオブジェクトの `open` は対象外）、`<meta http-equiv="refresh"` ③URL の形: `http:`・`https:`・`ws:`・`wss:` の後に区切り（空白・引用符・`<`・`>`・`)`）でない文字が 1 つ以上続くもの（`//` の無い形や `\` を使う形も。URL の解析は特別なスキームの `\` を `/` と同じに読む。プロトコルの比較に使う素の `'https:'` は許す）、`//ホスト`・`\\ホスト`（ドットの無いホストも）。ソースの検査はコメントを除いてから見る（文字列の中は見る） | `lint`（SC-01。LINT-01） |
+| N2 | 静的検査（src と dist） | 禁止: `fetch(`、`XMLHttpRequest`、`WebSocket`、`EventSource`、`sendBeacon`、`importScripts`、動的 `import(`、`new Worker(`、`navigator.serviceWorker`、`window.open`、`location.assign/replace` と `location.href =`（`location.reload()` は可）、`<a href="http`、`<form`、`<iframe`、`<link rel="preconnect\|dns-prefetch\|prefetch\|preload\|modulepreload">`、`http://`・`https://`・`ws://`・`wss://`・`//ホスト` の文字列（許可は `http://www.w3.org/2000/svg`・`http://www.w3.org/1999/xlink`・`http://www.w3.org/1999/xhtml` だけ）、本番の dist にライブリロード（`__reload`）が無いこと。**v1.5 で足したもの**（T1a-1 のレビュー SEC-01・SEC-03。DATA-12 の分を含めて 1 つの一覧にし、dist とソースの検査で同じ定数を使う）: ①WebRTC と外部のアプリの入口: `RTCPeerConnection`・`RTCDataChannel`（接頭辞つきの `webkitRTCPeerConnection` なども拾う。先頭に語の区切りを求めない）、`navigator.mediaDevices`、引用符で始まる `'stun:'`・`'stuns:'`・`'turn:'`・`'turns:'`・`'mailto:'`・`'sms:'`・`'tel:'` ②画面の遷移: `location` への直接の代入（`window.`・`document.`・`self.`・`top.`・`parent.`・`globalThis.` の付いたものも）、`open(` の素の呼び出しと `window.`・`self.`・`globalThis.`・`top.`・`parent.` の付いたもの（`indexedDB.open(` などほかのオブジェクトの `open` は対象外）、`<meta http-equiv="refresh"`。**v1.6 で足したもの**（T1a-2 のレビュー SEC-05）: DOM で作る meta refresh。JS の本文（src の JS と dist の script）の `httpEquiv` の語と、引用符で囲んだ `http-equiv` を禁止する。テンプレート（HTML）の CSP のメタは JS ではないので当たらない ③URL の形: `http:`・`https:`・`ws:`・`wss:` の後に区切り（空白・引用符・`<`・`>`・`)`）でない文字が 1 つ以上続くもの（`//` の無い形や `\` を使う形も。URL の解析は特別なスキームの `\` を `/` と同じに読む。プロトコルの比較に使う素の `'https:'` は許す）、`//ホスト`・`\\ホスト`（ドットの無いホストも）。`\\ホスト` などのバックスラッシュは**実行時の文字で数える**（v1.6。T1a-2 のレビュー AC-05）。JS の本文（src の .js・.mjs と dist の script）の文字列では、実行時の 1 文字が `\\` の 2 文字で書かれる。そのため、`\\\\ホスト`（実行時の `\\ホスト`）・`/\\ホスト`・`\\/ホスト`（実行時の `/\`・`\/`）を拾い、`\\d` のような 2 文字（実行時の 1 文字。URL では経路になる）は拾わない。HTML と CSS の本文（src の .html・.css、dist の script の外）では、書いたとおりの文字で数える。ソースの検査はコメントを除いてから見る（文字列の中は見る） | `lint`（SC-01。LINT-01） |
 | N3 | E2E の監視 | 全テスト共通のフィクスチャ: ①`context.route('**/*')` で配信元の文書・`data:`・`blob:` 以外の要求を**中止して記録**（記録が 1 件でもあれば失敗）②`page.on('request')`・`page.on('websocket')` ③`securitypolicyviolation` イベントを `__game.errors()` に記録し 0 件 ④終了時に `performance.getEntriesByType('resource')` に外部 URL が無い ⑤`console` の error・`pageerror` が 0 件 ⑥（v1.5。T1c-1 から）`addInitScript` で `RTCPeerConnection`・`webkitRTCPeerConnection`・`RTCDataChannel` を「呼ばれたら記録して投げる」関数に差し替え、記録が 0 件。止め方と WebSocket の扱いは 03 §11.4（`route.abort('failed')`、`routeWebSocket` で全部を横取り） | すべての E2E |
 | N4 | オフライン | 読み込んだ後に `context.setOffline(true)` で作成 → 1 試合 → 画像の取り込み → 書き出しまで完走（QE-16） | `verify` |
 | N5 | 実機 | 機内モードで同じ流れ（DEV-12） | 実機 S2・S4 |
@@ -234,7 +234,7 @@ manifest-src data:; base-uri 'none'; form-action 'none'
 ### 4.3 ユーザー入力と表示
 | # | 規則 |
 |---|---|
-| D1 | 文字列の表示は `textContent`（`ui/dom.js` の `h()`・`text()`）だけ。`innerHTML`・`outerHTML`・`insertAdjacentHTML`・`document.write`・`Range.createContextualFragment`・`DOMParser` の結果の挿入は**禁止**（`lint` で検査）。固定の文字列でも使わない |
+| D1 | 文字列の表示は `textContent`（`ui/dom.js` の `h()`・`text()`）だけ。`innerHTML`・`outerHTML`・`insertAdjacentHTML`・`document.write`・`Range.createContextualFragment`・`DOMParser` の結果の挿入、`setHTMLUnsafe`・`Document.parseHTMLUnsafe` は**禁止**（`lint` で検査）。`setHTMLUnsafe` と `parseHTMLUnsafe` は v1.6 で足した（T1a-2 のレビュー SEC-08）。Sanitizer の `setHTML` も、使うと決めるまで禁止。固定の文字列でも使わない |
 | D2 | SVG は、肖像は**文字列を組み立てて `data:` URI の `<img>`** にする（`<img>` の SVG ではスクリプトが動かない）。インラインの SVG（G 縮小図など）は `createElementNS` で組み立てる。**SVG の文字列に利用者の文字列（名前など）を入れない** |
 | D3 | 名前・異名の入力は、`platform` ではなく `core/text.js`（純粋）で正規化する: 制御文字（Cc）・双方向の制御文字（U+202A〜202E、U+2066〜2069、U+200E・200F）・U+FEFF・孤立したサロゲートを除く → NFC にする → 前後の空白を除き、連続する空白を 1 つにする → 書記素（`Intl.Segmenter`）で 16 以下・UTF-16 で 64 以下に切る（書記素の境界で切り、切った後の末尾の空白も除く）。空になったら「おまかせ名」。**順序は「除く → NFC」**（v1.5 の追補 2。リードQA の T1b の DoR M-5: NFC の後に除くと、除いた文字が挟まっていた基底の文字と結合文字が合成されないまま残る。2 回目で合成されるので、冪等が崩れる。例 'か'＋U+0001＋U+3099。NFC は除く文字を作らず、空白の処理と書記素の境界で切ることは NFC を崩さない）。細目は T1_spec §2.1。**`core/text.js` は core で `Intl.Segmenter` と `String.prototype.normalize` を使ってよい唯一のファイル**（§5.2 の例外。lint はこのファイルだけ許す）。正規化は入力のとき（画面から dispatch する前）に 1 回だけ行い、`reduce`・試合の計算は結果の文字列をそのまま使う。**保存データの検証（V3）は書記素の数を見ない**（ブラウザの Unicode の版で数が変わりうるので、新しい端末で作ったセーブが古い端末で拒否されないように。`isStoredNameValid`: UTF-16 の長さ 64 以下と、制御文字・双方向の制御文字・U+FEFF が無いこと。ADR-0009 の追補）。画面で何字で省略するかは 04 が決める（QU-06） |
 | D4 | インラインのイベント属性・`javascript:` URL・`target=_blank` のリンクを使わない |
@@ -335,18 +335,19 @@ manifest-src data:; base-uri 'none'; form-action 'none'
 | `src/config/` | なし |
 | `src/data/` | `config/` |
 | `src/core/` | `core/`、`config/`、`data/` |
-| `src/match/`、`src/portrait/`（`render.js` を除く）、`ui/**/*.calc.js` | `core/`、`config/`、`data/`、同じ層 |
+| `src/match/`、`src/portrait/`（`render.js` を除く）、`src/**/*.calc.js` | `core/`、`config/`、`data/`、同じ層。**`*.calc.js` は v1.6 で `ui/**` から `src/**` に広げた**（03 §1.2 と同じにした。T1a-2 のレビュー TL-04）。`*.calc.js` が import してよいのは、そのファイルの層の行と、この行の**両方が許すもの**。「同じ層」は、同じフォルダの層の `*.calc.js` を指す。例: `src/platform/x.calc.js` は `core/types.js`・`core/hash.js`・`core/save/**`・`config/` と platform の `*.calc.js` |
+| `src/portrait/render.js` | `core/`、`config/`、`data/`、`portrait/`（純粋な部分）。ui・app・platform・audio・match は不可（v1.6。T1a-2 のレビュー TL-04） |
 | `src/platform/` | `config/`、`platform/`、および core のうち `core/types.js`・`core/hash.js`・`core/save/**`（純粋。ルールを含まない）だけ |
 | `src/audio/` | `config/`、`data/`、`audio/`、`platform/`、`core/types.js` |
 | `src/ui/` | `config/`、`data/`、`core/`（読み取り関数・型）、`match/`、`portrait/`、`platform/`、`ui/` |
 | `src/app/` | すべて |
 | `src/main.js` | `app/boot.js` だけ |
-| `test/unit/` | `core/`・`match/`・`portrait/`（`render.js` 以外）・`config/`・`data/`・`*.calc.js`・`test/helpers/`。DOM を使うモジュールは import しない（jsdom などは入れない） |
+| `test/unit/` | `core/`・`match/`・`portrait/`（`render.js` 以外）・`config/`・`data/`・`*.calc.js`・`test/helpers/`、Node の組み込み（`node:` で始まるもの）。DOM を使うモジュールは import しない（jsdom などは入れない）。**例外は `test/unit/app.boot.test.js` の 1 本だけ**（v1.6。T1a-2 のレビュー SPEC-08）。このファイルは、起動の誤りの道を確かめるために、計算した URL の動的 `import()` で `app/boot.js` を読む。例外は `tools/check.mjs` の定数 1 か所に置く。ほかの test/unit で、文字列のリテラルでない引数の動的 `import()` は誤り（静的なグラフに出ない import を通さないため） |
 - 循環 import は禁止（`lint` で検出）。
 - `core`・`match`・`portrait`（純粋部分）の**禁止 API**（`lint`）: `window`・`document`・`navigator`・`localStorage`・`indexedDB`・`performance`・`Date.now`・`new Date(`・`Math.random`・`Math.exp/log/log10/log2/pow/sin/cos/tan/atan/atan2/hypot/cbrt/expm1/log1p/sinh/cosh/tanh`・`**`・`localeCompare`・`Intl.`・`toLocaleString`（ロケール依存）。03 §3.2 の決定性の規則を正とする。例外は `core/text.js` の `Intl.Segmenter`・`normalize` だけ（§4.3 D3）。
 
 ### 5.3 命名・書式
-03 §13 の規約 12・13 のとおり（関数・変数は camelCase、typedef は PascalCase、定数は UPPER_SNAKE、ファイルは camelCase.js、2 スペース、セミコロンあり、シングルクォート、1 行 120 字）。追加:
+03 §13 の規約 12・13 のとおり（関数・変数は camelCase、typedef は PascalCase、定数は UPPER_SNAKE、ファイルは camelCase.js〔src/ の JS。言語などの接尾辞は `strings_ja.js` のように下線で付けてよい。tools/・test/ の道具とテストの補助は下線の区切りも許す。v1.6、T1a-2 のレビュー SPEC-09〕、2 スペース、セミコロンあり、シングルクォート、1 行 120 字）。追加:
 - 真偽値は `is`・`has`・`can`・`should` で始める。
 - 単位を名前に入れる: `durationMs`、`delaySec`、`sizeBytes`、`lenChars`。
 - `Result` 型（`{ok:true, value}`／`{ok:false, reason, detail?}`）の `reason` は小文字の英単語の列挙（`'quota'` など）。画面の文言は `data/strings_ja.js` で `reason` から引く。
@@ -676,3 +677,4 @@ DoD（qa/README §6.2）の「ユニットテストがある」を、テック�
 | 2026-12-05 04:54 | v1.5 | T1a-1 のコードレビュー（`docs/tech/reviews/code_T1a-1_2026-12-05.md`）から: §4.1 N2 の一覧を広げた（接頭辞つきの WebRTC、`'stuns:'`・`'turns:'`、`location` への直接の代入・`open(`・meta refresh、`//` の無い URL・`\` を使う URL、ドットの無い `//ホスト`。DATA-12 の分も含めて 1 つの一覧にし、dist とソースで同じ定数を使う。SEC-01・SEC-03）。N3 に ⑤ console・pageerror と ⑥ WebRTC の差し替え（T1c-1 から）。「CSP が止めないもの」の注。§7.3 の「1 本 10 秒」は `test/unit` に当て、道具のテストは ② の合計で見る（SPEC-06） |
 | 2026-12-05 07:17 | v1.5（追補） | T1b の args の確かめから: §5.5 の持ち主に、抜けていた `budget.js`（T4）と `backup.js`（T3b）を足した。雛形は T1b が 9 つとも作り、export の名前はファイル名を大文字にしたもの（`FIGHT` など）とした |
 | 2026-12-05 07:26 | v1.5（追補 2） | リードQA の T1b の DoR（0778b97）の M-5: §4.3 D3 の順序を「除く → NFC → 空白 → 切る」に直した（NFC の後に除くと冪等が崩れる。6 例と、除く文字・結合文字を多めに混ぜた 20 万件で確かめた。D3 の順では 18,794 件で崩れ、新しい順では 0 件で、出力はすべて NFC）。除く文字に孤立したサロゲートを足し、書記素の境界で切ることと、切った後の末尾の空白を除くことを書いた（T1_spec §2.1 の細目と同じ） |
+| 2026-12-05 09:54 | v1.6 | T1a-2 のコードレビュー（`docs/tech/reviews/code_T1a-2_2026-12-05.md` §4・§5.1）から直した（網の実装は T1a-3。T1_spec §1.1）: §4.1 N2 ② に DOM で作る meta refresh（JS の本文の `httpEquiv` と `'http-equiv'`。SEC-05）、N2 ③ にバックスラッシュは実行時の文字で数えること（JS の本文では `\\` の 2 文字が実行時の 1 文字。AC-05）、§4.3 D1 に `setHTMLUnsafe`・`parseHTMLUnsafe`（SEC-08）。§5.2 の依存方向: `*.calc.js` の行を `src/**` に広げて 03 §1.2 と同じにし、層の行と両方が許すものだけを許す（TL-04）、`portrait/render.js` の行、test/unit の `node:` の組み込みと `app.boot.test.js` の例外、それ以外の非リテラルの動的 `import()` の禁止（SPEC-08）。§5.3 にファイル名の下線の扱い（SPEC-09） |

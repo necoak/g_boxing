@@ -1,6 +1,6 @@
 # T1 基盤（T1a・T1b・T1c）のタスク仕様（DoR 用）
 
-- 版: **v0.9.8（案）**／作成: 2026-12-04 06:55・更新: 2026-12-05 07:26（変更履歴）／作成者: テックリード（`tech-lead`）
+- 版: **v0.9.9（案）**／作成: 2026-12-04 06:55・更新: 2026-12-05 09:57（変更履歴）／作成者: テックリード（`tech-lead`）
 - 状態: **リードQA の DoR 判定あり**（`docs/qa/reviews/task_T1_2026-12-04.md`、17:08。T1a-1 は条件付き通過〔M-1〕、T1a-2・T1b は通過、T1c は条件付き通過〔M-2〜M-4〕）。v0.9.4 で §1（T1a）の指摘〔M-1・m-1〜m-4 の T1a の分〕を反映し、§1 を固めた。v0.9.5 で §2〜§4 の指摘〔M-2〜M-4・m-4 の §3.3・m-5〜m-9・Q-1・Q-2〕を反映した（リードQA の解消の確認待ち）。**v0.9.6 で T1a-1 のコードレビュー（`docs/tech/reviews/code_T1a-1_2026-12-05.md` §3・§4）の決定を反映した**（T1a-2 の範囲の追加、AC-T1a-02・03・07・11 の注、§1.4、T1c-1・T1c-2 の追加〔AC-T1c-16〜18〕。受け入れ基準の読み方の変更と T1c への追加はリードQA の確認待ち）。分割の全体は `docs/tech/tasks/P1-A_tasks.md`。
 - 正の文書: 03 v1.2（§1.3 ディレクトリ・§3.1〜§3.2・§5.1・§5.6・§7.7・§10・§11・§12〜§14）、`docs/tech/guidelines.md`（§1・§2・§4・§5・§6.2・§7・§8・§10）、ADR-0001〜0015、06（§5.3・§7.1・§9・§13.3）。本書は「T1 で何を作り、何で完了とするか」だけを書き、数値はそれらを参照する。
 - 書き方: 各サブタスクを qa/README §6.1 の 8 項目の順に書く。受け入れ基準の ID は `AC-T1x-nn`。
@@ -22,7 +22,25 @@
 - **実装の単位**（1 回のワークフローに大きすぎるので 2 回に分ける。受け入れ基準は変えない）:
   - **T1a-1 ビルドと E2E の土台**: package.json・lock・tsconfig×3・`.editorconfig`・`.gitignore`・`.gitattributes`・`playwright.config.mjs`、`tools/build.mjs`（`--check-dist` の LINT-01〔dist の分〕〜04・15 を含む）・`icon.mjs`・`budget.mjs`・`serve.mjs`・`coverage.mjs`・`gate.mjs`、最小の `src/`、共通フィクスチャとスモーク、道具のテスト。`lint` はこの時点では tsc×3＋`--check-dist`。AC-T1a-01〜03・05〜13（11 の本番の検査は `--check-dist` の LINT-15）。
   - **T1a-2 静的検査**: `tools/check.mjs`（§1.4 のソースの規則: LINT-01〔ソースの分〕・05〜14）と `test/tools/check.test.js`・`test/tools/fixtures/check/**`、`package.json` の `lint` に `check.mjs` を足す。AC-T1a-04（と、T1a-1 の分を含めた `lint` 全体が緑のまま）。**v0.9.6 で足したもの**（T1a-1 のレビュー §3・§4）: ① `tools/build.mjs` を分ける（dist の検査と禁止の一覧の定数を `tools/check_dist.mjs` に、4 本の道具の入口の判定〔`canonicalPath`・`entryState`〕を `tools/entry.mjs` に。どちらも `tools/*.mjs` の直下。build.mjs は 600 行以下を目標。gate.mjs は分けない）② `<!--` は置換せず、JS に残っていればビルドを止める（AC-T1a-03）③ dist の検査で script の本文の U+0000・`<!--` を誤りにする（LINT-02）④ LINT-01 の一覧を guidelines §4.1 N2（v1.5）にし、dist とソースで 1 つの定数を共有する ⑤ `--dev` の既定の出力先を `out/dev/` にする（AC-T1a-11）⑥ `playwright.config.mjs` を lint の対象の範囲に足し、default export の例外はこの 1 ファイルだけ（LINT-11）⑦ TL-01: `gate.mjs` の `collectChangedPaths` は、プロジェクトの根が git の作業ツリーの外なら `ok: false`（AC-T1a-07）。
-  - 順序: T1a-1 → T1a-2 → T1b（LINT-08 の決定性の検査を、コアを書く前にそろえる）。
+  - **T1a-3 道具の直し**（v0.9.9。T1a-2 のレビュー `docs/tech/reviews/code_T1a-2_2026-12-05.md` §3〜§5、S-016）: 道具とそのテストだけを直し、製品のコード（`src/**`）は書かない。2 段で進め、① を終えて緑を確かめてから ② に移る。AC-T1a-04・14・15。
+    - ① **分ける（振る舞いを変えない。TL-03）**: `tools/check.mjs` を 3 つに分ける。
+      - 字句（`scanJs`・`scanCss`・`stripHtmlComments` など）は `tools/check_lex.mjs` に移す。
+      - 依存のグラフ（`layerOf`・`ALLOWED_IMPORTS`・`lintImportGraph`・`findCycles`）は `tools/check_graph.mjs` に移す。
+      - どちらも `tools/*.mjs` の直下なので、§1.4 の範囲・`.gitattributes`・tsconfig は変えずに済む。
+      - `test/tools/check.test.js` も同じ単位で分ける（例 `check_lex.test.js`・`check_graph.test.js`）。`check.test.js` が自分の LINT-11 の警告を期待値にしている所は `[]` にする。
+      - 分けた直後に、テストの件数と名前の一覧が分ける前と同じこと（移しただけ）を確かめ、返り値に付ける。
+    - ② **網を直す**（guidelines v1.6 の §4.1 N2・§4.3 D1・§5.2）:
+      - AC-05（LINT-01）: JS の本文では、バックスラッシュを実行時の文字で数える（N2 ③ の注）。JS の本文とは、src の .js・.mjs と dist のインラインの script を指す。HTML と CSS の本文は、書いたとおりの文字で数える。dist の検査は、script の本文とそれ以外を分けて当てる。
+      - SEC-05（LINT-01）: JS の本文の `httpEquiv` の語と、引用符で囲んだ `http-equiv`（N2 ②）。dist とソースで同じ定数（`EXTERNAL_FORBIDDEN`）に入れる。
+      - AC-06（LINT-08）: 括弧の無い `new Date`、`Math[`・`Math?.[` の添字、`Date[` の添字。
+      - SEC-08（LINT-09）: `setHTMLUnsafe`・`parseHTMLUnsafe`・`setHTML`（D1）。
+      - SPEC-08（LINT-07）: test/unit で、文字列のリテラルでない引数の動的 `import(` を誤りにする。例外は `test/unit/app.boot.test.js` の 1 本だけで、定数 1 か所に置く。test/unit から `node:` の組み込みは許す。
+      - TL-04（LINT-07）: `src/**/*.calc.js` を純粋な層にする。許すのは、そのファイルの層の行と純粋な層の行の両方が許すものだけ（guidelines §5.2）。`src/portrait/render.js` の行（core・config・data・portrait）は今のまま。依存方向の手書きの表のテストも直す。
+      - AC-09（対象の範囲）: `LINT_SCOPE` を、`src/**` と `tsconfig.node.json` の include（`tools/**/*.mjs`・`tools/**/*.js`・`test/**/*.mjs`・`test/**/*.js`・`playwright.config.mjs`）にそろえる。exclude は今と同じ。テストは include と exclude の両方の一致を見る。
+      - `tools/` の下に新しいフォルダの道具を足すときは、`.gitattributes` にも `eol=lf` の行を足す（今は `tools/sim/**` だけ。AC-T1a-02）。
+    - 許されたパスの目安（args はサブPM）: `tools/check*.mjs`（`check_dist.mjs` を含む）、`test/tools/check*.test.js`・`test/tools/build.check.test.js`・`test/tools/fixtures/check/**`。
+    - src・tools/build.mjs・gate.mjs は触らない。T1b などのファイルが新しい規則に当たったら、直さずに申告する（直すかどうかはテックリードが決める）。
+  - 順序: T1a-1 → T1a-2 → T1b → T1a-3 → T1c-1（LINT-08 の決定性の検査はコアを書く前に、DOM と platform の網は T1c-1 の前にそろえる。S-016）。
 - `app/boot.js`（最小）: `performance.mark('boot:start')` → `#app` にタイトルの仮画面（アプリ名と版。文言は `data/strings_ja.js`。画面の作りは仮で、T4 で作り直す）→ `performance.mark('app:ready')`。T1c が env・viewport・kv・ImageStore のプローブ・`__game` をこの間に差し込む。
 
 ### 1.2 受け入れ基準
@@ -41,6 +59,8 @@
 | AC-T1a-11 | `--dev` のビルドにはライブリロードのスクリプトと `connect-src 'self'` が入り、本番のビルドには `__reload`・`EventSource`・`connect-src 'self'` が無い（`lint` が検査）。注（v0.9.6。T1a-2）: `--dev` の既定の出力先は `out/dev/`（`dist/` に書かない。開発用のビルドが dist に残って配置されないように。SEC-07）。`--out <dir>` で変えられる |
 | AC-T1a-12 | `.gitignore` に `node_modules/`・`dist/`・`coverage/`・`test-results/`・`playwright-report/`・`.devcert/`・`out/`（見本帳など道具の出力の置き場。D-064）がある。`.gitattributes` が上の内容。`git status` に生成物が出ない |
 | AC-T1a-13 | **並行の実行に耐える**（実装のワークフローでレビュアーが作業用のコピーで同時に回すため）: E2E のサーバーのポートは環境変数 `E2E_PORT` で変えられ、Playwright の `webServer.reuseExistingServer` は false（そのポートに別のサーバーがいたら、古いビルドを試さずに失敗して知らせる）。`npm run check -- --skip=e2e`（または環境変数 `CHECK_SKIP=e2e`）で E2E の段を飛ばし、段の表に「省略」と出る。`coverage/`・`test-results/` はリポジトリの中の決まった場所に出す（コピーごとに分かれる） |
+| AC-T1a-14 | **T1a-3 ① 分ける**（v0.9.9）: 次の 3 つを満たす。① `tools/check.mjs`・`check_lex.mjs`・`check_graph.mjs` と、分けたテストのファイルがどれも 600 行以下で、`npm run lint` の LINT-11 の警告が 0 件 ② 分けた直後（② の前）の `npm test` の件数と名前の一覧が、分ける前と同じ。返り値に前後の一覧の差（空）を付ける ③ dist の SHA-256（`SOURCE_DATE_EPOCH` を固定）が T1a-3 の前後で同じ |
+| AC-T1a-15 | **T1a-3 ② 網**（v0.9.9）: 次の入力が、それぞれの規則で落ちるか通るかをテストで確かめる。期待は手で書く（定数から作らない）。**落ちる**: JS の文字列の `'\\\\evil.example'`・`'/\\evil.example'`（実行時の `\\`・`/\`）、`m.httpEquiv = 'refresh'`、`el.setAttribute('http-equiv', x)`、`new Date;`、`Math['random']()`、`el.setHTMLUnsafe(s)`、`Document.parseHTMLUnsafe(s)`、test/unit の `await import(url)`（例外のファイル以外）、`src/platform/x.calc.js` から `src/platform/kv.js` の import、`src/ui/x.calc.js` から `src/platform/` の import。**通る**: `new RegExp('\\d+')`・`'\\p{L}'`・`'C:\\temp'`、`test/unit/app.boot.test.js` の計算した URL の import、test/unit からの `node:fs`、`src/platform/x.calc.js` から `src/core/types.js`、`src/ui/x.calc.js` から `src/core/` の import。**dist の側**: AC-05 と SEC-05 の形を dist の script に入れたものがソースと同じ結論になり、script の外（HTML の部分）の `\\evil.example`（書いたとおりの 2 文字）は落ちる。**範囲**: `isLintTarget` が `tools/lib/a.mjs`・`tools/x.js` で true、`tools/model_check/x.mjs` で false |
 
 ### 1.3 トレース（REQ・GDD の受け入れ基準）
 REQ-008（単一 HTML。SC-01）・REQ-009（外部通信ゼロ。SC-01・02、共通フィクスチャ）・REQ-010（Node・esbuild）・REQ-031（下限。tsc の lib・SC-06）・REQ-042（ホーム画面の meta。SC-03）・REQ-044（LAN サーバー）・REQ-045（file://。file-chromium のスモーク）・REQ-025・050（音声・画像ファイルを使わない。LINT-04）・REQ-038（ホバーに頼らない。LINT-05）。06 §5.3（`check` の構成）・§9（外部通信の多層）・§13.3（SC-01〜06）。dor_backlog §1 **DATA-12**（§1.4 の LINT-01 の追加と LINT-13）。
@@ -55,16 +75,16 @@ REQ-008（単一 HTML。SC-01）・REQ-009（外部通信ゼロ。SC-01・02、�
 | LINT-04 | dist に音声・画像ファイルが無い（アイコンの PNG を除く） | 旧 SC-04 |
 | LINT-05 | `:hover` だけで表示が変わる CSS の規則（`@media (hover:hover)` の外の `:hover`）、`dblclick` の購読、`contextmenu` を使う処理（`preventDefault` だけは許す） | 旧 SC-05、03 §11.4 |
 | LINT-06 | 下限で使えない API（guidelines §2.2 の表） | 旧 SC-06、§2.2 |
-| LINT-07 | 依存方向と循環（esbuild の metafile の import グラフ。guidelines §5.2 の表） | §5.2 |
-| LINT-08 | core・match・portrait（`render.js` 以外）・`*.calc.js` の禁止 API（`window`・`document`・`navigator`・`localStorage`・`indexedDB`・`performance`・`Date.now`・`new Date(`・`Math.random`・超越関数・`**`・`localeCompare`・`Intl.`・`toLocaleString`）。**例外は `core/text.js` の `Intl.Segmenter` と `normalize` だけ**（P1-A_tasks §8 ③） | §5.2、03 §3.2 |
-| LINT-09 | `innerHTML`・`outerHTML`・`insertAdjacentHTML`・`document.write`・`createContextualFragment`・`DOMParser`（D1）、インラインのイベント属性・`javascript:`・`target=_blank`（D4）、`postMessage`・`message` の購読（D5） | §4.3 |
+| LINT-07 | 依存方向と循環（esbuild の metafile の import グラフ。guidelines §5.2 の表）。**v0.9.9（T1a-3）**: `src/**/*.calc.js` は層の行と純粋な層の行の両方が許すものだけ、test/unit の非リテラルの動的 `import(` は誤り（例外は `app.boot.test.js` だけ） | §5.2 |
+| LINT-08 | core・match・portrait（`render.js` 以外）・`*.calc.js` の禁止 API（`window`・`document`・`navigator`・`localStorage`・`indexedDB`・`performance`・`Date.now`・`new Date(`・`Math.random`・超越関数・`**`・`localeCompare`・`Intl.`・`toLocaleString`）。**例外は `core/text.js` の `Intl.Segmenter` と `normalize` だけ**（P1-A_tasks §8 ③）。**v0.9.9（T1a-3）**: 括弧の無い `new Date`、`Math[`・`Date[` の添字も | §5.2、03 §3.2 |
+| LINT-09 | `innerHTML`・`outerHTML`・`insertAdjacentHTML`・`document.write`・`createContextualFragment`・`DOMParser`・**`setHTMLUnsafe`・`parseHTMLUnsafe`・`setHTML`**（D1。v0.9.9、T1a-3）、インラインのイベント属性・`javascript:`・`target=_blank`（D4）、`postMessage`・`message` の購読（D5） | §4.3 |
 | LINT-10 | `eval`・`new Function`・文字列の `setTimeout`/`setInterval` | §4.2 |
 | LINT-11 | default export の禁止（**例外は `playwright.config.mjs` だけ**。Playwright が default export を読むため。例外の一覧は `check.mjs` の定数 1 か所。v0.9.6）、`console.*` の直接呼び出しの禁止（`tools/`・`test/` を除く）、ファイルの行数（600 行で警告） | §5.1・§5.7、03 §13 規約 2 |
 | LINT-12 | `ui/`・`audio/` から `match/runner.js` の import の禁止（T-13）、`src/app/`・`src/ui/` での `choices:'off'` の禁止（03 §3.3） | §6.5、03 §3.3 |
 | LINT-13 | 名前の入力欄（`h('input'` で `type` が text のもの）に `spellcheck="false"`・`autocomplete="off"`・`autocapitalize="off"` がある（**DATA-12**。入力欄は T8a で作るので、T1a は規則とテストだけ） | dor_backlog DATA-12、guidelines §4.3 |
 | LINT-14 | `// @ts-check` が全 `.js` の先頭にある、`@ts-ignore` が無い | §5.4 |
 | LINT-15 | dist のサイズ予算（AC-T1a-05）と、本番のビルドに開発用の物（`__reload`・`EventSource`・`connect-src 'self'`）が無い（AC-T1a-11） | §1.1、§10 ③ |
-- **対象の範囲**（lint の規則と `tsconfig.node.json` の共通）: `src/**`・`test/**`・`tools/*.mjs`・`tools/sim/**`（T2d）。`tools/model_check/`・`tools/workflows/`・`tools/pmo/`・`tools/handover/`（既存の道具。試作・ワークフローの台本・PMO の補助で、規約の対象外）と、lint の規則のテスト用のわざと違反した入力（`test/tools/fixtures/check/**`）を除く。対象外を指定するのは 1 か所（`tools/budget.mjs` の隣の設定か `check.mjs` の先頭の定数）にし、tsconfig の `exclude` と同じ一覧にする。**v0.9.6**: 範囲に根の `playwright.config.mjs` を足す（`tsconfig.node.json` の include と同じにする）。
+- **対象の範囲**（lint の規則と `tsconfig.node.json` の共通）: `src/**`・`test/**`・`tools/*.mjs`・`tools/sim/**`（T2d）。`tools/model_check/`・`tools/workflows/`・`tools/pmo/`・`tools/handover/`（既存の道具。試作・ワークフローの台本・PMO の補助で、規約の対象外）と、lint の規則のテスト用のわざと違反した入力（`test/tools/fixtures/check/**`）を除く。対象外を指定するのは 1 か所（`tools/budget.mjs` の隣の設定か `check.mjs` の先頭の定数）にし、tsconfig の `exclude` と同じ一覧にする。**v0.9.6**: 範囲に根の `playwright.config.mjs` を足す（`tsconfig.node.json` の include と同じにする）。**v0.9.9（T1a-3、AC-09）**: 範囲は `src/**` と `tsconfig.node.json` の include（`tools/**/*.mjs`・`tools/**/*.js` を含む）にそろえ、テストで include と exclude の両方の一致を見る。
 - **規則ごとの対象**（v0.9.6）: 製品のコードの規則（LINT-01〔ソースの分〕・05・06・08・09・10・12・13）は `src/**` の外に当てない（範囲の上限。LINT-08・12・13 などは各行に書いた、より狭い範囲のまま）。道具とテストは Node で動き、`http://127.0.0.1` などを正当に使うため。規約の規則（LINT-11・14）は対象の範囲の全部。T1a-1 のファイルが新しい規則に当たったら、ファイルを直す（規則を緩めるときは申告する）。
 - 検査は正規表現か esbuild の構文の情報で行い、依存を足さない（ADR-0008）。誤検知を避けるため、コメントと文字列の中を除いてから見る規則（LINT-08・LINT-10 など）と、文字列の中も見る規則（LINT-01 の URL）を分ける。
 
@@ -167,7 +187,8 @@ U1 境界値（0・0xFFFFFFFF・`MAX_SAFE_INTEGER`・空文字・64/65 文字・
 - **実装の単位**（T1a と同じく 2 回に分ける。受け入れ基準は変えない）:
   - **T1c-1 ブラウザの基盤と自己診断**: `src/platform/**`（env・viewport・kv・lifecycle・images のプローブ）、`src/app/errors.js`・`log.js`・`debug.js`・`selftest.js`、`src/audio/probe.js`、`src/config/storage.js` の雛形、それぞれのユニットと E2E。**v0.9.6 で足したもの**: buildTime の決め方と dist への埋め込み・define の型の宣言（`tools/build.mjs`・`src/types/globals.d.ts`・`src/config/build_info.js`・tsconfig.core・web）、共通フィクスチャの WebRTC の網（`test/e2e/fixtures.mjs`）。AC-T1c-01〜08・11・14〜17。
   - **T1c-2 実機の準備**: `tools/devcert.mjs`、`tools/serve.mjs` の `--https`・`--cert-dir`・`--ca`、`tools/dev.mjs`、`test/tools/devcert.test.js`・`serve` の https のテスト、`docs/tech/device_setup.md`、`docs/test_reports/spike_P1-A.md`（T1c-1 の自己診断を PC で回した結果）。**v0.9.6 で足したもの**: `serve.mjs` の `--root` の制限（AC-T1c-18）。AC-T1c-09・10・12・13・18。
-  - 順序: T1b → T1c-1 → T1c-2（S-009 の順の更新はサブPM）。
+  - 順序: T1b → T1a-3 → T1c-1 → T1c-2（S-016）。
+  - **自己診断の「決定性」の期待値の置き場**（v0.9.9。T1a-2 のレビュー §5.3）: src から `.json` を束ねると LINT-07 の誤りになる（T1a-1 のレビュー SEC-04）。そのため、自己診断に要るゴールデン値は src の .js の定数に置く（例 `src/app/selftestGolden.js`。T1c-1）。unit test で `test/fixtures/golden_rng.json` の同じ項目と一致することを確かめ、JSON は束ねない。
 
 ### 3.2 受け入れ基準
 | ID | 基準 |
@@ -258,3 +279,4 @@ REQ-009（外部通信ゼロ・オフライン。QE-16 の起動版）、REQ-031
 | 2026-12-05 04:54 | v0.9.6 | T1a-1 のコードレビュー（`docs/tech/reviews/code_T1a-1_2026-12-05.md`。承認・条件付き充足）の決定を反映。§1.1: T1a-2 の範囲に ①〜⑦（build.mjs を `tools/check_dist.mjs`・`tools/entry.mjs` に分ける、`<!--` で止める、script の本文の NUL・`<!--`、LINT-01 の一覧〔guidelines §4.1 N2 v1.5〕の共有、`--dev` の出力先 `out/dev/`、`playwright.config.mjs` の例外、TL-01）。§1.2: AC-T1a-02（buildTime の決定性は T1a の間は build-report で見る）・AC-T1a-03（`<!--` は置換せずビルドで止める）・AC-T1a-07（根が git の作業ツリーの外なら full、git の無いコピーは T1c-1 まで `SOURCE_DATE_EPOCH` が要る）・AC-T1a-11（`--dev` の出力先）の注。§1.4: LINT-01・02・11 の追加、範囲に `playwright.config.mjs`、規則ごとの対象。§1.6 のテスト観点。§3: AC-T1c-16（buildTime の退避と dist への埋め込み、define の型の宣言）・17（E2E の WebRTC の網）を T1c-1 に、AC-T1c-18（serve の `--root` の制限）を T1c-2 に。§3.8 に質問の答え。**受け入れ基準の読み方の変更と T1c への追加はリードQA の確認待ち**（DoD の確認のときに） |
 | 2026-12-05 07:20 | v0.9.7 | サブPM の提案で、T1b の起動の args（19093c5）の notes に書いた細目を §2.1 にも写した。どれも F1 で凍結される形なので、T1b の DoD と T2a 以降が読む仕様から抜けないようにした。写したのは、16 進の形、不正な引数、`normalizeName` の読み方（空白・孤立したサロゲート・書記素の境界で切る・ロケール）、`config/` の雛形 9 つと export の名前、`golden.mjs` の出力、`TEST_TIER` と `types.test.js`。受け入れ基準は変えていない |
 | 2026-12-05 07:26 | v0.9.8 | リードQA の T1b の DoR の読み直し（0778b97、条件付き通過）を反映した。**M-5**: `normalizeName` の順序を「除く → NFC → 空白 → 切る」にした（§2.1 の細目 ⓪。guidelines v1.5 の追補 2 で D3 も直し、ADR-0009 の要約も合わせた）。AC-T1b-08 に、手で書いた 6 例（出力が NFC で冪等）、出力が NFC であること、孤立したサロゲートが無いことを足した。性質テストの入力に、除く文字・結合文字・空白を多めに混ぜた列を足した。**m-10**: `int` の境界が安全な整数でないときと、幅が 2^32 を超えるときも `InvariantError` にし（§2.1 の細目）、AC-T1b-05 に不正な引数と幅の境界（2^32 は通る、2^32＋1 は投げる）を足した |
+| 2026-12-05 09:57 | v0.9.9 | T1a-2 のコードレビュー（`docs/tech/reviews/code_T1a-2_2026-12-05.md` §3〜§5）と S-016 から直した。§1.1 に T1a-3（道具の直し: ① check.mjs と check.test.js を振る舞いを変えずに分ける〔TL-03〕② AC-05・06・09、SEC-05・08、SPEC-08、TL-04 の網）と AC-T1a-14・15 を足し、順序を T1b → T1a-3 → T1c-1 にした。§1.4 の LINT-07・08・09 と対象の範囲に v0.9.9 の注を付けた。§3 に順序と、自己診断の決定性の期待値の置き場（src の .js の定数。JSON は束ねない）を足した |
