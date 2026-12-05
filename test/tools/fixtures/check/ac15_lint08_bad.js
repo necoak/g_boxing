@@ -29,3 +29,4 @@ const n1 = 1.
 globalThis['Math'].random();
 const n2 = 2./*
 */globalThis.Math.random();
+const parts = [...normalize(x)];

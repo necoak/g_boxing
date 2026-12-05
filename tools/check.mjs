@@ -8,32 +8,34 @@
 //   - コメントだけを除いた形（文字列の中も見る）: LINT-05（イベント名）・09・12・13
 //   - コメントと文字列（と正規表現の中身）を除いた形: LINT-06・08・10・11（default export・console）
 // 規則ごとの対象（T1_spec §1.4 v0.9.6）: 製品のコードの規則（LINT-01・05・06・08・09・10・12・13）は src/** の外に当てない
-// （LINT-08 は core・match・portrait〔render.js 以外〕・*.calc.js だけ、LINT-12 は ui・audio・app の該当の所だけ）。
-// 規約の規則（LINT-11・14）は対象の範囲の全部。LINT-07 は src/** と test/unit/** の import。
+// （LINT-08 は純粋な層〔config・data・core・match・portrait（render.js 以外）・*.calc.js〕だけ、LINT-12 は ui・audio・app の
+// 該当の所だけ）。規約の規則（LINT-11・14）は対象の範囲の全部。LINT-07 は src/**・test/unit/**・test/helpers/** の import。
 // 字句を読み切れない所（閉じないコメント・文字列・テンプレート）は LINT-14 の誤りにする（後ろの規則が黙って効かなく
 // ならないように）。LINT-12 は指定子の文字に加えて、esbuild が解決した後の行き先でも見る（拡張子を省いた import）。
 // esbuild が束ねるのに lint の対象の外のファイル（.cjs・.json など）は LINT-07 の誤り（中身がどの規則にも掛からないので）。
 // T1a-3 ① で 3 つに分けた（TL-03）: 字句は tools/check_lex.mjs、層（LINT-07 の依存方向と循環・LINT-08 の純粋な層）は
 // tools/check_graph.mjs。ここは対象の範囲・規則の表・ファイルごとの規則の当て方・全体と表示を持つ。
+// T1a-4 ① で、LINT-01 の一覧と照合を tools/check_external.mjs（check_dist.mjs から）に、CSS と HTML の字句を
+// tools/check_html.mjs（check_lex.mjs から）に分けた。T1a-4 ② の網（T1_spec §1.1 の T1a-4 ②）は、LINT-01 の形の和と E が
+// check_external.mjs、F・G・H の語・N・§6 の LINT-08 が check_graph.mjs、D・I・§6 の LINT-10・H の指示と .mjs がここ。
 //
 // 使い方: node tools/check.mjs [--root <dir>]（--root はテストで小さなプロジェクトを検査するときだけ）
 
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { scanExternal } from './check_dist.mjs';
-import { RUNNER_MESSAGE, assertSlashPath, isRunnerSpecifier, lintImportGraph, pureApiHits } from './check_graph.mjs';
+import { htmlExternalHits, jsExternalHits, scanExternal, urlPartAssignments } from './check_external.mjs';
 import {
-  hoverOutsideMedia,
-  htmlStyleHovers,
-  jsRuntimeView,
-  lineFinder,
-  scanCss,
-  scanJs,
-  scanTable,
-  stripHtmlComments,
-  tsIgnoreDirectives,
-} from './check_lex.mjs';
+  RUNNER_MESSAGE,
+  assertSlashPath,
+  isPureModule,
+  isRunnerSpecifier,
+  lintImportGraph,
+  pureApiHits,
+  testImportHits,
+} from './check_graph.mjs';
+import { hoverOutsideMedia, htmlStyleHovers, pointerOnlyEvents, scanCss, stripHtmlComments } from './check_html.mjs';
+import { lineFinder, literalValues, scanJs, scanTable, subscriptKeys, tsDirectives } from './check_lex.mjs';
 import { isMainEntry } from './entry.mjs';
 
 /** リポジトリの根（このファイルの 1 つ上）。 */
@@ -187,13 +189,17 @@ export const LOWER_BOUND_FORBIDDEN = Object.freeze([
 
 /**
  * LINT-09: 文字列を HTML として入れる API（D1）、インラインのイベント属性・javascript:・target=_blank（D4）、postMessage（D5）。
+ * 文字列の中も見る（コメントだけを除いた形。T1a-4 でもこのまま。リードQA の m-26: 文の中の語に当たるのは誤検知の側）。
+ * T1a-4 の D（Q-4）: document.write は "?." の形と呼ばない参照（document.write.call・document.write?.(）も、document の
+ * 直後の添字（[・?.[）はキーによらず誤り（document['write'](s)。document を変数に入れてから write を呼ぶ形は既知の見逃し）。
  * @type {RuleTable}
  */
 export const DOM_FORBIDDEN = Object.freeze([
   [/\binnerHTML\b/, 'innerHTML'],
   [/\bouterHTML\b/, 'outerHTML'],
   [/\binsertAdjacentHTML\b/, 'insertAdjacentHTML'],
-  [/\bdocument\s*\.\s*write(?:ln)?\s*\(/, 'document.write'],
+  [/\bdocument\s*\??\.\s*write(?:ln)?\b/, 'document.write'],
+  [/(?<![\w$])document\s*(?:\?\.\s*)?\[/, 'document の添字（キーによらない）'],
   [/\bcreateContextualFragment\b/, 'createContextualFragment'],
   [/\bDOMParser\b/, 'DOMParser'],
   [/\bsetAttribute(?:NS)?\s*\(\s*(?:[^,()]*,\s*)?['"`]on[a-z]+['"`]/i, 'インラインのイベント属性'],
@@ -208,6 +214,19 @@ export const DOM_FORBIDDEN = Object.freeze([
 ]);
 
 /**
+ * LINT-09・LINT-10 の API の名前（T1a-4 の D。一覧はこれで閉じる。write は kv などの操作の名前と重なるので入れない）。
+ * 文字列のリテラル（タグの無いテンプレートを含む）の戻した値が、ここの名前と一致したら誤り（el['inner\x48TML']・
+ * const k = 'innerHTML'）。文の中の語（'innerHTML を使わない'）には、この規則は当たらない。
+ */
+export const API_NAME_RULES = /** @type {Readonly<Record<string, string>>} */ (
+  Object.freeze({
+    ...{ innerHTML: 'LINT-09', outerHTML: 'LINT-09', insertAdjacentHTML: 'LINT-09', createContextualFragment: 'LINT-09' },
+    ...{ DOMParser: 'LINT-09', setHTMLUnsafe: 'LINT-09', parseHTMLUnsafe: 'LINT-09', setHTML: 'LINT-09' },
+    ...{ postMessage: 'LINT-09', eval: 'LINT-10', Function: 'LINT-10' },
+  })
+);
+
+/**
  * LINT-10: 文字列をコードとして動かすもの（guidelines §4.2）。コメントと文字列の中身を除いて見る（引用符は残る）。
  * eval は呼び出しでない参照（(0, eval)(s)・window.eval）も、Function は globalThis. などの付いた形も拾う（BREAK-09）。
  * @type {RuleTable}
@@ -216,48 +235,12 @@ export const EVAL_FORBIDDEN = Object.freeze([
   [/(?<![\w$.])(?:(?:window|self|globalThis)\s*\??\.\s*)*eval\b/, 'eval'],
   [/(?<![\w$.])(?:(?:window|self|globalThis)\s*\??\.\s*)*Function\s*\(/, 'new Function'],
   [/\bset(?:Timeout|Interval)\s*\(\s*['"`]/, '文字列の setTimeout・setInterval'],
+  [/\.\s*constructor\s*\??\.\s*constructor\b/, 'constructor.constructor（Function に届く。T1a-4 の I）'],
 ]);
-
-/** LINT-05: contextmenu の購読で許す形（preventDefault だけを呼ぶ関数。03 §11.4）。 */
-const PREVENT_DEFAULT_ONLY = (() => {
-  const param = String.raw`([A-Za-z_$][\w$]*)`; // 引数の名前（\1 で本体と結ぶ）
-  const call = String.raw`\1\s*\.\s*preventDefault\s*\(\s*\)`;
-  const block = String.raw`\{\s*${call}\s*;?\s*\}`;
-  return Object.freeze([
-    new RegExp(String.raw`^\(\s*${param}\s*\)\s*=>\s*(?:${block}|${call})`),
-    new RegExp(String.raw`^${param}\s*=>\s*(?:${block}|${call})`),
-    new RegExp(String.raw`^function\s*[\w$]*\s*\(\s*${param}\s*\)\s*${block}`),
-  ]);
-})();
 
 // ---------------------------------------------------------------------------------------------
 // ファイルごとの規則
 // ---------------------------------------------------------------------------------------------
-
-/**
- * LINT-05 の JS: dblclick の購読と、preventDefault だけではない contextmenu の処理。
- * @param {string} code コメントを除いた JS（文字列は残す）
- * @returns {{index: number, label: string}[]}
- */
-function pointerOnlyEvents(code) {
-  /** @type {{index: number, label: string}[]} */
-  const hits = [];
-  for (const m of code.matchAll(/\bondblclick\b|['"`]dblclick['"`]/g)) {
-    hits.push({ index: m.index ?? 0, label: 'dblclick の購読' });
-  }
-  for (const m of code.matchAll(/['"`]contextmenu['"`]|\boncontextmenu\b/g)) {
-    const index = m.index ?? 0;
-    const rest = code.slice(index + m[0].length);
-    const lead = (m[0].startsWith('on') ? /^\s*=(?!=)\s*/ : /^\s*,\s*/).exec(rest);
-    const handler = lead ? rest.slice(lead[0].length) : '';
-    const isPreventOnly = PREVENT_DEFAULT_ONLY.some((re) => {
-      const h = re.exec(handler);
-      return h !== null && /^\s*(?:[,);}]|$)/.test(handler.slice(h[0].length));
-    });
-    if (!isPreventOnly) hits.push({ index, label: 'contextmenu を使う処理（preventDefault だけは許す）' });
-  }
-  return hits;
-}
 
 /**
  * LINT-12: ui・audio から match/runner.js の import（T-13）。import・export の from と副作用の import を読む。
@@ -351,12 +334,34 @@ function nameInputs(view) {
 }
 
 /**
+ * T1a-4 の D と I（LINT-09・LINT-10）: 文字列のリテラル（タグの無いテンプレートを含む）の戻した値が API_NAME_RULES の名前と
+ * 一致するもの（el['inner\x48TML']・const k = 'ev\x61l'）と、添字のキーが 'constructor' のもの（o['constructor']['constructor']
+ * で Function に届く。変数を経由する形は既知の見逃し）。LINT-09 の名前を書いたとおりに書いた文字列（'innerHTML'）は、
+ * DOM_FORBIDDEN の行（文字列の中も見る）がすでに数えるので、ここでは数えない（1 か所に 1 件）。
+ * @param {JsView} view
+ * @returns {{rule: string, index: number, label: string}[]}
+ */
+function apiNameHits(view) {
+  /** @type {{rule: string, index: number, label: string}[]} */
+  const hits = [];
+  for (const { start, raw, value } of literalValues(view)) {
+    if (!Object.hasOwn(API_NAME_RULES, value) || (API_NAME_RULES[value] === 'LINT-09' && raw === value)) continue;
+    hits.push({ rule: API_NAME_RULES[value], index: start, label: `文字列の値が API の名前（'${value}'。添字・変数で呼ぶ形）` });
+  }
+  for (const { start, key } of subscriptKeys(view)) {
+    if (key === 'constructor') hits.push({ rule: 'LINT-10', index: start, label: "添字のキー 'constructor'（Function に届く）" });
+  }
+  return hits;
+}
+
+/**
  * 検査の結果を 1 件ずつ足す関数（行は位置から数える。位置が負なら 0 行目＝ファイル全体）。
  * @typedef {(rule: string, index: number, message: string, level?: 'error' | 'warn') => void} AddFinding
  */
 
 /**
- * 1 ファイルを検査する（LINT-07 を除く全部。LINT-07 は lintImportGraph で、test/unit の動的 import( の引数だけはここで見る）。
+ * 1 ファイルを検査する（LINT-07 を除く全部。LINT-07 は lintImportGraph で、test/unit・test/helpers の動的 import( の引数と
+ * createRequire・require( だけはここで見る）。
  * @param {string} rel 根からの相対（'/' 区切り。規則の対象を決める。"\" 区切りは RangeError。AC-07）
  * @param {string} rawText
  * @returns {CheckFinding[]}
@@ -380,18 +385,18 @@ export function lintFile(rel, rawText) {
   const lineCount = text.endsWith('\n') ? text.split('\n').length - 1 : text.split('\n').length;
   if (lineCount > MAX_FILE_LINES) add('LINT-11', -1, `${lineCount} 行（${MAX_FILE_LINES} 行を超えた。分割を検討する）`, 'warn');
   if (view) lintAnyJs(rel, text, view, add);
-  if (view && rel.startsWith('test/unit/') && !DYNAMIC_IMPORT_ALLOWED.includes(rel)) {
-    for (const at of computedImports(view.bare)) add('LINT-07', at, COMPUTED_IMPORT_MESSAGE);
+  // LINT-07 の test/unit・test/helpers（T1a-4 の F）: 計算した import( と createRequire・require(
+  for (const hit of view ? testImportHits(rel, view.bare, DYNAMIC_IMPORT_ALLOWED.includes(rel)) : []) {
+    add('LINT-07', hit.index, hit.message);
   }
   if (!rel.startsWith('src/')) return findings;
 
   // ここから製品のコードの規則（src/** だけ）。LINT-01 は、JS の本文を実行時の文字にした形（文字列のエスケープを戻した形。
-  // URL の形は正規表現の中身を除き、API・入口の行は残す）で、HTML と CSS は書いたとおりの形で見る（guidelines §4.1 N2 ③ の注）
-  const runtime = view ? jsRuntimeView(text, view) : null;
-  const external = runtime?.withRegex ?? css?.code ?? html ?? '';
-  for (const hit of scanExternal(external, { urlText: runtime?.text })) {
-    add('LINT-01', runtime ? runtime.toSource(hit.index) : hit.index, hit.message);
-  }
+  // URL の形は正規表現の中身を除き、API・入口の行は残す）と T1a-4 ② の形の和で、HTML は書いたとおりの形と文字参照を戻した
+  // 形の和で、CSS は書いたとおりの形で見る（guidelines §4.1 N2 ③ の注）
+  if (ext === '.mjs') add('LINT-14', -1, 'src の下の .mjs（tsc の 3 つの設定は .js だけを見るので、型の網の外になる。T1a-4 の H）');
+  const external = view ? jsExternalHits(text, view) : css ? scanExternal(css.code) : html ? htmlExternalHits(html) : [];
+  for (const hit of external) add('LINT-01', hit.index, hit.message);
   if (css) for (const at of hoverOutsideMedia(css.bare)) add('LINT-05', at, HOVER_MESSAGE);
   if (html) {
     for (const at of htmlStyleHovers(html)) add('LINT-05', at, HOVER_MESSAGE);
@@ -403,26 +408,6 @@ export function lintFile(rel, rawText) {
 
 /** LINT-05 の :hover の文言。 */
 const HOVER_MESSAGE = '@media (hover: hover) の外の :hover';
-
-/** LINT-07 の test/unit の動的 import( の文言。 */
-const COMPUTED_IMPORT_MESSAGE =
-  '文字列のリテラルでない引数の動的 import(（静的なグラフに出ない。例外は DYNAMIC_IMPORT_ALLOWED だけ。guidelines §5.2）';
-
-/**
- * LINT-07 の test/unit: 引数が文字列のリテラル（'…'・"…"・${ の無いテンプレート）でない動的 import( の位置。
- * bare では文字列の中身が空白なので、引用符の間が空白だけで、直後が "," か ")" ならリテラル。
- * @param {string} bare
- * @returns {number[]}
- */
-function computedImports(bare) {
-  /** @type {number[]} */
-  const hits = [];
-  for (const m of bare.matchAll(/(?<![\w$.])import\s*\(/g)) {
-    const rest = bare.slice((m.index ?? 0) + m[0].length);
-    if (!/^\s*(['"`])\s*\1\s*[,)]/.test(rest)) hits.push(m.index ?? 0);
-  }
-  return hits;
-}
 
 /**
  * どの JS にも当てる規則（LINT-11 の default export・console、LINT-14）。
@@ -446,8 +431,13 @@ function lintAnyJs(rel, text, view, add) {
   const lines = text.split('\n');
   const first = (lines[0].startsWith('#!') ? lines[1] : lines[0]) ?? '';
   if (first.trim() !== '// @ts-check') add('LINT-14', 0, '先頭の行が // @ts-check でない（guidelines §5.4）');
-  for (const at of tsIgnoreDirectives(view.comments)) {
+  for (const at of tsDirectives(view.comments, 'ts-ignore')) {
     add('LINT-14', at, '@ts-ignore がある（@ts-expect-error に理由のコメントを付ける。guidelines §5.4）');
+  }
+  // T1a-4 の H: tsc の型の網（純粋な層の DOM・Node の名前）を黙らせない
+  for (const at of tsDirectives(view.comments, 'ts-nocheck')) add('LINT-14', at, '@ts-nocheck がある（型の網を外す）');
+  for (const at of isPureModule(rel) ? tsDirectives(view.comments, 'ts-expect-error') : []) {
+    add('LINT-14', at, '純粋な層の @ts-expect-error（tsc を黙らせて決定性の網を抜けない。テストは使ってよい）');
   }
   for (const p of view.problems) add('LINT-14', p.index, p.message);
 }
@@ -468,9 +458,13 @@ function lintSrcJs(rel, view, add) {
   for (const m of view.code.matchAll(/\bRegExp\s*\([^()]*,\s*(['"`])[a-z]*v[a-z]*\1\s*\)/g)) {
     add('LINT-06', m.index ?? 0, '下限で使えない API: 正規表現の v フラグ');
   }
+  for (const hit of urlPartAssignments(view)) add('LINT-01', hit.index, hit.message);
   for (const hit of pureApiHits(rel, view)) add('LINT-08', hit.index, `純粋なモジュールで禁止の API: ${hit.label}`);
   for (const hit of scanTable(view.code, DOM_FORBIDDEN)) add('LINT-09', hit.index, hit.label);
-  for (const hit of scanTable(view.bare, EVAL_FORBIDDEN)) add('LINT-10', hit.index, hit.label);
+  // LINT-10 は、正規表現の中身を残した形にも当てる（レビュー §6。同じ所の同じ名前は 1 件）
+  const evals = [view.bare, view.bareKeepRegex].flatMap((t) => scanTable(t, EVAL_FORBIDDEN));
+  for (const hit of new Map(evals.map((h) => [`${h.index}\n${h.label}`, h])).values()) add('LINT-10', hit.index, hit.label);
+  for (const hit of apiNameHits(view)) add(hit.rule, hit.index, hit.label);
   for (const at of runnerImports(rel, view.code)) add('LINT-12', at, RUNNER_MESSAGE);
   if (rel.startsWith('src/app/') || rel.startsWith('src/ui/')) {
     for (const m of view.code.matchAll(/['"`]?\bchoices['"`]?\s*(?::|=(?!=))\s*(['"`])off\1/g)) {

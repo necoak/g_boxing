@@ -3,11 +3,14 @@
 // src の層（guidelines §5.2 の表の行）を決め、層に掛かる規則を見る: LINT-07（esbuild の metafile の import グラフで
 // 依存方向と循環）、LINT-08（純粋な層の禁止 API。どのファイルが純粋な層かを、依存方向と同じこのファイルで決める）、
 // LINT-12 の runner.js の import（解決した後の行き先）。check.mjs が import し、ここは check.mjs を import しない。
+// T1a-4 ② で網を足した（T1_spec §1.1 の T1a-4 ②）: F（test/helpers を test/unit と同じ規則に。createRequire・require( は
+// 誤り）、G（語の normalize と、添字のキー）、H（ES の lib の非決定的なもの）、N（config・data を純粋な層に）、レビュー §6
+// （LINT-08 を正規表現の中身を残した形にも当てる）。
 
 import * as esbuild from 'esbuild';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
-import { scanTable } from './check_lex.mjs';
+import { scanTable, subscriptKeys } from './check_lex.mjs';
 
 /**
  * 検査の結果の 1 件。
@@ -59,6 +62,8 @@ export const PURE_FORBIDDEN = Object.freeze([
   [/\*\*/, '**'],
   [/\blocaleCompare\b/, 'localeCompare'],
   [/\btoLocale(?:String|DateString|TimeString|UpperCase|LowerCase)\b/, 'toLocaleString'],
+  // ES の lib にあって tsc が止めない非決定的なもの（T1a-4 の H。DOM と Node の名前は tsc〔tsconfig.core.json〕が止める）
+  [asWord('WeakRef|FinalizationRegistry|SharedArrayBuffer|Atomics'), 'WeakRef・FinalizationRegistry・SharedArrayBuffer・Atomics'],
 ]);
 
 /**
@@ -77,26 +82,51 @@ const MATH_TRANSCENDENTAL = /^(?:exp|expm1|log|log10|log2|log1p|pow|hypot|cbrt|a
 export const PURE_TEXT_FILE = 'src/core/text.js';
 
 /**
- * LINT-08 を当てるファイルか（core・match・portrait〔render.js 以外〕・*.calc.js）。
+ * LINT-08 を当てるファイルか（純粋な層: config・data・core・match・portrait〔render.js 以外〕・*.calc.js）。config・data は
+ * T1a-4 の N で足した（core が import でき、tsc の core の設定も含む。読み込みの時に決まる値は決定性を壊す）。
  * @param {string} rel
  * @returns {boolean}
  */
 export function isPureModule(rel) {
   if (!assertSlashPath(rel).startsWith('src/') || !/\.m?js$/.test(rel)) return false;
-  if (rel.startsWith('src/core/') || rel.startsWith('src/match/') || rel.endsWith('.calc.js')) return true;
+  if (/^src\/(?:config|data|core|match)\//.test(rel) || rel.endsWith('.calc.js')) return true;
   return rel.startsWith('src/portrait/') && rel !== 'src/portrait/render.js';
 }
 
 /**
- * LINT-08 の当たり（純粋な層のファイルだけ）。並びは位置の順。
+ * LINT-08 の当たり（純粋な層のファイルだけ）。並びは位置の順。コメントと文字列を除いた形と、それに正規表現の中身を残した形
+ * （レビュー §6。"}" の後の "/" を正規表現と読み違えた範囲のコードも見る）の和に当て、同じ所の同じ名前は 1 件にする。
+ * 添字のキー（T1a-4 の G）も見る。
  * @param {string} rel
  * @param {import('./check_lex.mjs').JsView} view
  * @returns {{index: number, label: string}[]}
  */
 export function pureApiHits(rel, view) {
   if (!isPureModule(rel)) return [];
-  const hits = [...scanTable(view.bare, PURE_FORBIDDEN), ...pureGlobalHits(view.bare, rel === PURE_TEXT_FILE)];
-  return hits.sort((a, b) => a.index - b.index);
+  const isText = rel === PURE_TEXT_FILE;
+  const hits = [view.bare, view.bareKeepRegex].flatMap((t) => [...scanTable(t, PURE_FORBIDDEN), ...pureGlobalHits(t, isText)]);
+  hits.push(...pureKeyHits(view, isText));
+  /** @type {Map<string, {index: number, label: string}>} 同じ所の同じ名前は最初の 1 件 */
+  const unique = new Map();
+  for (const h of hits) if (!unique.has(`${h.index}\n${h.label}`)) unique.set(`${h.index}\n${h.label}`, h);
+  return [...unique.values()].sort((a, b) => a.index - b.index);
+}
+
+/** 添字のキーで禁止の名前（T1a-4 の G。点の形でもどの受け手でも禁止になる名前にそろえる。random・now・exp などは外す）。 */
+const PURE_KEY_FORBIDDEN = /^(?:(?:Math|Date|Intl|globalThis|self|global|localeCompare)$|toLocale)/;
+/** text.js の外で、添字のキーで禁止の名前。 */
+const PURE_KEY_TEXT_ONLY = /^(?:normalize|Segmenter)$/;
+
+/**
+ * LINT-08 の G: 添字（check_lex.mjs の subscriptKeys。配列のリテラルは添字ではない）のキーの文字列（戻した値）が禁止の名前。
+ * @param {import('./check_lex.mjs').JsView} view
+ * @param {boolean} isTextFile
+ * @returns {{index: number, label: string}[]}
+ */
+function pureKeyHits(view, isTextFile) {
+  return subscriptKeys(view)
+    .filter(({ key }) => key !== null && (PURE_KEY_FORBIDDEN.test(key) || (!isTextFile && PURE_KEY_TEXT_ONLY.test(key))))
+    .map(({ start, key }) => ({ index: start, label: `添字のキー '${key}'` }));
 }
 
 /** 直後の "." か "?." と名前（"?." は "." と同じに扱う）。 */
@@ -109,8 +139,8 @@ const SUBSCRIPT_AFTER = /^\s*(?:\?\.\s*)?\[/;
  * 所を 1 つずつ見て、使い方で表示の名前を決める（1 か所に 1 件）。プロパティの位置（o.Math.random()・g.global.Date.now()）
  * も同じに数える（② の前の表〔\bMath\s*\.\s*random など〕と同じく、前に "." があっても拾う。AC-03・BREAK-01）。
  * - Math: 直後が "." か "?." と MATH_ALLOWED の名前のときだけ通す（添字・分割代入・別名・引数など値として使う形は誤り）。
- * - Date: どの形も誤り。Intl: core/text.js の Intl.Segmenter だけ通す。.normalize: 呼ばない参照も含めて text.js だけ
- *   （スプレッドの "...normalize" は名前 normalize なので数えない）。
+ * - Date: どの形も誤り。Intl: core/text.js の Intl.Segmenter だけ通す。normalize: 語の normalize を、どの形でも text.js
+ *   だけ（.normalize・分割代入のキー・略記・別名・自前の関数の名前・スプレッドの "...normalize"。T1a-4 の G）。
  * @param {string} bare コメント・文字列を除いた JS
  * @param {boolean} isTextFile core/text.js か
  * @returns {{index: number, label: string}[]}
@@ -132,9 +162,7 @@ function pureGlobalHits(bare, isTextFile) {
     if (label) hits.push({ index, label });
   }
   if (!isTextFile) {
-    for (const m of bare.matchAll(/(?<!\.)\.\s*normalize(?![\w$])/g)) {
-      hits.push({ index: m.index ?? 0, label: 'normalize' });
-    }
+    for (const m of bare.matchAll(/(?<![\w$])normalize(?![\w$])/g)) hits.push({ index: m.index ?? 0, label: 'normalize' });
   }
   return hits;
 }
@@ -196,6 +224,7 @@ export function layerOf(rel) {
   const m = /^src\/(config|data|core|match|portrait|platform|audio|ui|app)\//.exec(rel);
   if (m) return rel.endsWith('.calc.js') ? `${m[1]}Calc` : m[1];
   if (rel.startsWith('test/unit/')) return 'testUnit';
+  if (rel.startsWith('test/helpers/')) return 'testHelpers'; // test/unit と同じ行（T1a-4 の F。guidelines §5.2 v1.7）
   return 'unknown';
 }
 
@@ -233,7 +262,11 @@ const ALLOWED_IMPORTS = Object.freeze({
   ui: [...BASE_PURE, under('src/match/'), under('src/portrait/'), under('src/platform/'), under('src/ui/')],
   app: [under('src/')],
   testUnit: [...BASE_PURE, under('src/match/'), isPortraitPure, isCalc, under('test/helpers/')],
+  testHelpers: [...BASE_PURE, under('src/match/'), isPortraitPure, isCalc, under('test/helpers/')],
 });
+
+/** test/unit・test/helpers（T1a-4 の F。同じ規則）か。 */
+const isTestModule = (/** @type {string} */ rel) => rel.startsWith('test/unit/') || rel.startsWith('test/helpers/');
 
 /**
  * from から to への import が依存方向の表に合うか。*.calc.js は純粋な層: そのファイルのフォルダの層の行と、純粋な層の行
@@ -267,6 +300,36 @@ const graphError = (file, line, message) => ({ rule: 'LINT-07', level: 'error', 
 /** LINT-07: lint の対象の外のファイルを束ねたときの文言。 */
 const UNCHECKED_INPUT_MESSAGE = '検査できない種類のファイルを束ねる（src・test/unit の JS は .js・.mjs にする）';
 
+/** LINT-07 の test/unit・test/helpers の動的 import( の文言。 */
+const COMPUTED_IMPORT_MESSAGE =
+  '文字列のリテラルでない引数の動的 import(（静的なグラフに出ない。例外は DYNAMIC_IMPORT_ALLOWED だけ。guidelines §5.2）';
+
+/** LINT-07 の test/unit・test/helpers の createRequire・require( の文言（T1a-4 の F。例外は置かない）。 */
+const REQUIRE_MESSAGE = 'createRequire・require(（静的なグラフに出ない読み込み。test/unit・test/helpers では使わない）';
+
+/**
+ * LINT-07 の test/unit・test/helpers（T1a-4 の F で test/helpers も）: 引数が文字列のリテラル（'…'・"…"・${ の無い
+ * テンプレート）でない動的 import( と、createRequire・require(（メンバーの .require( は除く）の位置。bare では文字列の中身が
+ * 空白なので、引用符の間が空白だけで、直後が "," か ")" ならリテラル。
+ * @param {string} rel
+ * @param {string} bare
+ * @param {boolean} isComputedImportAllowed DYNAMIC_IMPORT_ALLOWED のファイルか（tools/check.mjs が決める）
+ * @returns {{index: number, message: string}[]}
+ */
+export function testImportHits(rel, bare, isComputedImportAllowed) {
+  /** @type {{index: number, message: string}[]} */
+  const hits = [];
+  if (!isTestModule(assertSlashPath(rel))) return hits;
+  for (const m of isComputedImportAllowed ? [] : bare.matchAll(/(?<![\w$.])import\s*\(/g)) {
+    const rest = bare.slice((m.index ?? 0) + m[0].length);
+    if (!/^\s*(['"`])\s*\1\s*[,)]/.test(rest)) hits.push({ index: m.index ?? 0, message: COMPUTED_IMPORT_MESSAGE });
+  }
+  for (const m of bare.matchAll(/(?<![\w$.])require\s*\(|\bcreateRequire\b/g)) {
+    hits.push({ index: m.index ?? 0, message: REQUIRE_MESSAGE });
+  }
+  return hits.sort((a, b) => a.index - b.index);
+}
+
 /**
  * LINT-12 を、esbuild が解決した後の行き先でも見る（拡張子を省いた import・export…from。AC-03・SPEC-01）。
  * 指定子を文字のまま解いて runner.js になる import 文・export…from（拡張子を書いた形）は lintFile が出すので、ここでは
@@ -291,13 +354,13 @@ function runnerEdge(root, from, to, { kind, original }) {
 }
 
 /**
- * src/**・test/unit/** の JS の import グラフを esbuild で作り、依存方向と循環を調べる。あわせて、lint の対象の外の
- * ファイルを束ねていないか（LINT-07）と、解決した後の行き先が runner.js の import（LINT-12）も見る。
+ * src/**・test/unit/**・test/helpers/**（T1a-4 の F）の JS の import グラフを esbuild で作り、依存方向と循環を調べる。
+ * あわせて、lint の対象の外のファイルを束ねていないか（LINT-07）と、解決した後の行き先が runner.js の import（LINT-12）も見る。
  * @param {{root: string, files: readonly string[]}} options files は lint の対象（根からの相対）
  * @returns {Promise<CheckFinding[]>}
  */
 export async function lintImportGraph({ root, files }) {
-  const entries = files.filter((f) => /\.m?js$/.test(f) && (f.startsWith('src/') || f.startsWith('test/unit/')));
+  const entries = files.filter((f) => /\.m?js$/.test(f) && (f.startsWith('src/') || isTestModule(f)));
   if (entries.length === 0) return [];
   /** @type {CheckFinding[]} */
   const findings = [];
@@ -329,13 +392,13 @@ export async function lintImportGraph({ root, files }) {
   const graph = new Map();
   const targets = new Set(files);
   for (const [from, info] of Object.entries(meta.inputs)) {
-    if (!from.startsWith('src/') && !from.startsWith('test/unit/')) continue;
+    if (!from.startsWith('src/') && !isTestModule(from)) continue;
     // lint の対象の外（.cjs・.json・.ts など）を束ねると、中身がどの規則にも掛からないまま dist に入る（SEC-04）
     if (!targets.has(from)) findings.push(graphError(from, 0, `${UNCHECKED_INPUT_MESSAGE}: ${from}`));
     for (const imp of info.imports) {
       const to = imp.path.replace(/\\/g, '/');
       const isNodeBuiltin = imp.external === true && to.startsWith('node:');
-      const ok = (from.startsWith('test/unit/') && isNodeBuiltin) || (!imp.external && isImportAllowed(from, to));
+      const ok = (isTestModule(from) && isNodeBuiltin) || (!imp.external && isImportAllowed(from, to));
       if (!ok) {
         const why = layerOf(from) === 'unknown' ? '（層が決まっていない場所）' : '';
         findings.push(graphError(from, 0, `依存方向の誤り${why}: ${from} → ${to}`));

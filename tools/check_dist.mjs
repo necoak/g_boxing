@@ -1,15 +1,17 @@
 // @ts-check
 // dist の検査（npm run lint の ③。LINT-01〔dist の分〕・02・03・04・15。T1_spec §1.4、guidelines §4.1 N2・§4.2・§10）。
-// tools/build.mjs から分けた（SPEC-08）。build.mjs と check.mjs が import し、ここは字句の部品（check_lex.mjs）だけを import
-// する。外部通信の禁止の一覧（LINT-01）は dist とソース（check.mjs）の検査でここの 1 つの定数を共有する。CSP の期待値
-// （CSP_TEMPLATES）は、ビルドが書く側（build.mjs の makeCsp）と別に持つ（SEC-04）。
+// tools/build.mjs から分けた（T1a-1 のレビュー SPEC-08）。build.mjs が import する（逆向きの import はしない）。
+// 外部通信の禁止の一覧と照合（LINT-01）は tools/check_external.mjs に分けた（T1a-4 ①。T1a-3 のレビュー §5 の M）。
+// dist の検査とソースの検査（tools/check.mjs）は、そこの 1 つの定数を共有する。CSP の期待値（CSP_TEMPLATES）は、
+// ビルドが書く側（build.mjs の makeCsp）と別に持つ（SEC-04）。
 
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { evaluateSizeBudget } from './budget.mjs';
-import { jsRuntimeView, scanJs, stripHtmlComments } from './check_lex.mjs';
+import { SCRIPT_RE, checkExternal, decodeTextDataUris } from './check_external.mjs';
+import { stripHtmlComments, stripHtmlCommentsLegacy } from './check_html.mjs';
 import { ICON_SIZES, inspectPng } from './icon.mjs';
 
 /** dist の本体（AC-T1a-02: 配布物は index.html 1 枚）。 */
@@ -18,13 +20,6 @@ export const DIST_HTML = 'index.html';
 export const BUILD_REPORT = 'build-report.json';
 /** dist に置いてよいファイル（AC-T1a-02: index.html と build-report.json だけ）。 */
 export const DIST_ALLOWED_FILES = Object.freeze([DIST_HTML, BUILD_REPORT]);
-
-/** 外部 URL の検査で許す名前空間の URL（guidelines §4.1 N2）。 */
-export const ALLOWED_NAMESPACE_URLS = Object.freeze([
-  'http://www.w3.org/2000/svg',
-  'http://www.w3.org/1999/xlink',
-  'http://www.w3.org/1999/xhtml',
-]);
 
 /**
  * 文字列（UTF-8）の SHA-256 を base64 で返す（CSP のハッシュの形）。
@@ -74,158 +69,6 @@ export function expectedCsp(scriptHashes, { isDev }) {
  */
 
 /**
- * 外部通信の禁止の一覧（LINT-01。guidelines §4.1 N2 v1.5 を正とする。dor_backlog DATA-12 の分を含む）。
- * **dist の検査（checkExternal）とソースの検査（tools/check.mjs の LINT-01）で、この 1 つの定数を共有する**。
- * - WebRTC は接頭辞つき（webkitRTCPeerConnection など）も拾うので、先頭に語の区切りを求めない（SEC-01）。
- * - 'stun:' などは引用符で始まる文字列だけを見る（オブジェクトのキーの turn: などを誤って拾わない）。
- * - 画面の遷移（SEC-03）: open( は素の呼び出しと window.・self. などの付いたもの（ほかのオブジェクトの open、open の
- *   宣言・メソッドの定義は対象外）。location は直接の代入（window. などの付いたものも）と、別の URL へ移る項目への代入。
- * - 書き方の違いも拾う（T1a-2 のレビュー AC-01・BREAK-01・SEC-02）: 前置きの重なり（window.parent.location =）と
- *   document.defaultView. の前置き、"?." の形（window?.open(・fetch?.( など）、呼び出さない参照（window.open.call・
- *   const o = window.open）、代入の演算子 +=・&&=・||=・??=、location['href'] =。
- * - DOM で作る meta refresh（N2 ②。SEC-05）: httpEquiv の語と、引用符で囲んだ http-equiv（大文字・小文字を問わない）。JS の
- *   ための行だが HTML・CSS にも当たる（テンプレートの <meta http-equiv="…"> は引用符で囲まないので当たらない）。
- * @type {ReadonlyArray<readonly [RegExp, string]>}
- */
-export const EXTERNAL_FORBIDDEN = (() => {
-  const dot = String.raw`\s*\??\.\s*`; // "." か "?."
-  const assign = String.raw`\s*(?:\+|&&|\|\||\?\?)?=(?![=>])`; // =・+=・&&=・||=・??=（== と => は除く）
-  const urlParts = '(?:href|protocol|host|hostname|port|pathname|search)';
-  const winLike = '(?:window|self|globalThis|top|parent|defaultView)'; // defaultView は document.defaultView（SEC-02）
-  /** @type {ReadonlyArray<readonly [RegExp, string]>} */
-  const table = [
-    [new RegExp(String.raw`\bfetch\s*(?:\?\.\s*)?\(|\bfetch${dot}(?:call|apply|bind)\b`), 'fetch('],
-    [/\bXMLHttpRequest\b/, 'XMLHttpRequest'],
-    [/\bWebSocket\b/, 'WebSocket'],
-    [/\bEventSource\b/, 'EventSource'],
-    [/\bsendBeacon\b/, 'sendBeacon'],
-    [/\bimportScripts\b/, 'importScripts'],
-    [/\bimport\s*\(/, '動的 import('],
-    [/\bnew\s+Worker\s*\(/, 'new Worker('],
-    [new RegExp(String.raw`\bnavigator${dot}serviceWorker\b`), 'navigator.serviceWorker'],
-    [
-      new RegExp(
-        String.raw`(?<![\w$.])(?<!\bfunction\s+)open\s*` +
-          String.raw`(?:\?\.\s*\(|\((?![^()\n]*\)[ \t]*\{)|\.\s*(?:call|apply|bind)\b)` +
-          String.raw`|\b${winLike}${dot}open\b`,
-      ),
-      'open(',
-    ],
-    [new RegExp(String.raw`\blocation${dot}(?:assign|replace)\b`), 'location.assign/replace('],
-    [
-      new RegExp(
-        String.raw`\blocation${dot}${urlParts}${assign}` +
-          String.raw`|\blocation\s*(?:\?\.\s*)?\[\s*(['"${'`'}])${urlParts}\1\s*\]${assign}`,
-      ),
-      'location.href = など',
-    ],
-    [
-      new RegExp(String.raw`(?<![\w$.])(?:(?:window|document|self|top|parent|globalThis|defaultView)${dot})*location${assign}`),
-      'location への代入',
-    ],
-    [/<a\b[^>]*\bhref\s*=\s*["']?\s*https?:/i, '<a href="http'],
-    [/<form\b/i, '<form'],
-    [/<iframe\b/i, '<iframe'],
-    [
-      /<link\b[^>]*\brel\s*=\s*["']?(?:preconnect|dns-prefetch|prefetch|preload|modulepreload)\b/i,
-      '<link rel=preconnect 等',
-    ],
-    [/<meta\b[^>]*\bhttp-equiv\s*=\s*["']?\s*refresh\b/i, '<meta http-equiv="refresh"'],
-    [/RTCPeerConnection/, 'RTCPeerConnection'],
-    [/RTCDataChannel/, 'RTCDataChannel'],
-    [new RegExp(String.raw`\bnavigator${dot}mediaDevices\b`), 'navigator.mediaDevices'],
-    [/["'`](?:stuns?|turns?|mailto|sms|tel):/i, "'stun:'・'stuns:'・'turn:'・'turns:'・'mailto:'・'sms:'・'tel:'"],
-    [/\bhttpEquiv\b|(["'`])http-equiv\1/i, 'httpEquiv・"http-equiv"（DOM で作る meta refresh）'],
-  ];
-  return Object.freeze(table);
-})();
-
-/**
- * URL の形（guidelines §4.1 N2 ③）: http:・https:・ws:・wss: の後に区切り（空白・引用符・<・>・)）でない文字が 1 つ以上続くもの。
- * "//" の無い形・"\" を使う形も拾う（URL の解析は特別なスキームの "\" を "/" と同じに読む）。素の 'https:' は許す。
- */
-const URL_WITH_SCHEME = /\b(?:https?|wss?):[^\s"'`<>)]+/gi;
-/**
- * プロトコル省略の URL: "/" か "\" が 2 つ以上続いた後のホスト（"//ホスト"・"\\ホスト"・"/\ホスト"・"\/ホスト"。URL の解析は
- * 特別なスキームの "\" を "/" と同じに読む）。**実際の文字で数える**: JS の本文は jsRuntimeView で実行時の文字にしてから
- * 当て（"\\d" は実行時の 1 文字なので当たらない）、HTML と CSS は書いたとおりに当てる（T1a-3 ②。N2 ③ の注）。
- * ホストはドットの無いもの・IPv6・%エンコード・下線・全角も拾う（SEC-06）。前の文字が語・"/"・"\" のとき（"a//b"）と、
- * "https:" などの直後（URL_WITH_SCHEME が数える）は数えず、ほかのスキームの後（intent:// など）は数える（SEC-03）。日本語の
- * 文の "//" の直後に文字が続くと当たる（誤検知の側。当たったら "//" の後に空白を入れる）。
- */
-const SCHEMELESS_HOST = new RegExp(
-  String.raw`(?<![\w/\\])(?<!\b(?:https?|wss?):)` +
-    String.raw`([\/\\]{2,}(?:\[[0-9a-f:.]+\]|[\w%\u0080-\uffff-]+(?:\.[\w%\u0080-\uffff-]+)*))`,
-  'gi',
-);
-
-/**
- * base64 の data: URI の中身を同じ長さの "A" で隠す（"+//8A" を "//ホスト" と拾わない。中は URL として読まれない）。
- * @param {string} text
- * @returns {string}
- */
-function maskBase64Payloads(text) {
-  return text.replace(/(;base64,)([A-Za-z0-9+/=]+)/gi, (_, head, body) => head + 'A'.repeat(body.length));
-}
-
-/**
- * 外部通信の禁止の一覧（API・入口の行）を text に、URL の形を urlText に当てる（LINT-01。dist とソースの共通の部分）。
- * @param {string} text dist の HTML か復号した data: URI、またはソース（JS は正規表現の中身を残した実行時の文字）
- * @param {{skipLabels?: readonly string[], urlText?: string}} [options] skipLabels は数えない一覧の名前（開発のビルドの
- *   EventSource）。urlText は text と位置のそろった形（JS は正規表現の中身を空白にした形。BREAK-02・SEC-01）
- * @returns {{index: number, message: string}[]} index は text の中の位置
- */
-export function scanExternal(text, { skipLabels = [], urlText = text } = {}) {
-  /** @type {{index: number, message: string}[]} */
-  const hits = [];
-  for (const [re, label] of EXTERNAL_FORBIDDEN) {
-    if (skipLabels.includes(label)) continue;
-    for (const m of text.matchAll(new RegExp(re.source, `${re.flags}g`))) {
-      hits.push({ index: m.index ?? 0, message: `外部へ出る API・入口がある: ${label}` });
-    }
-  }
-  const masked = maskBase64Payloads(urlText);
-  for (const m of masked.matchAll(URL_WITH_SCHEME)) {
-    const index = m.index ?? 0;
-    const url = urlText.slice(index, index + m[0].length);
-    if (!ALLOWED_NAMESPACE_URLS.includes(url)) hits.push({ index, message: `外部 URL がある: ${url.slice(0, 120)}` });
-  }
-  for (const m of masked.matchAll(SCHEMELESS_HOST)) {
-    const index = (m.index ?? 0) + m[0].length - m[1].length;
-    hits.push({ index, message: `プロトコル省略の外部 URL がある: ${m[1].slice(0, 120)}` });
-  }
-  return hits.sort((a, b) => a.index - b.index);
-}
-
-/**
- * 文字列の中の data: URI のうち、base64 でないもの（%エンコード）を復号して返す（中の URL も検査するため）。
- * 入れ子（マニフェストの JSON の中の data: URI）もたどる。
- * @param {string} text
- * @returns {{decoded: string[], errors: string[]}}
- */
-export function decodeTextDataUris(text) {
-  /** @type {string[]} */
-  const decoded = [];
-  /** @type {string[]} */
-  const errors = [];
-  const queue = [text];
-  while (queue.length > 0) {
-    const current = /** @type {string} */ (queue.shift());
-    for (const m of current.matchAll(/data:([a-z0-9.+-]+\/[a-z0-9.+-]+)?((?:;[^,;"'\s]*)*),([^"'\s)<>]*)/gi)) {
-      if (/;base64/i.test(m[2])) continue;
-      try {
-        const body = decodeURIComponent(m[3]);
-        decoded.push(body);
-        queue.push(body);
-      } catch {
-        errors.push(`data: URI を復号できない（${m[0].slice(0, 60)}…）`);
-      }
-    }
-  }
-  return { decoded, errors };
-}
-
-/**
  * タグの属性を読む（ビルドが書く単純な形だけを相手にする）。
  * @param {string} attrText
  * @returns {Record<string, string>}
@@ -252,9 +95,6 @@ function startTags(html) {
   }));
 }
 
-/** インラインの <script>（開きのタグ・本文・閉じのタグ）。 */
-const SCRIPT_RE = /(<script\b([^>]*)>)([\s\S]*?)(<\/script\s*>)/gi;
-
 /**
  * インラインの <script> の本文を出てくる順に並べる。
  * @param {string} html
@@ -265,44 +105,9 @@ export function inlineScripts(html) {
 }
 
 /**
- * LINT-01（dist の分）: 外部 URL・外部へ出る API が無い（開発のビルドはライブリロードの EventSource だけを許す）。
- * script の本文は実行時の文字（jsRuntimeView。API の行は正規表現の中身を残した形）で、HTML の部分・復号した data: URI・script
- * のコメント（配る物に残る。"//" などの印は除く）は書いたとおりに当てる（AC-05・SEC-01）。分けきれない script は誤りにする。
- * @param {string} html
- * @param {{isDev: boolean}} options
- * @returns {Finding[]}
- */
-function checkExternal(html, { isDev }) {
-  /** @type {Finding[]} */
-  const findings = [];
-  /** @param {string} message */
-  const error = (message) => findings.push({ rule: 'LINT-01', level: 'error', message });
-  const { decoded, errors } = decodeTextDataUris(html);
-  for (const message of errors) error(message);
-  const scripts = /** @type {[string, string][]} API の行を当てる形と URL の形を当てる形の組 */ ([]);
-  const whole = (/** @type {string} */ t) => /** @type {[string, string]} */ ([t, t]);
-  const outside = html.replace(SCRIPT_RE, (_, open, _attrs, body, close) => {
-    const lex = scanJs(body);
-    const view = jsRuntimeView(body, lex);
-    for (const p of view.problems) error(`インラインの <script> の本文を字句に分けきれない: ${p.message}`);
-    const comments = lex.comments.map((c) => c.text.replace(/^\/[/*]|\*\/$/g, (m) => ' '.repeat(m.length)));
-    scripts.push([view.withRegex, view.text], ...comments.map(whole));
-    return open + close;
-  });
-  const seen = /** @type {Set<string>} */ (new Set());
-  for (const [text, urlText] of [whole(outside), ...scripts, ...decoded.map(whole)]) {
-    for (const { message } of scanExternal(text, { skipLabels: isDev ? ['EventSource'] : [], urlText })) {
-      if (seen.has(message)) continue; // 同じ誤りは 1 回だけ出す
-      seen.add(message);
-      findings.push({ rule: 'LINT-01', level: 'error', message });
-    }
-  }
-  return findings;
-}
-
-/**
  * LINT-02: <meta charset> が最初、CSP が 2 番目でどの script・style・link よりも前、文字列が本番と完全に一致し、
- * インラインの <script> の本文に U+0000・"<!--" が無く、script-src のハッシュが本文の SHA-256 と一致する。
+ * インラインの <script> の本文に U+0000・"<!--" が無く、
+ * script-src のハッシュがインラインの <script> の本文の SHA-256 と一致する。
  * @param {string} html
  * @param {{isDev: boolean}} options
  * @returns {Finding[]}
@@ -310,41 +115,51 @@ function checkExternal(html, { isDev }) {
 function checkCsp(html, { isDev }) {
   /** @type {Finding[]} */
   const findings = [];
-  /** @param {string} message */
-  const error = (message) => findings.push({ rule: 'LINT-02', level: 'error', message });
+  /** @param {string} message 同じ文言は 1 回だけ（下の head の 2 つの読み方の和） */
+  const error = (message) => {
+    if (!findings.some((f) => f.message === message)) findings.push({ rule: 'LINT-02', level: 'error', message });
+  };
   // コメントは HTML のパーサーと同じ読み方で空白にしてから見る（位置は変えない。SEC-01）
-  const visible = stripHtmlComments(html);
-  const headMatch = /<head\b[^>]*>([\s\S]*?)<\/head\s*>/i.exec(visible);
-  if (!headMatch) {
+  // T1a-4 のレビュー SEC-02: 字句の規則どおりの読み方（属性値の中の "<!--" はコメントの始まりにしない）と、T1a-3 までの
+  // 読み方（stripHtmlCommentsLegacy）の両方で head を見て、誤りは和にする（T1a-3 までより通る形を作らない。T1a-3 までの
+  // 読み方で head が無ければ、今までどおりそこで終える。今の読み方で head が見えるのは、T1a-3 までの読み方で見えるときだけ）
+  const heads = [stripHtmlCommentsLegacy(html), stripHtmlComments(html)].map((visible) => ({
+    visible,
+    headMatch: /<head\b[^>]*>([\s\S]*?)<\/head\s*>/i.exec(visible),
+  }));
+  if (heads.some((h) => !h.headMatch)) {
     error('<head> が無い');
     return findings;
   }
-  // パースした後に CSP のメタが本当に head の子になるか（SEC-02）。HTML のパーサーは、<head> より前の要素・文字や、
-  // head の中で CSP のメタより前にある文字（U+200B なども）で head を閉じ、CSP のメタを body に入れて無効にする。
-  // 読み飛ばされるのは ASCII の空白・コメント・<!doctype>・<html>（<head> の前）と、ASCII の空白・コメント（head の中）だけ。
-  const beforeHead = visible
-    .slice(0, headMatch.index)
-    .replace(/<!doctype\b[^>]*>/i, '')
-    .replace(/<html\b[^>]*>/i, '');
-  if (/[^\t\n\f\r ]/.test(beforeHead)) {
-    error('<head> より前に要素か文字がある（パーサーが head を閉じ、CSP のメタが body に入って効かない）');
-  }
-  const cspInHead = /<meta\b[^>]*\bhttp-equiv\s*=\s*["']?content-security-policy\b/i.exec(headMatch[1]);
-  if (cspInHead) {
-    const beforeCsp = headMatch[1].slice(0, cspInHead.index).replace(/<meta\b[^>]*\bcharset\b[^>]*>/i, '');
-    if (/[^\t\n\f\r ]/.test(beforeCsp)) {
-      error('head の中で CSP のメタより前に、<meta charset> と空白のほかの物（文字を含む）がある（CSP のメタが body に入る）');
-    }
-  }
-  const headTags = startTags(headMatch[1]);
-  const first = headTags[0];
-  const second = headTags[1];
-  if (!first || first.name !== 'meta' || (first.attrs.charset ?? '').toLowerCase() !== 'utf-8') {
-    error('head の最初の要素が <meta charset="utf-8"> でない');
-  }
   const isCsp = (/** @type {{name: string, attrs: Record<string, string>}} */ t) =>
     t.name === 'meta' && (t.attrs['http-equiv'] ?? '').toLowerCase() === 'content-security-policy';
-  if (!second || !isCsp(second)) error('head の 2 番目の要素が CSP のメタでない');
+  for (const { visible, headMatch } of heads) {
+    if (!headMatch) continue;
+    // パースした後に CSP のメタが本当に head の子になるか（SEC-02）。HTML のパーサーは、<head> より前の要素・文字や、
+    // head の中で CSP のメタより前にある文字（U+200B なども）で head を閉じ、CSP のメタを body に入れて無効にする。
+    // 読み飛ばされるのは ASCII の空白・コメント・<!doctype>・<html>（<head> の前）と、ASCII の空白・コメント（head の中）だけ。
+    const beforeHead = visible
+      .slice(0, headMatch.index)
+      .replace(/<!doctype\b[^>]*>/i, '')
+      .replace(/<html\b[^>]*>/i, '');
+    if (/[^\t\n\f\r ]/.test(beforeHead)) {
+      error('<head> より前に要素か文字がある（パーサーが head を閉じ、CSP のメタが body に入って効かない）');
+    }
+    const cspInHead = /<meta\b[^>]*\bhttp-equiv\s*=\s*["']?content-security-policy\b/i.exec(headMatch[1]);
+    if (cspInHead) {
+      const beforeCsp = headMatch[1].slice(0, cspInHead.index).replace(/<meta\b[^>]*\bcharset\b[^>]*>/i, '');
+      if (/[^\t\n\f\r ]/.test(beforeCsp)) {
+        error('head の中で CSP のメタより前に、<meta charset> と空白のほかの物（文字を含む）がある（CSP のメタが body に入る）');
+      }
+    }
+    const headTags = startTags(headMatch[1]);
+    const first = headTags[0];
+    const second = headTags[1];
+    if (!first || first.name !== 'meta' || (first.attrs.charset ?? '').toLowerCase() !== 'utf-8') {
+      error('head の最初の要素が <meta charset="utf-8"> でない');
+    }
+    if (!second || !isCsp(second)) error('head の 2 番目の要素が CSP のメタでない');
+  }
   const all = startTags(html);
   const cspTags = all.filter(isCsp);
   if (cspTags.length !== 1) error(`CSP のメタが ${cspTags.length} 個（1 個にする）`);

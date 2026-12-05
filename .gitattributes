@@ -7,3 +7,5 @@ package*.json text eol=lf
 tsconfig*.json text eol=lf
 playwright.config.mjs text eol=lf
 *.png binary
+tools/**/*.mjs text eol=lf
+tools/**/*.js text eol=lf

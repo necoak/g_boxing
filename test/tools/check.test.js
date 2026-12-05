@@ -27,7 +27,7 @@ import {
   PROJECT_ROOT,
   runSourceCheck,
 } from '../../tools/check.mjs';
-import { EXTERNAL_FORBIDDEN } from '../../tools/check_dist.mjs';
+import { EXTERNAL_FORBIDDEN } from '../../tools/check_external.mjs';
 import { REPO_ROOT, useTempDirs } from './helpers.js';
 
 const FIXTURES = fileURLToPath(new URL('./fixtures/check/', import.meta.url));
@@ -156,9 +156,9 @@ describe('check: ファイルごとの規則（違反あり・違反なし）', 
     assert.deepEqual(hits('src/app/x.js', fixture('lint01_good.js')), []);
   });
 
-  test('LINT-01（ソース。AC-T1a-15）: JS の文字列は実行時の文字で数える（エスケープ・\\u{…}・行の継続。' +
-    'String.raw は書いたとおり）。httpEquiv と "http-equiv"', () => {
-    const lines = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 15, 16, 17, 18];
+  test('LINT-01（ソース。AC-T1a-15・17）: JS の文字列は実行時の文字で数える（エスケープ・\\u{…}・行の継続。' +
+    'タグ付きのテンプレートは書いたとおりと戻した形の両方）。httpEquiv と "http-equiv"', () => {
+    const lines = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 15, 16, 17, 18, 19];
     assert.deepEqual(hits('src/app/x.js', fixture('ac15_runtime_bad.js')), at('LINT-01', ...lines));
     const messages = lintFile('src/app/x.js', fixture('ac15_runtime_bad.js')).map((f) => f.message);
     const twoBackslashes = 'プロトコル省略の外部 URL がある: \\\\evil.example';
@@ -168,11 +168,12 @@ describe('check: ファイルごとの規則（違反あり・違反なし）', 
     assert.equal(messages[4], '外部 URL がある: https://evil.example');
     assert.equal(messages[6], httpEquiv);
     // 15〜18 行（レビューの指摘の分）: 大文字の 16 進の \x5C・\（BREAK-05）、テンプレートの `http-equiv`（BREAK-06）、
-    // await の後のテンプレートはタグ無し（AC-09・BREAK-04）
-    assert.deepEqual(messages.slice(12), [twoBackslashes, httpEquiv, twoBackslashes, twoBackslashes]);
+    // await の後のテンプレートはタグ無し（AC-09・BREAK-04）。19 行（T1a-4 ② の A で ac15_runtime_good.js の 7 行目から
+    // 移した）: タグ付きのテンプレートの戻した形の "\\evil.example"
+    assert.deepEqual(messages.slice(12), [twoBackslashes, httpEquiv, twoBackslashes, twoBackslashes, twoBackslashes]);
   });
 
-  test('LINT-01（ソース。AC-T1a-15）: 実行時に "\\" が 1 文字の形・"\\e"・タグ付きのテンプレート（書いたとおり）は当たらない', () => {
+  test('LINT-01（ソース。AC-T1a-15）: 実行時に "\\" が 1 文字の形・"\\e"・"\\\\x5c" の文字は当たらない', () => {
     assert.deepEqual(hits('src/app/x.js', fixture('ac15_runtime_good.js')), []);
   });
 
@@ -303,9 +304,11 @@ describe('check: ファイルごとの規則（違反あり・違反なし）', 
     assert.deepEqual(hits('src/ui/x.css', '.a { color: red; }\n'), []);
   });
 
-  test('検査の道具とそのテストは、自分の規則に当たらない（行数の警告も出ない。AC-T1a-14 ①）', () => {
-    const tools = ['check', 'check_lex', 'check_graph', 'check_dist', 'entry'].map((f) => `tools/${f}.mjs`);
-    const tests = ['check', 'check_lex', 'check_graph', 'build.check'].map((f) => `test/tools/${f}.test.js`);
+  test('検査の道具とそのテストは、自分の規則に当たらない（行数の警告も出ない。AC-T1a-14 ①・AC-T1a-16 ①）', () => {
+    const tools = ['check', 'check_lex', 'check_graph', 'check_dist', 'check_external', 'check_html', 'entry']
+      .map((f) => `tools/${f}.mjs`);
+    const tests = ['check', 'check_lex', 'check_graph', 'build.check', 'check_nets', 'check_dist_nets', 'check_tsc', 'check_eol']
+      .map((f) => `test/tools/${f}.test.js`);
     for (const rel of [...tools, ...tests]) {
       assert.deepEqual(lintFile(rel, readFileSync(path.join(REPO_ROOT, rel), 'utf8')), [], rel);
     }

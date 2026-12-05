@@ -8,4 +8,3 @@ const c = 2 * Math.PI;
 const x1 = a.global;
 const x2 = b?.global;
 const f = Math .floor(x);
-const parts = [...normalize(x)];

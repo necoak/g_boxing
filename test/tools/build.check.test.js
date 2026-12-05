@@ -12,7 +12,8 @@ import { fileURLToPath } from 'node:url';
 import { crc32 as zlibCrc32 } from 'node:zlib';
 import { build } from '../../tools/build.mjs';
 import { lintFile } from '../../tools/check.mjs';
-import { EXTERNAL_FORBIDDEN, checkDistFiles, checkDistHtml } from '../../tools/check_dist.mjs';
+import { checkDistFiles, checkDistHtml } from '../../tools/check_dist.mjs';
+import { EXTERNAL_FORBIDDEN } from '../../tools/check_external.mjs';
 import { sizeBudgetFor } from '../../tools/budget.mjs';
 import { iconPng, makeIcons } from '../../tools/icon.mjs';
 
@@ -403,8 +404,9 @@ describe('build: dist の検査で 1 か所ずつ壊す（LINT-01〔dist の分�
         readFileSync(`${FIXTURES}${name}`, 'utf8').replace('// @ts-check\n', '').split(';\n').filter((s) => s.trim());
       const fails = statements('ac15_runtime_bad.js');
       const passes = statements('ac15_runtime_good.js');
-      assert.equal(fails.length, 16);
-      assert.equal(passes.length, 7);
+      // T1a-4 ② の A: ac15_runtime_good.js の 7 行目（タグ付きのテンプレート）を落ちる入力に移した（16・7 から 17・6）
+      assert.equal(fails.length, 17);
+      assert.equal(passes.length, 6);
       for (const s of [...fails, ...passes]) {
         const fromSource = lintFile('src/app/x.js', `// @ts-check\n${s};\n`).map((f) => f.message);
         assert.equal(fromSource.length > 0, fails.includes(s), s);

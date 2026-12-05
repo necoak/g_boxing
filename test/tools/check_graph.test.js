@@ -73,7 +73,7 @@ describe('check: LINT-07（依存方向と循環）', () => {
    * *.calc.js の行は、フォルダの層の行と純粋な層の行（core・config・data と同じフォルダの層の *.calc.js）の両方が許す先
    * （T1a-3 ② の TL-04。src/platform/x.calc.js は core/a.js・platform/a.js に行けず、src/app/x.calc.js は app の行の src/**
    * ではなく core・config・data だけ）。src/match/x.calc.js → src/match/a.js と src/portrait/x.calc.js → src/portrait/face.js
-   * が「許さない」なのは、§5.2 の「同じ層は、同じフォルダの層の *.calc.js」の字面どおり（テックリードの確認待ち。AC-01）。
+   * が「許さない」なのは、§5.2 の「同じ層は、同じフォルダの層の *.calc.js」の字面どおり（確認済み（code_T1a-3 §3 (a)）。AC-01）。
    */
   const MATRIX = Object.freeze([
     ['src/main.js', 'o..................'],
@@ -95,6 +95,7 @@ describe('check: LINT-07（依存方向と循環）', () => {
     ['src/ui/x.js', '.oooooooooo.ooo..o.'],
     ['src/app/x.js', 'ooooooooooooooo.oo.'],
     ['test/unit/x.test.js', '.oooooooo....ooo.o.'],
+    ['test/helpers/x.js', '.oooooooo....ooo.o.'], // test/unit と同じ行（T1a-4 の F。guidelines §5.2 v1.7）
     ['src/misc.js', '...................'],
     ['tools/x.mjs', '...................'],
   ]);
@@ -212,7 +213,7 @@ describe('check: LINT-08（純粋な層の禁止 API）', () => {
   const INTL = 'Intl（text.js の Intl.Segmenter のほか）';
   const GLOBAL = 'globalThis・self・global（文字列のキーでグローバルを引ける）';
 
-  test('isPureModule: LINT-08 は core・match・portrait（render.js 以外）・*.calc.js だけ', () => {
+  test('isPureModule: LINT-08 は config・data・core・match・portrait（render.js 以外）・*.calc.js だけ（T1a-4 の N で config・data）', () => {
     /** @type {[string, boolean][]} */
     const cases = [
       ['src/core/fight/engine.js', true],
@@ -225,6 +226,18 @@ describe('check: LINT-08（純粋な層の禁止 API）', () => {
       ['src/app/boot.js', false],
       ['tools/core/a.js', false],
       ['src/core/a.css', false],
+      // H の tsc の網の ③（T1_spec §1.1 の T1a-4 の H。代表のパス）
+      ['src/config/x.js', true],
+      ['src/data/x.js', true],
+      ['src/core/a/b.js', true],
+      ['src/match/x.js', true],
+      ['src/portrait/x.js', true],
+      ['src/ui/x.calc.js', true],
+      ['src/platform/x.calc.js', true],
+      ['src/ui/x.js', false],
+      ['src/platform/x.js', false],
+      ['src/app/x.js', false],
+      ['src/main.js', false],
     ];
     for (const [rel, expected] of cases) assert.equal(isPureModule(rel), expected, rel);
   });
@@ -265,7 +278,9 @@ describe('check: LINT-08（純粋な層の禁止 API）', () => {
       [10, 'normalize'],
       [11, 'Math の一覧の外の名前（Math.fround。03 §3.2）'],
       [12, GLOBAL],
+      [12, "添字のキー 'Math'"], // T1a-4 の G（添字のキー）。13・19・29 行も同じ
       [13, GLOBAL],
+      [13, "添字のキー 'Math'"],
       [14, GLOBAL],
       [14, 'Math.random'],
       [15, '括弧の無い new Date'],
@@ -273,6 +288,7 @@ describe('check: LINT-08（純粋な層の禁止 API）', () => {
       [17, 'Math[ の添字'],
       [18, 'Date[ の添字'],
       [19, GLOBAL],
+      [19, "添字のキー 'Math'"],
       [20, GLOBAL],
       [21, GLOBAL],
       [22, MATH_VALUE],
@@ -283,8 +299,11 @@ describe('check: LINT-08（純粋な層の禁止 API）', () => {
       [27, INTL],
       // 数の "1." と改行（コメントの改行も）の後は ASI で文が切れ、次の globalThis は識別子（プロパティではない）
       [29, GLOBAL],
+      [29, "添字のキー 'Math'"],
       [31, GLOBAL],
       [31, 'Math.random'],
+      // 32 行（T1a-4 の G で ac15_lint08_good.js の 11 行目から移した）: スプレッドの "...normalize" も語の normalize
+      [32, 'normalize'],
     ];
     assert.deepEqual(
       found,

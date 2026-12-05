@@ -1,14 +1,14 @@
 // @ts-check
 // ソースの静的検査（tools/check.mjs）の字句の部分（T1a-3 ① で check.mjs から分けた。TL-03）。
-// JS・CSS・HTML を、位置と改行を保ったままコメント・文字列を空白に置き換えた形にする（scanJs・scanCss・stripHtmlComments）。
-// あわせて、字句の形の上で読む小さな部品（位置から行、正規表現の一覧の照合、CSS のブロックと @media、@ts-ignore の
-// 指示）もここに置く。規則の当て方（どのファイルにどの規則か）は check.mjs が決める。
-// T1a-3 ②: JS の本文の URL を実行時の文字で数える形（jsRuntimeView。LINT-01・AC-05）と、HTML のコメントの読み方
-// （stripHtmlComments。dist の検査と共有）もここに置く。ここは葉のモジュールで、check.mjs・check_graph.mjs・
-// check_dist.mjs から import され、どれも import しない。
+// JS を、位置と改行を保ったままコメント・文字列を空白に置き換えた形にする（scanJs）。
+// あわせて、字句の形の上で読む小さな部品（位置から行、正規表現の一覧の照合、@ts-ignore の指示）もここに置く。
+// 規則の当て方（どのファイルにどの規則か）は check.mjs が決める。
+// T1a-3 ②: JS の本文の URL を実行時の文字で数える形（jsRuntimeView。LINT-01・AC-05）もここに置く。
+// T1a-4 ①: CSS と HTML の字句（scanCss・stripHtmlComments と LINT-05 の :hover）は tools/check_html.mjs に分けた。
+// ここは葉のモジュールで、check.mjs・check_graph.mjs・check_external.mjs から import され、どれも import しない。
 
 // ---------------------------------------------------------------------------------------------
-// 字句（JS・CSS・HTML）。位置と改行を保ったまま、コメント・文字列を空白に置き換えた形を作る
+// 字句（JS）。位置と改行を保ったまま、コメント・文字列を空白に置き換えた形を作る
 // ---------------------------------------------------------------------------------------------
 
 /** 直後の "/" が正規表現の始まりになり、直後のテンプレートがタグ無しになるキーワード（default・extends は SEC-04）。 */
@@ -46,6 +46,9 @@ const WORD_RE = /^(?:[\w$\u0080-\uffff]|\\u[0-9a-fA-F]{4}|\\u\{[0-9a-fA-F]+\})+/
  * @property {{start: number, end: number, flags: string}[]} regexes
  * @property {JsLiteral[]} literals  文字列とテンプレートの文字の部分（T1a-3 ②。jsRuntimeView が使う）
  * @property {{index: number, message: string}[]} problems  閉じないコメント・文字列・テンプレート（字句の読み違いの疑い）
+ * @property {number[]} subscripts  添字と読む "[" の位置（T1a-4 ②。subscriptKeys が使う。定義は isSubscriptBracket）
+ * @property {string} bareKeepRegex  bare の正規表現の中身を code のまま残した形（T1a-4 ② の §6。"}" の後の "/" を
+ *   正規表現と読み違えても、その範囲のコードを LINT-08・LINT-10 などで見るため）
  */
 
 /**
@@ -68,6 +71,7 @@ const WORD_RE = /^(?:[\w$\u0080-\uffff]|\\u[0-9a-fA-F]{4}|\\u\{[0-9a-fA-F]+\})+/
  * @property {JsView['regexes']} regexes
  * @property {JsLiteral[]} literals
  * @property {JsView['problems']} problems
+ * @property {number[]} subscripts
  * @property {number[]} braces  テンプレートの ${ の中の { の深さ（入れ子のテンプレートごとに 1 つ）
  * @property {boolean[]} tags   開いているテンプレートの ${ ごとに、そのテンプレートがタグ付きか
  * @property {boolean[]} parens 開いている "(" ごとに、if・while・for・with の条件の括弧か
@@ -97,6 +101,7 @@ export function scanJs(src) {
     regexes: [],
     literals: [],
     problems: [],
+    subscripts: [],
     braces: [],
     tags: [],
     parens: [],
@@ -119,8 +124,26 @@ export function scanJs(src) {
     else if (/[0-9]/.test(c) || (c === '.' && /[0-9]/.test(next))) lexNumber(st);
     else lexPunct(st); // 閉じない "/" もここでわり算として読む
   }
-  const { comments, regexes, literals, problems } = st;
-  return { code: st.code.join(''), bare: st.bare.join(''), comments, regexes, literals, problems };
+  const { comments, regexes, literals, problems, subscripts } = st;
+  const keep = [...st.bare];
+  for (const r of regexes) for (let k = r.start + 1; k < r.end - r.flags.length - 1; k++) keep[k] = st.code[k];
+  const bareKeepRegex = keep.join('');
+  return { code: st.code.join(''), bare: st.bare.join(''), comments, regexes, literals, problems, subscripts, bareKeepRegex };
+}
+
+/**
+ * st.i の 1 つ前の "[" が添字か（T1_spec §1.1 の T1a-4 の「添字」。E・G・I で共有する定義。リードQA の m-21）。
+ * 「/」ならわり算と読む位置（名前・数・文字列・テンプレート・")"・"]" の直後。REGEX_AFTER_WORDS の語の後と、if (…) などの
+ * 条件の括弧〔PAREN_BEFORE_STATEMENT〕の後は除く）の "[" と、"?.[" だけを添字と読む。配列のリテラル（= ['now']・
+ * return ['Date']・of ['Math']）は添字ではない。
+ * @param {LexState} st
+ * @returns {boolean}
+ */
+function isSubscriptBracket(st) {
+  if (!st.isRegexAllowed) return true;
+  let k = st.i - 2;
+  while (k >= 0 && /\s/.test(st.src[k])) k--;
+  return st.src[k] === '.' && st.src[k - 1] === '?';
 }
 
 /**
@@ -277,6 +300,7 @@ function lexPunct(st) {
   if (c === '{' && top >= 0) st.braces[top]++;
   else if (c === '}' && top >= 0) st.braces[top]--;
   if (c === '(') st.parens.push(PAREN_BEFORE_STATEMENT.has(st.last));
+  if (c === '[' && isSubscriptBracket(st)) st.subscripts.push(st.i - 1);
   st.isRegexAllowed = c === ')' ? (st.parens.pop() ?? false) : c !== ']';
   st.last = c;
 }
@@ -352,21 +376,23 @@ function cookEscape(raw, k, put) {
  * - 普通の文字列とタグの無いテンプレートの文字の部分は、エスケープを戻した実行時の文字（cookJs）にする。
  *   戻すと短くなるので、戻した文字と閉じる引用符を前に詰め、余りを空白で埋める（全体の長さは変えない。
  *   1 文字ずつその場で埋めると "https\x3a//" が "https:   //" に割れる）。
- * - タグ付きのテンプレート（String.raw`…` など）は書いたとおり（String.raw は実行時も書いたとおり。ほかのタグは
- *   確かめられないので、同じく書いたとおりに数える）。
+ * - タグ付きのテンプレート（String.raw`…` など）は、既定では書いたとおり。cookTagged のときは、戻せるもの
+ *   （isCookableTemplate）を戻した形にする（T1a-4 ② の A: タグの関数は戻した文字も受け取るので、LINT-01 は書いたとおりの形と
+ *   戻した形の両方に当てる。v0.9.10 の「書いたとおりだけ」は改めた。戻せないものは書いたとおりのまま）。
  * - withRegex は、正規表現の中身を残した同じ形（API・入口の行を当てる。"}" の後の "/" を正規表現と読み違えても、中の
  *   本物のコードの fetch( などを見逃さない。② の前と同じ範囲。BREAK-02・SEC-01）。text と位置は同じ。
  * @param {string} src
  * @param {JsView} [view] scanJs(src) の結果（作ってあれば渡す）
+ * @param {{cookTagged?: boolean}} [options]
  * @returns {{text: string, withRegex: string, toSource: (index: number) => number, problems: JsView['problems']}}
  *   toSource は text・withRegex の位置を src の位置に戻す（行番号を元のファイルで数えるため）
  */
-export function jsRuntimeView(src, view = scanJs(src)) {
+export function jsRuntimeView(src, view = scanJs(src), { cookTagged = false } = {}) {
   const out = view.code.split('');
   /** @type {number[]} out の位置ごとの、src の位置 */
   const origin = out.map((_, k) => k);
   for (const lit of view.literals) {
-    if (lit.isTagged) continue;
+    if (lit.isTagged && !(cookTagged && isCookableTemplate(src.slice(lit.start, lit.end)))) continue;
     const cooked = cookJs(src.slice(lit.start, lit.end));
     const shown = cooked.text + lit.quote;
     const regionEnd = lit.end + lit.quote.length;
@@ -382,44 +408,60 @@ export function jsRuntimeView(src, view = scanJs(src)) {
 }
 
 /**
- * CSS のコメントを空白にした形と、さらに文字列の中も空白にした形（位置と改行を保つ）。
- * @param {string} src
- * @returns {{code: string, bare: string}}
+ * テンプレートの文字の部分（タグ付き）が、戻した値を持つか（T1a-4 ② の A）。タグ付きでは、戻せない字句（\xZZ・\u{110000}・
+ * \1〜\9・数字の続く \0）は構文の誤りにならず、タグの関数が受け取る戻した値が undefined になる（書いたとおりの形だけ）。
+ * @param {string} raw
+ * @returns {boolean}
  */
-export function scanCss(src) {
-  const code = src.split('');
-  const bare = src.split('');
-  let i = 0;
-  while (i < src.length) {
-    if (src[i] === '/' && src[i + 1] === '*') {
-      const close = src.indexOf('*/', i + 2);
-      const end = close === -1 ? src.length : close + 2;
-      for (let k = i; k < end; k++) if (src[k] !== '\n') code[k] = bare[k] = ' ';
-      i = end;
-    } else if (src[i] === '"' || src[i] === "'") {
-      let j = i + 1;
-      while (j < src.length && src[j] !== src[i] && src[j] !== '\n') j += src[j] === '\\' ? 2 : 1;
-      for (let k = i + 1; k < Math.min(j, src.length); k++) bare[k] = ' ';
-      i = j + 1;
-    } else i++;
+export function isCookableTemplate(raw) {
+  for (let k = 0; k < raw.length; k++) {
+    if (raw[k] !== '\\') continue;
+    const rest = raw.slice(k + 1, k + 64);
+    if (/^(?:0\d|[1-9])/.test(rest) || (rest[0] === 'x' && !/^x[0-9a-fA-F]{2}/.test(rest))) return false;
+    const u = rest[0] === 'u' ? /^u(?:[0-9a-fA-F]{4}|\{([0-9a-fA-F]+)\})/.exec(rest) : null;
+    if (rest[0] === 'u' && (!u || parseInt(u[1] ?? '0', 16) > 0x10ffff)) return false;
+    k++; // "\" の次の 1 文字（"\\" の 2 つ目など）は読み飛ばす
   }
-  return { code: code.join(''), bare: bare.join('') };
+  return true;
 }
 
 /**
- * HTML のコメントを、HTML の字句の規則どおりに読んで空白にする（位置と改行を保つ）。"<!-->" と "<!--->" はその場で閉じ、
- * "-->" か "--!>" で閉じ、閉じなければ終わりまで（"<!--[\s\S]*?-->" で読むと、間の文字が隠れる。SEC-01）。
- * dist の検査（tools/check_dist.mjs の LINT-02）とソースの検査（HTML）で同じ読み方をする（T1a-3 ② で check_dist.mjs の
- * blankHtmlComments をここに移し、名前を 1 つにした。SPEC-11）。
- * @param {string} text
- * @returns {string}
+ * 添字（scanJs の subscripts）のキー（T1_spec §1.1 の T1a-4 の「添字」。E・G・I で共有する）。キーは、"[" の直後の文字列
+ * （'…'・"…"）かタグの無いテンプレート（${ の無いもの。o[`Math`]）で、"]" で閉じるものの戻した値（cookJs）。ほかの形
+ * （変数・式）は key が null（変数に入れたキーは既知の見逃し。guidelines §5.2）。
+ * @param {JsView} view
+ * @returns {{start: number, end: number, key: string | null}[]} start は "[" の位置、end は "]" の次（key が null なら start + 1）
  */
-export function stripHtmlComments(text) {
-  return text.replace(/<!--(?:-?>|[\s\S]*?(?:--!?>|$))/g, (m) => m.replace(/[^\n]/g, ' '));
+export function subscriptKeys(view) {
+  const byStart = new Map(view.literals.map((lit) => [lit.start, lit]));
+  return view.subscripts.map((start) => {
+    let k = start + 1;
+    while (/\s/.test(view.code[k] ?? '')) k++;
+    const lit = byStart.get(k + 1);
+    if (!lit || !/^['"`]$/.test(view.code[k]) || lit.quote !== view.code[k]) return { start, end: start + 1, key: null };
+    let close = lit.end + 1;
+    while (/\s/.test(view.code[close] ?? '')) close++;
+    if (view.code[close] !== ']') return { start, end: start + 1, key: null };
+    return { start, end: close + 1, key: cookJs(view.code.slice(lit.start, lit.end)).text };
+  });
+}
+
+/**
+ * 文字列とタグの無いテンプレートの文字の部分の、戻した値（cookJs。T1a-4 ② の D）。タグ付きのテンプレートは含めない。
+ * @param {JsView} view
+ * @returns {{start: number, raw: string, value: string}[]} start は中身の始まりの位置、raw は書いたとおりの中身
+ */
+export function literalValues(view) {
+  return view.literals
+    .filter((lit) => !lit.isTagged)
+    .map((lit) => {
+      const raw = view.code.slice(lit.start, lit.end);
+      return { start: lit.start, raw, value: cookJs(raw).text };
+    });
 }
 
 // ---------------------------------------------------------------------------------------------
-// 字句の形の上で読む部品（位置から行、正規表現の一覧、CSS のブロックと @media、@ts-ignore の指示）
+// 字句の形の上で読む部品（位置から行、正規表現の一覧、@ts-ignore の指示）
 // ---------------------------------------------------------------------------------------------
 
 /**
@@ -461,76 +503,25 @@ export function scanTable(text, table) {
 }
 
 /**
- * @media の prelude が「ホバーのできる端末だけ」に当たるか。条件の並び（","）の全部の項が (hover: hover) を含み、
- * not で始まらないときだけ真（`not (hover: hover)` と `(hover: hover), (pointer: coarse)` はタッチの端末に当たる。BREAK-07）。
- * @param {string} prelude
- * @returns {boolean}
- */
-function isHoverOnlyMedia(prelude) {
-  const m = /^\s*@media\b([\s\S]*)$/i.exec(prelude);
-  return m !== null && m[1].split(',').every((q) => /\(\s*hover\s*:\s*hover\s*\)/i.test(q) && !/^\s*not\b/i.test(q));
-}
-
-/**
- * LINT-05 の CSS: @media (hover: hover) の外の :hover（ホバーだけで表示が変わる規則。03 §11.4）。
- * @param {string} bare コメントと文字列を除いた CSS
- * @returns {number[]} :hover の位置
- */
-export function hoverOutsideMedia(bare) {
-  /** @type {number[]} */
-  const hits = [];
-  /** @type {boolean[]} 開いているブロックごとに、(hover: hover) の @media の中か */
-  const stack = [];
-  let preludeStart = 0;
-  for (let k = 0; k < bare.length; k++) {
-    const c = bare[k];
-    if (c === '{') {
-      const prelude = bare.slice(preludeStart, k);
-      const isInHover = stack.some(Boolean);
-      const isHoverMedia = isHoverOnlyMedia(prelude);
-      const at = prelude.search(/:hover\b/);
-      if (!/^\s*@/.test(prelude) && at !== -1 && !isInHover) hits.push(preludeStart + at);
-      stack.push(isHoverMedia);
-      preludeStart = k + 1;
-    } else if (c === '}') {
-      stack.pop();
-      preludeStart = k + 1;
-    } else if (c === ';') preludeStart = k + 1;
-  }
-  return hits;
-}
-
-/**
- * LINT-05 の HTML: <style> の中身にも hoverOutsideMedia を当てる（位置は HTML の中の位置。SPEC-07）。
- * @param {string} html コメントを除いた HTML
- * @returns {number[]}
- */
-export function htmlStyleHovers(html) {
-  /** @type {number[]} */
-  const hits = [];
-  for (const m of html.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style\s*>/gi)) {
-    const offset = (m.index ?? 0) + m[0].indexOf('>') + 1;
-    for (const at of hoverOutsideMedia(scanCss(m[1]).bare)) hits.push(offset + at);
-  }
-  return hits;
-}
-
-/**
- * LINT-14 の後半: @ts-ignore の指示（tsc と同じく、行のコメントの先頭か、ブロックのコメントの行の先頭にあるもの）。
+ * LINT-14 の後半: tsc の指示（@ts-ignore。T1a-4 ② の H で @ts-nocheck・@ts-expect-error も）の位置。tsc と同じく、行の
+ * コメントの先頭か、ブロックのコメントの行の先頭にあるもの。
  * @param {{start: number, text: string}[]} comments
+ * @param {'ts-ignore' | 'ts-nocheck' | 'ts-expect-error'} name
  * @returns {number[]} 位置
  */
-export function tsIgnoreDirectives(comments) {
+export function tsDirectives(comments, name) {
+  const lineHead = new RegExp(String.raw`^\/\/\/?\s*@${name}\b`);
+  const blockHead = new RegExp(String.raw`^\s*(?:\/|\*)*\s*@${name}\b`);
   /** @type {number[]} */
   const hits = [];
   for (const c of comments) {
     if (c.text.startsWith('//')) {
-      if (/^\/\/\/?\s*@ts-ignore\b/.test(c.text)) hits.push(c.start);
+      if (lineHead.test(c.text)) hits.push(c.start);
       continue;
     }
     let offset = 0;
     for (const line of c.text.split('\n')) {
-      if (/^\s*(?:\/|\*)*\s*@ts-ignore\b/.test(line)) hits.push(c.start + offset);
+      if (blockHead.test(line)) hits.push(c.start + offset);
       offset += line.length + 1;
     }
   }

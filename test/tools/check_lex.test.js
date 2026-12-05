@@ -10,7 +10,16 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { lintFile } from '../../tools/check.mjs';
-import { cookJs, jsRuntimeView, scanCss, scanJs, stripHtmlComments } from '../../tools/check_lex.mjs';
+import { scanCss, stripHtmlComments } from '../../tools/check_html.mjs';
+import {
+  cookJs,
+  isCookableTemplate,
+  jsRuntimeView,
+  literalValues,
+  scanJs,
+  subscriptKeys,
+  tsDirectives,
+} from '../../tools/check_lex.mjs';
 
 const FIXTURES = fileURLToPath(new URL('./fixtures/check/', import.meta.url));
 
@@ -129,6 +138,18 @@ describe('check: 字句（コメント・文字列・正規表現の見分け）
       stripHtmlComments('<!-->x<!--->y<!-- z --!>w<!-- 閉じない'),
       `${' '.repeat(5)}x${' '.repeat(6)}y${' '.repeat(11)}w${' '.repeat(9)}`,
     );
+  });
+
+  test('HTML のコメントは字句の規則どおりに読む: 属性値・RCDATA・script の中の "<!--" は始まりにしない（T1a-4 のレビュー SEC-02）', () => {
+    // 期待は手で書いた（"<!-- y -->" は 10 字）
+    assert.equal(stripHtmlComments('<a title="<!--">x</a><!-- y -->z'), `<a title="<!--">x</a>${' '.repeat(10)}z`);
+    assert.equal(stripHtmlComments('</i title="<!--">x-->'), '</i title="<!--">x-->');
+    assert.equal(stripHtmlComments('<title><!--</title>x-->'), '<title><!--</title>x-->');
+    assert.equal(stripHtmlComments('<!x "<!--">x-->'), '<!x "<!--">x-->');
+    assert.equal(stripHtmlComments('<script><!--<script></script>x</script>y-->'), '<script><!--<script></script>x</script>y-->');
+    // T1a-3 までの読み方（どこの "<!--" もコメントの始まり）より隠す所を増やさない: 字句の規則では "<!--!>" の後も
+    // コメントの続きだが、T1a-3 までの読み方では属性値の "<!--" から "<!--!>" の "--!>" までなので、両方に入る 6 字だけ
+    assert.equal(stripHtmlComments('<a title="<!--"><!--!>x<i title="-->">'), `<a title="<!--">${' '.repeat(6)}x<i title="-->">`);
   });
 
   test('後置の ++・-- と "]" の後の "/" はわり算、ほかのオブジェクトの return などの名前の後もわり算（AC-02・BREAK-08）', () => {
@@ -279,5 +300,47 @@ describe('check: 実行時の文字（cookJs・jsRuntimeView。LINT-01 の AC-05
     assert.deepEqual(hits('src/app/x.js', continued), ['LINT-01:2', 'LINT-01:4']);
     assert.deepEqual(hits('src/app/x.js', "// @ts-check\na = '\\\n//evil';\n"), ['LINT-01:3']);
     assert.equal(jsRuntimeView("a = 'x\\\n//e';").toSource(6), 8);
+  });
+});
+
+describe('check: T1a-4 ② の字句の部品（添字・戻せるテンプレート・正規表現を残した形・tsc の指示）', () => {
+  test('subscriptKeys: "/" ならわり算と読む位置の "[" と "?.[" だけが添字。キーは引用符とタグの無いテンプレートの戻した値', () => {
+    const keys = (/** @type {string} */ src) => subscriptKeys(scanJs(src)).map((s) => s.key);
+    assert.deepEqual(keys("o['a']; p?.['b']; q[`c`]; r[k]; s['a' + b]; t[`d${e}`];"), ['a', 'b', 'c', null, null, null]);
+    // 配列のリテラル（"="・return・of・if の条件の後）は添字ではない。呼び出しの ")" と文字列の後は添字
+    assert.deepEqual(keys("x = ['m']; return ['n']; for (const k of ['o']) {} if (y) ['p']; f() ['q']; 'r'['s'];"), ['q', 's']);
+    assert.deepEqual(keys(String.raw`o['ho\x73t']; o[ "con\u{73}tructor" ];`), ['host', 'constructor']);
+    assert.deepEqual(subscriptKeys(scanJs("o['a'] = 1; o[ 'b' ];")), [
+      { start: 1, end: 6, key: 'a' },
+      { start: 13, end: 20, key: 'b' },
+    ]);
+  });
+
+  test('isCookableTemplate: タグ付きで戻せない字句（\\xZZ・\\u{110000}・\\1〜\\9・数字の続く \\0・壊れた \\u）を見分ける', () => {
+    const u4 = `${String.fromCharCode(92)}u0041`; // "\" と u0041（4 桁の \u の形）
+    for (const raw of [String.raw`abc`, String.raw`\x41`, u4, String.raw`\u{41}`, String.raw`\0`, String.raw`\\1`]) {
+      assert.equal(isCookableTemplate(raw), true, raw);
+    }
+    for (const raw of [String.raw`\xZZ`, String.raw`\u{110000}`, String.raw`\1`, String.raw`\01`, String.raw`\u12`]) {
+      assert.equal(isCookableTemplate(raw), false, raw);
+    }
+  });
+
+  test('literalValues は文字列とタグの無いテンプレートの戻した値（タグ付きは含めない）。bareKeepRegex は正規表現の中身だけを残す', () => {
+    const v = scanJs(String.raw`a = 'x\x41'; t${'`'}raw${'`'}; b = ${'`'}y${'${z}'}w${'`'};`);
+    assert.deepEqual(literalValues(v).map((l) => l.value), ['xA', 'y', 'w']);
+    const r = scanJs("r = /a'b/; s = 'c'; // d");
+    assert.equal(r.bare, "r = /   /; s = ' ';     ");
+    assert.equal(r.bareKeepRegex, "r = /a'b/; s = ' ';     ");
+    assert.deepEqual(r.subscripts, []);
+  });
+
+  test('tsDirectives: 行のコメントの先頭とブロックのコメントの行の先頭の指示だけ（文の中の名前は数えない）', () => {
+    const src = '// @ts-nocheck\n/**\n * @ts-expect-error\n */\nx; // 注: @ts-ignore は使わない\n/// @ts-ignore\n';
+    const lines = (/** @type {'ts-ignore' | 'ts-nocheck' | 'ts-expect-error'} */ name) =>
+      tsDirectives(scanJs(src).comments, name).map((at) => src.slice(0, at).split('\n').length);
+    assert.deepEqual(lines('ts-nocheck'), [1]);
+    assert.deepEqual(lines('ts-expect-error'), [3]);
+    assert.deepEqual(lines('ts-ignore'), [6]);
   });
 });

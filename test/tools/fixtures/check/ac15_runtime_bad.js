@@ -16,3 +16,4 @@ const k = '\x5C\x5Cevil.example';
 el.setAttribute(`http-equiv`, x);
 const l = await `\x5c\x5cevil.example`;
 const m = '\u005C\u005Cevil.example';
+const t = tag`\x5c\x5cevil.example`;
