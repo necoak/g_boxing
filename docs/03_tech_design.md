@@ -969,6 +969,7 @@ export const STREAMS = Object.freeze({
 //             **選択肢の間で共有する**（同じ situation・k ならどの選択肢でも同じ種＝共通乱数。差の誤差を小さくする）
 /** @returns {number} uint32 */
 export const deriveSeed = (worldSeed, stream, ...ids) => hash32(worldSeed >>> 0, stream, ...ids);
+// ↑ 実装は先に世界シードを検査する（uint32 の整数でなければ InvariantError。下の「引数の検査」）
 /** 世界シード ⇔ 英数8文字（Crockford base32 7文字＝35bit に uint32 を入れ、8文字目は検査文字 = 7文字の値の和 mod 32） */
 export function seedToCode(seed) {}   export function codeToSeed(code) {}  // 不正なら null
 /** 今日の人生（P3）: hash32('daily', 'YYYYMMDD') */
@@ -977,6 +978,7 @@ export function dailySeed(yyyymmdd) {}
 ```js
 // core/rng.js —— mulberry32
 export function createRng(seed) {
+  // 実装は先に種を検査する（uint32 の整数でなければ InvariantError。下の「引数の検査」）
   let a = seed >>> 0;
   const next = () => {
     a = (a + 0x6d2b79f5) >>> 0;
@@ -2346,3 +2348,4 @@ P1-C 育成・キャリア・セーブ（Phase1 完成）───────�
 | 2026-12-05 09:54 | v1.2（T1a-2 のレビュー） | 版の番号は上げない。T1a-2 のコードレビュー（`docs/tech/reviews/code_T1a-2_2026-12-05.md` §5.2）から直した: §1.2 の依存方向の表に `portrait/render.js` の行を足し、`*.calc.js` は層の行と両方が許すものだけとした（TL-04、guidelines v1.6 §5.2）。§10.1 に「作業フォルダのパスに `&` を含めない」を足した（DET-03）。§13 規約 12 に、ファイル名の下線の扱いを足した（src/ の言語の接尾辞、tools/・test/ の補助。SPEC-09）。§1.2 の core の禁止 API・test/unit の行と §3.2 の禁止の行を guidelines v1.6 §5.2 にそろえた（10:03） |
 | 2026-12-05 13:43 | v1.2（T1b のレビュー） | 版の番号は上げない。T1b のコードレビュー（`docs/tech/reviews/code_T1b_2026-12-05.md`）から、§3.1 に引数の検査（deriveSeed の世界シードと createRng の種は安全な整数でなければ投げる、安全な整数は >>> 0）、シードのコードの検査文字が入れ替えを見つけないこと、dailySeed の入力の形、hash32 の数と 10 進の文字列が同じ鍵になること、fx の種の作り方（GDD の (fightNo, tick) との対応）を書いた。F1 で凍結 |
 | 2026-12-05 13:55 | v1.2（T1b のレビューの追補） | 版の番号は上げない。§3.1 の引数の検査を直した: 世界シードと createRng の種は uint32 の整数だけ（13:43 の版の「安全な整数は >>> 0」をやめた）、例外は InvariantError（hash32 の鍵も）。§1.2 の core の行と §3.2 の禁止の欄に、LINT-08 の網（Math を値として使う形・識別子 Date・?. の形）を足した（guidelines v1.7 の追補） |
+| 2026-12-05 14:28 | v1.2（T1b の承認） | 版の番号は上げない。§3.1 のコードの deriveSeed と createRng に、「実装は先に検査する（下の引数の検査）」の注を 1 行ずつ足した（コードの塊だけを読んで検査が無いと誤解しないように） |
