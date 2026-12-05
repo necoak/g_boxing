@@ -49,3 +49,4 @@ const pct = '//%65vil.example/x';
 const mixed = '/\\evil-example';
 location['href'] = u;
 open?.(u);
+meta.httpEquiv = 'refresh';

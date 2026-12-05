@@ -2,11 +2,16 @@
 // dist の検査（tools/check_dist.mjs の checkDistHtml・checkDistFiles。T1_spec §1.4 の LINT-01〔dist の分〕〜04・15）。
 // 正しい dist を 1 回作り、1 か所ずつ壊して、対応する規則が「その誤りの文で」落ちること（件数だけを見ると、
 // 別の規則が拾ったときにも通ってしまうため）と、壊さなければ通ることを確かめる。
+// T1a-3 ②: LINT-01 は、インラインの script の本文を実行時の文字で、それ以外（HTML の部分）を書いたとおりに数える
+// （AC-05）。JS の形の入力は script の本文に入れ（withScript）、ソースの検査と同じ結論になることも確かめる（AC-T1a-15）。
 
 import { before, describe, test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { crc32 as zlibCrc32 } from 'node:zlib';
 import { build } from '../../tools/build.mjs';
+import { lintFile } from '../../tools/check.mjs';
 import { EXTERNAL_FORBIDDEN, checkDistFiles, checkDistHtml } from '../../tools/check_dist.mjs';
 import { sizeBudgetFor } from '../../tools/budget.mjs';
 import { iconPng, makeIcons } from '../../tools/icon.mjs';
@@ -14,6 +19,7 @@ import { iconPng, makeIcons } from '../../tools/icon.mjs';
 /** 決まった buildTime（1970-01-02T00:00:00Z）。 */
 const ENV = Object.freeze({ SOURCE_DATE_EPOCH: '86400' });
 const BUDGET = sizeBudgetFor(1);
+const FIXTURES = fileURLToPath(new URL('./fixtures/check/', import.meta.url));
 
 /** @param {ReturnType<typeof checkDistHtml>} findings @param {string} rule @returns {string[]} */
 const errorsOf = (findings, rule) =>
@@ -21,6 +27,8 @@ const errorsOf = (findings, rule) =>
 
 /** 'stun:' などの 1 本の正規表現のラベル。 */
 const SCHEME_LABEL = "'stun:'・'stuns:'・'turn:'・'turns:'・'mailto:'・'sms:'・'tel:'";
+/** DOM で作る meta refresh の行のラベル（SEC-05）。 */
+const HTTP_EQUIV_LABEL = 'httpEquiv・"http-equiv"（DOM で作る meta refresh）';
 /** LINT-01 の「外部へ出る API・入口」の違反の例と、出るはずのラベル（BREAK-04: 行・選択肢ごとに 1 つ以上）。 */
 const FORBIDDEN_CASES = Object.freeze([
   ['fetch(x)', 'fetch('],
@@ -99,6 +107,10 @@ const FORBIDDEN_CASES = Object.freeze([
   ['"mailto:x"', SCHEME_LABEL],
   ['`sms:x`', SCHEME_LABEL],
   ["'tel:x'", SCHEME_LABEL],
+  ["m.httpEquiv='refresh'", HTTP_EQUIV_LABEL],
+  ["el.setAttribute('http-equiv',x)", HTTP_EQUIV_LABEL],
+  ['el.setAttribute("HTTP-EQUIV",x)', HTTP_EQUIV_LABEL],
+  ['el.setAttribute(`http-equiv`,x)', HTTP_EQUIV_LABEL], // テンプレートの引用符も（BREAK-06）
 ]);
 
 describe('build: dist の検査で 1 か所ずつ壊す（LINT-01〔dist の分〕〜04・15）', () => {
@@ -117,6 +129,16 @@ describe('build: dist の検査で 1 か所ずつ壊す（LINT-01〔dist の分�
   const errors = (html, rule) => errorsOf(checkDistHtml(html, { budget: BUDGET }), rule);
   /** </body> の前に入れる。 @param {string} piece @returns {string} */
   const withBody = (piece) => broken('</body>', `${piece}</body>`);
+  /**
+   * インラインの <script> の本文の終わりに JS を足す（LINT-01 は本文を実行時の文字で見る。ハッシュは合わなくなる）。
+   * @param {string} js
+   * @param {string} [html] 足す先（既定は壊していない dist）
+   * @returns {string}
+   */
+  const withScript = (js, html = good) => {
+    assert.ok(html.includes('})();</script>'), 'script の終わりが無い');
+    return html.replace('</script>', () => `\n${js}\n</script>`);
+  };
   /**
    * マニフェストの JSON を書き換える。
    * @param {(manifest: Record<string, unknown>) => void} edit
@@ -184,7 +206,7 @@ describe('build: dist の検査で 1 か所ずつ壊す（LINT-01〔dist の分�
     });
 
     test('head の直後の文字（U+200B と x）は「CSP のメタより前に…ほかの物」（SEC-02）', () => {
-      const html = broken('<head>\n', '<head>\n​x\n');
+      const html = broken('<head>\n', '<head>\n\u200Bx\n');
       assert.ok(errors(html, 'LINT-02').some((m) => m.startsWith('head の中で CSP のメタより前に')));
     });
 
@@ -201,7 +223,7 @@ describe('build: dist の検査で 1 か所ずつ壊す（LINT-01〔dist の分�
     });
 
     test('HTML のパーサーと同じにコメントを読む（<!--> と <!---> はその場で閉じ、--!> でも閉じる）ので、間の文字は隠れない（SEC-01）', () => {
-      const zw = '​';
+      const zw = '\u200B';
       const inHead = [`<!-->${zw}<!-- -->`, `<!--->${zw}<!-- -->`, `<!-- a --!>${zw}<!-- -->`, `<!---->${zw}`];
       for (const piece of inHead) {
         const html = broken('<head>\n', `<head>\n${piece}\n`);
@@ -222,7 +244,7 @@ describe('build: dist の検査で 1 か所ずつ壊す（LINT-01〔dist の分�
   });
 
   describe('LINT-01（外部 URL・外部へ出る API と入口）', () => {
-    test('禁止の一覧は guidelines §4.1 N2（v1.5）の 22 行で、dist とソースが共有する（行を消すとここで落ちる）', () => {
+    test('禁止の一覧は guidelines §4.1 N2 の 23 行（v1.5 の 22 行と SEC-05）で、dist とソースが共有する（行を消すとここで落ちる）', () => {
       assert.deepEqual(
         EXTERNAL_FORBIDDEN.map(([, label]) => label),
         [
@@ -248,6 +270,7 @@ describe('build: dist の検査で 1 か所ずつ壊す（LINT-01〔dist の分�
           'RTCDataChannel',
           'navigator.mediaDevices',
           SCHEME_LABEL,
+          'httpEquiv・"http-equiv"（DOM で作る meta refresh）',
         ],
       );
       assert.deepEqual(
@@ -325,20 +348,21 @@ describe('build: dist の検査で 1 か所ずつ壊す（LINT-01〔dist の分�
     });
 
     test('拒まないもの: indexedDB.open(・function open(・open(){} の定義・素の "https:"・location.reload()・a//b など', () => {
-      const html = withBody(
-        '<p>indexedDB.open(n);function open(){}const d={open(a){return a},async open (){}};' +
-          'if(location.protocol==="https:"||location==x)location.reload();a//b;s.replace(/\\//g,"_")</p>',
-      );
-      assert.deepEqual(errors(html, 'LINT-01'), []);
+      // JS の形は script の本文に入れる（HTML の部分は書いたとおりに数えるので "/\//g" が "//ホスト" の形になる。T1a-3 ②）
+      const js =
+        'indexedDB.open(n);function open(){}const d={open(a){return a},async open (){}};' +
+        'if(location.protocol==="https:"||location==x)location.reload();s.replace(/\\//g,"_");';
+      assert.deepEqual(errors(withScript(js, withBody('<p>a//b</p>')), 'LINT-01'), []);
     });
 
     test('拒まないもの: 名前空間の 3 つの URL・ほかのオブジェクトの open と location・window.opener・location.hash・"\\" で始まる正規表現（BREAK-06）', () => {
       const html = withBody(
-        '<p>"http://www.w3.org/2000/svg" "http://www.w3.org/1999/xlink" "http://www.w3.org/1999/xhtml"</p>' +
-          '<p>details.open=!0;const o=dialog.open,w=window.opener;state.location=x;location.hash="#a";' +
-          'if(location<=x||location>=y)s=/\\d+\\/\\w+/;t=s.replace(/\\\\n/g,"\\n").split(/\\\\/)</p>',
+        '<p>"http://www.w3.org/2000/svg" "http://www.w3.org/1999/xlink" "http://www.w3.org/1999/xhtml"</p>',
       );
-      assert.deepEqual(errors(html, 'LINT-01'), []);
+      const js =
+        'details.open=!0;const o=dialog.open,w=window.opener;state.location=x;location.hash="#a";' +
+        'if(location<=x||location>=y)s=/\\d+\\/\\w+/;t=s.replace(/\\\\n/g,"\\n").split(/\\\\/);';
+      assert.deepEqual(errors(withScript(js, html), 'LINT-01'), []);
     });
 
     test('スキームを変数で組んだ URL と、http・https・ws・wss 以外のスキームの "//ホスト" を拒む（SEC-03）', () => {
@@ -371,6 +395,57 @@ describe('build: dist の検査で 1 か所ずつ壊す（LINT-01〔dist の分�
       const html = withBody('<p>data:image/gif;base64,R0lG+//8AAAA</p>');
       assert.deepEqual(errors(html, 'LINT-01'), []);
       assert.ok(errors(withBody('<p>x +//8AAAA</p>'), 'LINT-01').includes('プロトコル省略の外部 URL がある: //8AAAA'));
+    });
+
+    test('AC-T1a-15: AC-05・SEC-05 の形を script の本文に入れると、ソースの検査（lintFile）と同じ結論になる', () => {
+      /** @param {string} name fixtures/check の下の名前。// @ts-check の後の文を 1 つずつ（";" と改行で区切る） */
+      const statements = (name) =>
+        readFileSync(`${FIXTURES}${name}`, 'utf8').replace('// @ts-check\n', '').split(';\n').filter((s) => s.trim());
+      const fails = statements('ac15_runtime_bad.js');
+      const passes = statements('ac15_runtime_good.js');
+      assert.equal(fails.length, 16);
+      assert.equal(passes.length, 7);
+      for (const s of [...fails, ...passes]) {
+        const fromSource = lintFile('src/app/x.js', `// @ts-check\n${s};\n`).map((f) => f.message);
+        assert.equal(fromSource.length > 0, fails.includes(s), s);
+        assert.deepEqual(errors(withScript(`${s};`), 'LINT-01'), [...new Set(fromSource)], s);
+      }
+    });
+
+    test('AC-T1a-15: script の外（HTML の部分）は書いたとおりに数える（"\\\\evil.example" は落ち、"\\x5c" は戻さない）', () => {
+      const shown = 'プロトコル省略の外部 URL がある: \\\\evil.example';
+      assert.deepEqual(errors(withBody('<p>\\\\evil.example</p>'), 'LINT-01'), [shown]);
+      assert.deepEqual(errors(withBody('<p>\\x5c\\x5cevil.example</p>'), 'LINT-01'), []);
+      assert.deepEqual(errors(withScript("const a = '\\x5c\\x5cevil.example';"), 'LINT-01'), [shown]);
+    });
+
+    test('script の本文を字句に分けきれない（閉じない文字列など）と、見逃さないように LINT-01 の誤りにする', () => {
+      const e = errors(withScript('const s = "閉じない'), 'LINT-01');
+      assert.ok(e.some((m) => m.startsWith('インラインの <script> の本文を字句に分けきれない: ')), e.join('\n'));
+    });
+
+    test('script のコメントは配る物に残るので書いたとおりに見る（sourceMappingURL・残すコメントの URL。"//" の印は数えない）', () => {
+      const map = errors(withScript('//# sourceMappingURL=https://evil.example/x.map'), 'LINT-01');
+      assert.deepEqual(map, ['外部 URL がある: https://evil.example/x.map']);
+      const legal = errors(withScript('/*! //cdn.example.com/a.js */'), 'LINT-01');
+      assert.deepEqual(legal, ['プロトコル省略の外部 URL がある: //cdn.example.com']);
+      assert.deepEqual(errors(withScript('// 注: a//b\n/* x */'), 'LINT-01'), []);
+      // 印を除くので、行のコメントの先頭の "//evil.example" は "//ホスト" と数えない（BREAK-08）
+      assert.deepEqual(errors(withScript('//evil.example'), 'LINT-01'), []);
+    });
+
+    test('同じ誤りは 1 回だけ出す（script の 2 か所の fetch( は 1 件。BREAK-08）', () => {
+      assert.deepEqual(errors(withScript('fetch(a);fetch(b);'), 'LINT-01'), ['外部へ出る API・入口がある: fetch(']);
+    });
+
+    test('"}" の後の "/" を正規表現と読み違えても、script の本物のコードの API・入口は数える（BREAK-02・SEC-01）', () => {
+      const fn = errors(withScript('var E=function(){}/1+fetch(location.hash.slice(1))/1;'), 'LINT-01');
+      assert.deepEqual(fn, ['外部へ出る API・入口がある: fetch(']);
+      const rtc = "x=[+{a:Date.now()}/1,new RTCPeerConnection({iceServers:[{urls:'turn:evil.example:3478'}]}),2/1];";
+      assert.deepEqual(errors(withScript(rtc), 'LINT-01'), [
+        '外部へ出る API・入口がある: RTCPeerConnection',
+        `外部へ出る API・入口がある: ${SCHEME_LABEL}`,
+      ]);
     });
   });
 

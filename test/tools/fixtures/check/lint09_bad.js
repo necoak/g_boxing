@@ -16,3 +16,6 @@ document.writeln(s);
 window.addEventListener('messageerror', f);
 el.setAttributeNS(null, 'onclick', s);
 worker.onmessageerror = f;
+el.setHTMLUnsafe(s);
+Document.parseHTMLUnsafe(s);
+el.setHTML(s);

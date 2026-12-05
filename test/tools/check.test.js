@@ -2,7 +2,9 @@
 // tools/check.mjs（ソースの静的検査。T1_spec §1.4 の LINT-01〔ソースの分〕・05〜14、AC-T1a-04）。
 // 規則ごとに、違反を含む入力と違反の無い入力（test/tools/fixtures/check/）を「どのパスのファイルとして検査するか」を
 // 決めて lintFile に渡し、当たる行を確かめる。期待の行番号は入力のファイルを見て手で書いたもの（式を計算し直さない）。
-// LINT-07（依存方向・循環）は fixtures の小さなプロジェクト（graph_*）を esbuild の import グラフで検査する。
+// 字句は check_lex.test.js、LINT-07（依存方向・循環）は check_graph.test.js に分けた（T1a-3 ①。TL-03）。LINT-08（純粋な
+// 層）は実装と同じ check_graph.test.js に移した（T1a-3 の直し。SPEC-08）。
+// T1a-3 ② の網（AC-T1a-15）の入力は fixtures/check/ac15_*.js。期待は入力を見て手で書いた（定数から作らない）。
 
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -13,22 +15,17 @@ import { fileURLToPath } from 'node:url';
 import {
   CHECK_RULES,
   DEFAULT_EXPORT_ALLOWED,
+  DYNAMIC_IMPORT_ALLOWED,
   LINT_EXCLUDES,
-  findCycles,
+  LINT_SCOPE,
   formatCheckFindings,
-  isImportAllowed,
   isLintTarget,
-  isPureModule,
-  layerOf,
   lintFile,
-  lintImportGraph,
   listLintTargets,
+  matchesPattern,
   parseCheckArgs,
   PROJECT_ROOT,
   runSourceCheck,
-  scanCss,
-  scanJs,
-  stripHtmlComments,
 } from '../../tools/check.mjs';
 import { EXTERNAL_FORBIDDEN } from '../../tools/check_dist.mjs';
 import { REPO_ROOT, useTempDirs } from './helpers.js';
@@ -70,26 +67,57 @@ describe('check: 範囲と対象外', () => {
     assert.deepEqual([...DEFAULT_EXPORT_ALLOWED], ['playwright.config.mjs']);
   });
 
-  test('isLintTarget: src・test・tools の直下の .mjs・tools/sim・playwright.config.mjs だけで、対象外の場所は除く', () => {
+  test('対象の範囲は src/** と tsconfig.node.json の include（同じ並び）で、"**/" は 0 段以上のフォルダ（AC-09）', () => {
+    const tsconfig = JSON.parse(readFileSync(path.join(REPO_ROOT, 'tsconfig.node.json'), 'utf8'));
+    assert.deepEqual([...LINT_SCOPE], ['src/**', ...tsconfig.include]);
+    /** @type {[string, string, boolean][]} */
+    const cases = [
+      ['tools/x.mjs', 'tools/**/*.mjs', true],
+      ['tools/a/b/x.mjs', 'tools/**/*.mjs', true],
+      ['tools/x.mjs.bak', 'tools/**/*.mjs', false],
+      ['toolsx/x.mjs', 'tools/**/*.mjs', false],
+      ['tools/x.mjs', 'tools/*.mjs', true],
+      ['tools/a/x.mjs', 'tools/*.mjs', false],
+      ['src/a/b.css', 'src/**', true],
+    ];
+    for (const [rel, pattern, expected] of cases) {
+      assert.equal(matchesPattern(rel, pattern), expected, `${rel} ${pattern}`);
+    }
+  });
+
+  test('isLintTarget: src/** と、tools・test の下の .mjs・.js と playwright.config.mjs だけで、対象外の場所は除く（AC-09）', () => {
     /** @type {[string, boolean][]} */
     const cases = [
       ['src/core/rng.js', true],
       ['src/ui/style.css', true],
       ['test/unit/a.test.js', true],
       ['test/tools/helpers.js', true],
+      ['test/e2e/a.spec.mjs', true],
       ['tools/build.mjs', true],
       ['tools/sim/run.mjs', true],
+      ['tools/lib/a.mjs', true],
+      ['tools/x.js', true],
       ['playwright.config.mjs', true],
       ['tools/model_check/a.mjs', false],
+      ['tools/model_check/x.mjs', false],
       ['tools/pmo/sync.mjs', false],
       ['tools/workflows/a.mjs', false],
       ['tools/handover/a.mjs', false],
-      ['tools/lib/a.mjs', false],
+      ['tools/a.cjs', false],
+      ['test/unit/a.json', false],
       ['test/tools/fixtures/check/lint01_bad.js', false],
       ['other.config.mjs', false],
       ['srcx/a.js', false],
+      ['a/tools/x.mjs', false], // 型は根から当てる（途中の tools/ には当てない。BREAK-07）
     ];
     for (const [rel, expected] of cases) assert.equal(isLintTarget(rel), expected, rel);
+  });
+
+  test('"\\" 区切りのパスは isLintTarget・lintFile が RangeError（黙って対象外・規則なしにしない。AC-07）', () => {
+    for (const rel of ['src\\core\\x.js', 'tools\\lib\\a.mjs', 'tools\\x.js']) {
+      assert.throws(() => isLintTarget(rel), RangeError, rel);
+    }
+    assert.throws(() => lintFile('src\\core\\x.js', '// @ts-check\nMath.random();\n'), RangeError);
   });
 
   test('listLintTargets: 小さなプロジェクトで、対象外のフォルダ（model_check・fixtures/check）に入らず名前順に並べる', () => {
@@ -102,183 +130,17 @@ describe('check: 範囲と対象外', () => {
       'tools/helper.mjs',
     ]);
   });
-
-  test('isPureModule: LINT-08 は core・match・portrait（render.js 以外）・*.calc.js だけ', () => {
-    /** @type {[string, boolean][]} */
-    const cases = [
-      ['src/core/fight/engine.js', true],
-      ['src/match/director.js', true],
-      ['src/portrait/face.js', true],
-      ['src/portrait/render.js', false],
-      ['src/ui/layout.calc.js', true],
-      ['src/ui/screen.js', false],
-      ['src/app/boot.js', false],
-      ['tools/core/a.js', false],
-      ['src/core/a.css', false],
-    ];
-    for (const [rel, expected] of cases) assert.equal(isPureModule(rel), expected, rel);
-  });
-});
-
-describe('check: 字句（コメント・文字列・正規表現の見分け）', () => {
-  test('正規表現の中の引用符と "//" は文字列・コメントにしない。わり算は正規表現にしない', () => {
-    const src = 'const r = /\'"\\/\\//g; // コメント\nx = a / b / c;';
-    const v = scanJs(src);
-    assert.equal(v.code, 'const r = /\'"\\/\\//g;        \nx = a / b / c;');
-    assert.equal(v.bare, 'const r = /      /g;        \nx = a / b / c;');
-    assert.deepEqual(v.regexes, [{ start: 10, end: 19, flags: 'g' }]);
-    assert.deepEqual(v.comments, [{ start: 21, end: 28, text: '// コメント' }]);
-  });
-
-  test('テンプレートの ${} の入れ子（中のオブジェクトの {} と、中のテンプレート）を追う', () => {
-    const src = "s = `a${ {k: `b${c}`}.k }d` + '//x';";
-    const v = scanJs(src);
-    assert.equal(v.bare, "s = ` ${ {k: ` ${c}`}.k } ` + '   ';");
-    assert.equal(v.code, src);
-    assert.deepEqual(v.comments, []);
-  });
-
-  test('return の後の "/" は正規表現（[] の中の "/" で閉じない）、")" の後はわり算', () => {
-    const v = scanJs('return /a[/]b/i.test(z) / 2;');
-    assert.deepEqual(v.regexes, [{ start: 7, end: 15, flags: 'i' }]);
-  });
-
-  test('行の終わりまでに閉じない "/" は正規表現にしない（わり算とみなして読み進める）', () => {
-    const src = 'x = /abc\ny = 1;';
-    const v = scanJs(src);
-    assert.deepEqual(v.regexes, []);
-    assert.equal(v.code, src);
-  });
-
-  test('文字列の中の "//" はコメントにせず、コメントの中の引用符は文字列にしない', () => {
-    const src = "a = '// x'; // 'y\nb = \"/* z */\";";
-    const v = scanJs(src);
-    assert.deepEqual(
-      v.comments.map((c) => c.text),
-      ["// 'y"],
-    );
-    assert.equal(v.code, "a = '// x';      \nb = \"/* z */\";");
-    assert.equal(v.bare, "a = '    ';      \nb = \"       \";");
-  });
-
-  test('先頭の #! の行は空白にする', () => {
-    const v = scanJs('#!/usr/bin/env node\n// @ts-check\n');
-    assert.equal(v.code, `${' '.repeat(19)}\n${' '.repeat(12)}\n`);
-    assert.deepEqual(
-      v.comments.map((c) => c.text),
-      ['// @ts-check'],
-    );
-  });
-
-  test('どの入力でも、2 つの形は元と同じ長さで、改行の位置が変わらない（行番号がずれない）', () => {
-    const names = [
-      'lint01_bad.js',
-      'lint05_bad.js',
-      'lint06_bad.js',
-      'lint09_bad.js',
-      'lint13_good.js',
-      'lint14_bad.js',
-    ];
-    for (const name of names) {
-      const text = fixture(name);
-      const v = scanJs(text);
-      for (const view of [v.code, v.bare]) {
-        assert.equal(view.length, text.length, name);
-        assert.deepEqual(
-          [...view.matchAll(/\n/g)].map((m) => m.index),
-          [...text.matchAll(/\n/g)].map((m) => m.index),
-          name,
-        );
-      }
-    }
-  });
-
-  test('CSS: コメントを空白にし、bare では文字列の中も空白にする。HTML のコメントも空白にする', () => {
-    const css = scanCss("a{b:url('x//y')}/* c:hover */");
-    assert.equal(css.code, "a{b:url('x//y')}" + ' '.repeat(13));
-    assert.equal(css.bare, "a{b:url('    ')}" + ' '.repeat(13));
-    assert.equal(stripHtmlComments('<!-- a\nb -->c'), '      \n     c');
-    // <!--> は 5 字、<!---> は 6 字、<!-- z --!> は 11 字、閉じないコメントは終わりまでの 9 字（SEC-01）
-    assert.equal(
-      stripHtmlComments('<!-->x<!--->y<!-- z --!>w<!-- 閉じない'),
-      `${' '.repeat(5)}x${' '.repeat(6)}y${' '.repeat(11)}w${' '.repeat(9)}`,
-    );
-  });
-
-  test('後置の ++・-- と "]" の後の "/" はわり算、ほかのオブジェクトの return などの名前の後もわり算（AC-02・BREAK-08）', () => {
-    for (const src of [
-      'const v = n++ / k + Math.random() / 2;',
-      'const v = n-- / k + Math.random() / 2;',
-      'const s = a[0] / 2 + w / 1;',
-      'const q = o.return / b / c;',
-    ]) {
-      const v = scanJs(src);
-      assert.deepEqual(v.regexes, [], src);
-      assert.equal(v.bare, src, src);
-    }
-    assert.deepEqual(scanJs('x = ++/a/.lastIndex;').regexes, [{ start: 6, end: 9, flags: '' }]);
-  });
-
-  test('if・while の条件の ")" の後の "/" は正規表現、呼び出しの ")" の後はわり算（BREAK-08・SEC-07）', () => {
-    const v = scanJs("if (ok) /[/*]/.test(s);\nwhile (x) /'/.test(s) && '//';\nf(a) / 2 / 3;");
-    assert.deepEqual(v.regexes, [
-      { start: 8, end: 14, flags: '' },
-      { start: 34, end: 37, flags: '' },
-    ]);
-    assert.deepEqual(v.comments, []);
-    assert.deepEqual(v.problems, []);
-  });
-
-  test('識別子の \\u エスケープは復号して見る（元と同じ長さになるよう後ろを空白で埋める。SEC-07）', () => {
-    const v = scanJs('el.\\u0069nnerHTML = s; M.\\u{72}andom();');
-    assert.equal(v.code, 'el.innerHTML      = s; M.random     ();');
-    assert.equal(v.bare, v.code);
-  });
-
-  test('閉じないブロックのコメント・文字列・テンプレートは problems に出す（黙って後ろを空白にしない。BREAK-08）', () => {
-    assert.deepEqual(
-      scanJs('a = 1; /* x\nfetch(u);').problems.map((p) => p.index),
-      [7],
-    );
-    assert.deepEqual(
-      scanJs("a = 'x\nb;").problems.map((p) => p.index),
-      [4],
-    );
-    assert.deepEqual(
-      scanJs('a = `x').problems.map((p) => p.index),
-      [4],
-    );
-    assert.deepEqual(scanJs('a = 1; /* x */ b = `${c}`;').problems, []);
-  });
-
-  test('字句の読み違いで後ろの違反が消えない（lintFile で確かめる。AC-02・BREAK-08・SEC-07）', () => {
-    /** @type {[string, string, string[]][]} 検査するパス・2 行目からの本文・期待 */
-    const cases = [
-      ['src/core/x.js', 'const r = (i++ / n) * Math.random() / 3;\n', ['LINT-08:2']],
-      ['src/core/x.js', 'let a = 1;\na++ / 2; const r = Math.random() / 3;\n', ['LINT-08:3']],
-      ['src/core/x.js', 'const p = i++ / n + `/${k}`;\nconst r = Math.random();\nconst t = Date.now();\n', ['LINT-08:3', 'LINT-08:4']],
-      ['src/core/x.js', 'const s = a[0] / 2; const w = window / 1;\n', ['LINT-08:2']],
-      ['src/ui/x.js', 'const p = i-- / n; eval(s); const q = 1 / 2;\n', ['LINT-10:2']],
-      ['src/ui/x.js', 'const p = i++ / n; console.log(p) / 2;\n', ['LINT-11:2']],
-      ['src/ui/x.js', "if (s) /'/.test(s) && '//'; el.innerHTML = s;\n", ['LINT-09:2']],
-      ['src/ui/x.js', 'el.\\u0069nnerHTML = s;\n', ['LINT-09:2']],
-      ['src/app/x.js', 'if (ok) /[/*]/.test(s);\nfetch(u);\n', ['LINT-01:3']],
-      ['src/app/x.js', 'const p = i++ / n + "/" + k; const u = "https://evil.example/a";\n', ['LINT-01:2']],
-      ['src/app/x.js', 'a = 1; /* 閉じない\nfetch(u);\n', ['LINT-14:2']],
-    ];
-    for (const [rel, body, expected] of cases) assert.deepEqual(hits(rel, `// @ts-check\n${body}`), expected, body);
-  });
 });
 
 describe('check: ファイルごとの規則（違反あり・違反なし）', () => {
-  test('LINT-01（ソース）: 一覧の 22 の入口と URL の形がそれぞれの行で当たる（前置きの重なり・?.・参照だけの形も）', () => {
+  test('LINT-01（ソース）: 一覧の 23 の入口と URL の形がそれぞれの行で当たる（前置きの重なり・?.・参照だけの形も）', () => {
     const findings = lintFile('src/app/x.js', fixture('lint01_bad.js'));
     assert.deepEqual(
       hits('src/app/x.js', fixture('lint01_bad.js')),
       [
         ...at('LINT-01', 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 16),
         ...at('LINT-01', 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40),
-        ...at('LINT-01', 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51),
+        ...at('LINT-01', 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52),
       ],
     );
     for (const [, label] of EXTERNAL_FORBIDDEN) {
@@ -294,7 +156,29 @@ describe('check: ファイルごとの規則（違反あり・違反なし）', 
     assert.deepEqual(hits('src/app/x.js', fixture('lint01_good.js')), []);
   });
 
-  test('LINT-01（ソース）: CSS と HTML も見る（コメントの中は見ない）', () => {
+  test('LINT-01（ソース。AC-T1a-15）: JS の文字列は実行時の文字で数える（エスケープ・\\u{…}・行の継続。' +
+    'String.raw は書いたとおり）。httpEquiv と "http-equiv"', () => {
+    const lines = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 15, 16, 17, 18];
+    assert.deepEqual(hits('src/app/x.js', fixture('ac15_runtime_bad.js')), at('LINT-01', ...lines));
+    const messages = lintFile('src/app/x.js', fixture('ac15_runtime_bad.js')).map((f) => f.message);
+    const twoBackslashes = 'プロトコル省略の外部 URL がある: \\\\evil.example';
+    const httpEquiv = '外部へ出る API・入口がある: httpEquiv・"http-equiv"（DOM で作る meta refresh）';
+    assert.equal(messages[2], twoBackslashes); // '\x5c\x5c…' は実行時の 2 文字
+    assert.equal(messages[3], 'プロトコル省略の外部 URL がある: /\\evil.example');
+    assert.equal(messages[4], '外部 URL がある: https://evil.example');
+    assert.equal(messages[6], httpEquiv);
+    // 15〜18 行（レビューの指摘の分）: 大文字の 16 進の \x5C・\（BREAK-05）、テンプレートの `http-equiv`（BREAK-06）、
+    // await の後のテンプレートはタグ無し（AC-09・BREAK-04）
+    assert.deepEqual(messages.slice(12), [twoBackslashes, httpEquiv, twoBackslashes, twoBackslashes]);
+  });
+
+  test('LINT-01（ソース。AC-T1a-15）: 実行時に "\\" が 1 文字の形・"\\e"・タグ付きのテンプレート（書いたとおり）は当たらない', () => {
+    assert.deepEqual(hits('src/app/x.js', fixture('ac15_runtime_good.js')), []);
+  });
+
+  test('LINT-01（ソース）: CSS と HTML も見る（コメントの中は見ない。書いたとおりの文字で数える）', () => {
+    assert.deepEqual(hits('src/ui/x.css', '.a { background: url("\\\\evil.example/a.png"); }\n'), at('LINT-01', 1));
+    assert.deepEqual(hits('src/index.html', '<p>x</p>\n<p>\\\\evil.example</p>\n'), at('LINT-01', 2));
     assert.deepEqual(hits('src/ui/x.css', fixture('lint01_bad.css')), at('LINT-01', 2, 3));
     assert.deepEqual(hits('src/ui/x.css', fixture('lint01_good.css')), []);
     assert.deepEqual(hits('src/index.html', fixture('lint01_bad.html')), at('LINT-01', 2, 2, 3, 4));
@@ -326,22 +210,38 @@ describe('check: ファイルごとの規則（違反あり・違反なし）', 
     assert.deepEqual(hits('src/ui/x.js', fixture('lint06_good.js')), []);
   });
 
-  test('LINT-08: 純粋なモジュールの禁止 API の選択肢ごと（コメント・文字列の中は見ない）。render.js と ui の画面には当てない', () => {
-    const lines = at('LINT-08', ...Array.from({ length: 41 }, (_, k) => k + 2));
-    for (const rel of ['src/core/x.js', 'src/match/x.js', 'src/portrait/face.js', 'src/ui/layout.calc.js']) {
-      assert.deepEqual(hits(rel, fixture('lint08_bad.js')), lines, rel);
-    }
-    assert.deepEqual(hits('src/portrait/render.js', fixture('lint08_bad.js')), []);
-    assert.deepEqual(hits('src/core/x.js', fixture('lint08_good.js')), []);
-  });
+  test(
+    'LINT-07（test/unit の動的 import(）: 文字列のリテラルでない引数は誤り。例外は app.boot.test.js だけで、' +
+      'test/unit の外は見ない（SPEC-08）',
+    () => {
+      assert.deepEqual([...DYNAMIC_IMPORT_ALLOWED], ['test/unit/app.boot.test.js']);
+      const text = [
+        '// @ts-check',
+        'await import(url);',
+        "await import('./a.js');",
+        'await import(`./b.js`);',
+        'await import(`./${n}.js`);',
+        "await import('./a' + n);",
+        "await import(new URL('../../src/app/boot.js', import.meta.url).href);",
+        "await import('./c.json', { with: { type: 'json' } });",
+        'await import (url);', // import と ( の間の空白・改行も同じ（BREAK-06）
+        'await import',
+        '(url);',
+        "await import ('./d.js');",
+        '',
+      ].join('\n');
+      assert.deepEqual(hits('test/unit/x.test.js', text), at('LINT-07', 2, 5, 6, 7, 9, 10));
+      assert.deepEqual(hits('test/unit/app.boot.test.js', text), []);
+      assert.deepEqual(hits('test/tools/x.test.js', text), []);
+      // 例外は test/unit/app.boot.test.js の完全一致だけ（名前の終わりや別のフォルダには広げない。AC-09）
+      for (const rel of ['test/unit/x.boot.test.js', 'test/unit/sub/app.boot.test.js']) {
+        assert.deepEqual(hits(rel, text), at('LINT-07', 2, 5, 6, 7, 9, 10), rel);
+      }
+    },
+  );
 
-  test('LINT-08: core/text.js だけは Intl.Segmenter と normalize を許す（ほかの Intl は当たる）', () => {
-    assert.deepEqual(hits('src/core/text.js', fixture('lint08_text.js')), at('LINT-08', 4));
-    assert.deepEqual(hits('src/core/other.js', fixture('lint08_text.js')), at('LINT-08', 2, 3, 4));
-  });
-
-  test('LINT-09: HTML として入れる API・インラインのイベント属性・javascript:・_blank・postMessage・message の購読（選択肢ごと）', () => {
-    const lines = at('LINT-09', ...Array.from({ length: 17 }, (_, k) => k + 2));
+  test('LINT-09: HTML として入れる API（setHTMLUnsafe など）・インラインのイベント属性・javascript:・_blank・postMessage・message の購読', () => {
+    const lines = at('LINT-09', ...Array.from({ length: 20 }, (_, k) => k + 2));
     assert.deepEqual(hits('src/ui/x.js', fixture('lint09_bad.js')), lines);
     assert.deepEqual(hits('src/ui/x.js', fixture('lint09_good.js')), []);
     assert.deepEqual(hits('src/index.html', fixture('lint09_bad.html')), at('LINT-09', 2, 3, 3));
@@ -396,149 +296,19 @@ describe('check: ファイルごとの規則（違反あり・違反なし）', 
   });
 
   test('LINT-14: BOM・CRLF・#! の次の行の @ts-check は通し、// の後に空白が無い形は誤り。CSS には当てない', () => {
-    assert.deepEqual(hits('tools/x.mjs', '﻿// @ts-check\r\nconst a = 1;\r\n'), []);
+    assert.deepEqual(hits('tools/x.mjs', '\uFEFF// @ts-check\r\nconst a = 1;\r\n'), []);
     assert.deepEqual(hits('tools/x.mjs', '#!/usr/bin/env node\n// @ts-check\n'), []);
     assert.deepEqual(hits('tools/x.mjs', '//@ts-check\n'), at('LINT-14', 1));
     assert.deepEqual(hits('tools/x.mjs', ''), at('LINT-14', 1));
     assert.deepEqual(hits('src/ui/x.css', '.a { color: red; }\n'), []);
   });
 
-  test('検査の道具とこのテスト自身は、自分の規則に当たらない（出てよいのは行数の警告だけ）', () => {
-    for (const rel of ['tools/check_dist.mjs', 'tools/entry.mjs']) {
+  test('検査の道具とそのテストは、自分の規則に当たらない（行数の警告も出ない。AC-T1a-14 ①）', () => {
+    const tools = ['check', 'check_lex', 'check_graph', 'check_dist', 'entry'].map((f) => `tools/${f}.mjs`);
+    const tests = ['check', 'check_lex', 'check_graph', 'build.check'].map((f) => `test/tools/${f}.test.js`);
+    for (const rel of [...tools, ...tests]) {
       assert.deepEqual(lintFile(rel, readFileSync(path.join(REPO_ROOT, rel), 'utf8')), [], rel);
     }
-    for (const rel of ['tools/check.mjs', 'test/tools/check.test.js']) {
-      const own = lintFile(rel, readFileSync(path.join(REPO_ROOT, rel), 'utf8'));
-      assert.deepEqual(
-        own.filter((f) => f.rule !== 'LINT-11' || f.level !== 'warn'),
-        [],
-        rel,
-      );
-    }
-  });
-});
-
-describe('check: LINT-07（依存方向と循環）', () => {
-  /** 表の列（import される先の代表）。 */
-  const TARGETS = Object.freeze([
-    'src/app/boot.js',
-    'src/config/a.js',
-    'src/data/a.js',
-    'src/core/a.js',
-    'src/core/types.js',
-    'src/core/hash.js',
-    'src/core/save/s.js',
-    'src/match/a.js',
-    'src/portrait/face.js',
-    'src/portrait/render.js',
-    'src/platform/a.js',
-    'src/audio/a.js',
-    'src/ui/a.js',
-    'src/ui/a.calc.js',
-    'src/platform/b.calc.js',
-    'test/helpers/h.js',
-    'src/main.js',
-  ]);
-  /**
-   * guidelines §5.2 の表を、行（import する側）× 列（TARGETS の順）の全部の組み合わせで手で書いたもの（o = 許す）。
-   * render.js は表に行が無いので、純粋な portrait の先に portrait（render.js を含む）を足した仮置き（questions）。
-   */
-  const MATRIX = Object.freeze([
-    ['src/main.js', 'o................'],
-    ['src/config/x.js', '.................'],
-    ['src/data/x.js', '.o...............'],
-    ['src/core/x.js', '.oooooo..........'],
-    ['src/match/x.js', '.ooooooo.........'],
-    ['src/portrait/x.js', '.oooooo.o........'],
-    ['src/ui/x.calc.js', '.oooooo......o...'],
-    ['src/portrait/render.js', '.oooooo.oo.......'],
-    ['src/platform/x.js', '.o..ooo...o...o..'],
-    ['src/audio/x.js', '.oo.o.....oo..o..'],
-    ['src/ui/x.js', '.oooooooooo.ooo..'],
-    ['src/app/x.js', 'ooooooooooooooo.o'],
-    ['test/unit/x.test.js', '.oooooooo....ooo.'],
-    ['src/misc.js', '.................'],
-    ['tools/x.mjs', '.................'],
-  ]);
-
-  test('isImportAllowed: guidelines §5.2 の表の全部の組み合わせ（行ごとに許す先と許さない先。BREAK-03）', () => {
-    for (const [from, row] of MATRIX) {
-      assert.equal(row.length, TARGETS.length, from);
-      TARGETS.forEach((to, k) => assert.equal(isImportAllowed(from, to), row[k] === 'o', `${from} → ${to}`));
-    }
-    assert.equal(layerOf('src/misc.js'), 'unknown');
-    assert.equal(layerOf('src/ui/x.calc.js'), 'uiCalc');
-    assert.equal(layerOf('src/platform/x.calc.js'), 'platform');
-  });
-
-  test('findCycles: 1 つの循環は 1 回だけ（最小の名前から）、自分への import も循環', () => {
-    const graph = new Map([
-      ['b', ['c']],
-      ['c', ['a']],
-      ['a', ['b']],
-      ['d', ['d']],
-      ['e', ['a']],
-    ]);
-    assert.deepEqual(findCycles(graph), [
-      ['a', 'b', 'c', 'a'],
-      ['d', 'd'],
-    ]);
-    assert.deepEqual(findCycles(new Map([['a', ['b']]])), []);
-    // 循環の外（a）から入り、d から見つけた循環も、最小の名前 c から並べる
-    const entered = new Map([
-      ['a', ['d']],
-      ['d', ['c']],
-      ['c', ['d']],
-    ]);
-    assert.deepEqual(findCycles(entered), [['c', 'd', 'c']]);
-  });
-
-  test('違反の無いプロジェクトは誤りなし（test/unit から node: と純粋なモジュール）', async () => {
-    const root = path.join(FIXTURES, 'graph_good');
-    assert.deepEqual(await lintImportGraph({ root, files: listLintTargets(root) }), []);
-  });
-
-  test('依存方向の誤り・src からの node: の import・層の決まらない場所・循環が全部出る', async () => {
-    const root = path.join(FIXTURES, 'graph_bad');
-    const findings = await lintImportGraph({ root, files: listLintTargets(root) });
-    assert.ok(findings.every((f) => f.rule === 'LINT-07' && f.level === 'error'));
-    assert.deepEqual(findings.map((f) => f.message).sort(), [
-      '依存方向の誤り: src/config/x.js → src/data/d.js',
-      '依存方向の誤り: src/core/a.js → src/ui/screen.js',
-      '依存方向の誤り: src/core/n.js → node:fs',
-      '依存方向の誤り: src/main.js → src/core/a.js',
-      '依存方向の誤り: src/platform/p.js → src/core/fight.js',
-      '依存方向の誤り: test/unit/t.js → src/app/boot.js',
-      '依存方向の誤り（層が決まっていない場所）: src/misc.js → src/core/fight.js',
-      '循環 import: src/core/b.js → src/core/c.js → src/core/b.js',
-    ]);
-  });
-
-  test('解決できない import は LINT-07 の誤り（ファイルと行を付ける）。対象が無ければ何もしない', async () => {
-    const root = path.join(FIXTURES, 'graph_unresolved');
-    const findings = await lintImportGraph({ root, files: listLintTargets(root) });
-    assert.equal(findings.length, 1);
-    assert.equal(findings[0].file, 'src/core/a.js');
-    assert.equal(findings[0].line, 2);
-    assert.match(findings[0].message, /^import を解決できない: .*missing\.js/);
-    assert.deepEqual(await lintImportGraph({ root, files: ['tools/a.mjs'] }), []);
-  });
-
-  test('LINT-12 は解決した後の import グラフでも見る（拡張子の無い import と export…from・require。1 つの import は 1 件。AC-03・SPEC-01）', async () => {
-    const { findings } = await runSourceCheck({ root: path.join(FIXTURES, 'graph_runner') });
-    assert.deepEqual(
-      findings.map((f) => `${f.rule}:${f.file}:${f.line}`).sort(),
-      ['LINT-12:src/ui/w.js:2', 'LINT-12:src/ui/x.js:2', 'LINT-12:src/ui/y.js:2', 'LINT-12:src/ui/z.js:2'],
-    );
-  });
-
-  test('src から束ねる .cjs・.json など、lint の対象の外のファイルは LINT-07 の誤り（中身を検査できない。SEC-04・SPEC-07）', async () => {
-    const root = path.join(FIXTURES, 'graph_ext');
-    const findings = await lintImportGraph({ root, files: listLintTargets(root) });
-    assert.deepEqual(findings.map((f) => `${f.rule}:${f.file}:${f.message}`).sort(), [
-      'LINT-07:src/app/sink.cjs:検査できない種類のファイルを束ねる（src・test/unit の JS は .js・.mjs にする）: src/app/sink.cjs',
-      'LINT-07:src/data/table.json:検査できない種類のファイルを束ねる（src・test/unit の JS は .js・.mjs にする）: src/data/table.json',
-    ]);
   });
 });
 

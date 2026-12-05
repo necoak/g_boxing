@@ -70,7 +70,7 @@ const cspOf = (html) => /<meta http-equiv="Content-Security-Policy" content="([^
 
 describe('build: 部品', () => {
   test('normalizeEol: CRLF・CR を LF にし、先頭の BOM を除く', () => {
-    assert.equal(normalizeEol('﻿a\r\nb\rc\n'), 'a\nb\nc\n');
+    assert.equal(normalizeEol('\uFEFFa\r\nb\rc\n'), 'a\nb\nc\n');
   });
 
   test('escapeInlineScript: "</script"（大文字も）は "<\\/script" になり、"<!--" は置き換えない（v0.9.6。止めるのは assembleHtml）', () => {
