@@ -208,3 +208,4 @@
 | 12/04 06:44 | 12 | 12/04 06:42 | 2b73729c… | P0 完了（P0-13 done）・P1-A 開始（current P1-9）の区切り。check_status OK。旧 asset 42e01dad… も staleAssets に（削除はユーザーの判断まで試さない。メイン PM 12/04） |
 | 12/04 17:38 | 13 | 12/04 17:34 | d4a5b842… | P1-9 完了（P1-A_tasks v1.0・T1 と T2 の DoR 通過）・current P1-1（T1a-1、doing 0%、起動待ち）の区切り。5 つとも版 13・新しい url を db_list で確認。旧 asset 2b73729c… は staleAssets に（削除はユーザーの判断まで試さない）。表示は未確認 |
 | 12/05 10:01 | 14 | 12/05 10:00 | 0bdbe527… | P1-1（T1a 開発の道具）完了（T1a-1 6bdf981・T1a-2 623c9f5、DoD 586381b）・current P1-24（T1b）の区切り。5 つとも版 14・新しい url を db_list で確認（title・description は残っている）。旧 asset d4a5b842… は staleAssets に（削除はユーザーの判断まで試さない）。表示は未確認 |
+| 12/05 16:45 | 15 | 12/05 16:41:59 | dfbbce40… | P1-24（T1b）完了（55a634f、DoD c6299df、凍結点 F1）・current P1-32（T1a-3、起動待ち）の区切り。5 つとも版 15・新しい url を db_list で確認（title・description は残っている）。旧 asset 0bdbe527… は staleAssets に（削除はユーザーの判断まで試さない）。表示は未確認 |
