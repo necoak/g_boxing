@@ -28,6 +28,7 @@
 | 12/04 06:50 | lead-designer・lead-qa | PI-026（笑いのある件の割合の上限）の推奨とユーザー確認の要否（返事が必要、期限は P2-1 の DoR の前） | pm_inbox に推奨を書き、節目にメイン PM へ |
 
 ### 決めたこと・メモ
+- 19:31 **T1a-3 の DoD 通過**（リードQA 19:30、f94d1e0）。DEF-003・004 完了（未解決 0）、登録簿 v0.9.6。PMO に P1-32 の完了を頼み、メイン PM の臨時の同期（ユーザーの依頼）と区切りの同期を 1 回にまとめるよう頼んだ。リードQA の 2 つ目のジャンクション snap_4833723_1926\node_modules を §5 に足した。
 - 19:27 **メイン PM が S-020 を了解**。T1a-4 の起動の依頼に書く 3 点: ①費用（使う lenses と見込みの大きさ。T1a-3 は 4 観点・11 エージェント・約 239 万トークン・約 2.5 時間。範囲が狭いなら観点を減らせないかをテックリードと決める）②歯止めは T1a-4 自身のレビュアーの指摘にも当てる（args の notes に「レビューの扱い」の 1 行を足した）③T1c-1 の土台のハッシュと、リードQA の import の突き合わせの取り直しは T1a-4 のコミットの上（T1a-3 の DoD は 4833723 のまま）。**T1a-4 と T1c-1 を worktree で並べて回さない**。テックリードへの質問を取り次ぐ（tsconfig.core.json が platform の *.calc.js も対象か。対象なら決定性の網は「純粋な層で @ts-expect-error を禁止」で足りるかもしれない）。
 - 19:25 **T1a-3 をコミット（4833723）**: テックリードのレビュー 承認・充足（19:23、code_T1a-3_2026-12-05.md）。filesChanged 23 件は作業ツリーと一致（ほかはレビューの記録・dev_log 19:24・tech-lead.md）。npm run check は exit 0（テックリードの確認）。判断待ちの (a)〜(f) は、コードは直さずに受け入れ、仕様の文をテックリードがそろえる。次はリードQA の DoD → PMO の P1-32 の完了。
 - 19:25 **S-020**: T1a-4（道具。check_dist の分割と、CSP の後ろ盾が無い網）を T1c-1 の前に置く。S-016 と同じ理由。歯止めとして、T1a-5 を T1c-1 の前に足すのは high で T1c-1 に直に効くときだけ。T1_spec v0.9.14 は m-17（自己診断の代表の点）も一緒に入れられるよう、テックリードに頼んだ。
@@ -232,6 +233,7 @@
 | パス（scratchpad\ の下） | 指す先 | 作った時刻 | 作った人 |
 |---|---|---|---|
 | snap_base_b2fdb77_1925\node_modules | C:\dev\g_boxing\node_modules | 12/05 19:16 | リードQA（T1a-3 の DoD の準備。本人の申告） |
+| snap_4833723_1926\node_modules | C:\dev\g_boxing\node_modules | 12/05 19:25 | リードQA（T1a-3 の DoD。本人の申告） |
 | tl_review\repo\node_modules | C:\dev\g_boxing\node_modules | 12/05 04:39 | テックリード（レビュー。フォルダ名からの推定） |
 | tl_review2\repo\node_modules | C:\dev\g_boxing\node_modules | 12/05 09:43 | テックリード（レビュー。フォルダ名からの推定） |
 | wf\impl_T1a-1\crlf_fix_1\crlf\node_modules | C:\dev\g_boxing\node_modules | 12/05 03:39 | T1a-1 のワークフロー（直し役） |
