@@ -3,7 +3,7 @@
   "task": "T1a-3",
   "taskName": "道具の直し（検査の分割と網）",
   "spec": "docs/tech/tasks/T1_spec.md の §0 と §1（T1a-3 の分: §1.1 の「T1a-3 道具の直し」、AC-T1a-04・14・15、§1.4 の LINT-01・07・08・09 と対象の範囲の v0.9.9 の注）。guidelines v1.6 の §4.1 N2・§4.3 D1・§5.2。T1a の受け入れ基準（AC-T1a-01〜13）と T1b の分を壊さない",
-  "specVersion": "【起動の前に、その時の T1_spec のハッシュを入れる】（T1a-3 は v0.9.9〔13440d9〕で書かれ、リードQA の DoR は通過〔Minor 3、b12fd22〕）",
+  "specVersion": "v0.9.10（029f082。T1a-3 は v0.9.9〔13440d9・86aa0e6〕で書かれ、リードQA の DoR は通過〔Minor 3、b12fd22〕。v0.9.10 で m-11〜13 を反映。m-11〜13 の解消はリードQA が確かめる。T1b の後に起動するので、その間に T1_spec が変わったら、起動の前にハッシュを入れ直す）",
   "allowedPaths": [
     "tools/check.mjs（① 分ける・② 網）",
     "tools/check_lex.mjs（新規。字句: scanJs・scanCss・stripHtmlComments など）",
