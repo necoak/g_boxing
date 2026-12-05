@@ -249,7 +249,7 @@
 | 12/05 16:45 | 15 | 12/05 16:41:59 | dfbbce40… | P1-24（T1b）完了（55a634f、DoD c6299df、凍結点 F1）・current P1-32（T1a-3、起動待ち）の区切り。5 つとも版 15・新しい url を db_list で確認（title・description は残っている）。旧 asset 0bdbe527… は staleAssets に（削除はユーザーの判断まで試さない）。表示は未確認 |
 | 12/05 19:32 | 16 | 12/05 19:31:18 | ee142abd… | ユーザーの依頼による臨時の同期（メイン PM 経由）と、P1-32（T1a-3）完了（4833723、DoD f94d1e0）・current P1-33（T1a-4、S-020）の区切りを 1 回にまとめた。19:30:18 版（waitingOnUser に D-070 ②）は 19:31:18 版に含まれる。5 つとも版 16・新しい url を db_list で確認（title・description は残っている）。旧 asset dfbbce40… は staleAssets に（削除はユーザーの判断まで試さない）。表示は未確認 |
 
-## 5. 本物のリポジトリを指すジャンクション（S-019。2026-12-05 19:20 に作り、12/06 04:58 に取り直し: 20 個。12/06 05:02 にリードQA の 1 個を足して 21 個）
+## 5. 本物のリポジトリを指すジャンクション（S-019。2026-12-05 19:20 に作り、12/06 04:58 に取り直し: 20 個。12/06 05:02 にリードQA の 1 個を足して 21 個。12/06 05:50 の取り直しで 2 個を足して 23 個）
 
 スクラッチ（scratchpad）の中で、Target が C:\dev\g_boxing の下を指すもの。**消さない**。外すときは 1 つずつ `cmd /c rmdir <パス>`（/s を付けない）。片付けはセッションの終わりにサブPM がまとめて行う。スクラッチの中を指すジャンクション（ほかに 16 個）は、先もスクラッチなので本物には届かないが、片付けは同じ手順で行う。
 
@@ -276,6 +276,8 @@
 | wf\impl_T1a-4\fix1\mut\node_modules | C:\dev\g_boxing\node_modules | 12/06 03:54 | T1a-4 のワークフローの直し役 |
 | wf\impl_T1a-4\confirm\repo\node_modules | C:\dev\g_boxing\node_modules | 12/06 04:34 | T1a-4 のワークフローの確認役 |
 | wf\impl_T1a-4\confirm\trees\node_modules | C:\dev\g_boxing\node_modules | 12/06 04:37 | T1a-4 のワークフローの確認役 |
+| snap_4416755_0538\node_modules | C:\dev\g_boxing\node_modules | 12/06 05:38 | リードQA（T1a-4 の DoD。4416755 の写し。本人の申告） |
+| tl_t1a5m\repo\node_modules | C:\dev\g_boxing\node_modules | 12/06 05:37 | テックリード（判断 1 の npm run check の通しの実測の写し。名前と中身から。本人の確認待ち） |
 
 ## 6. 常駐エージェントの宛先（12/06 01:06 のメイン PM のセッションの再起動の後。01:09 に記入）
 
