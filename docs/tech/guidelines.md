@@ -1,6 +1,6 @@
 # 技術指針（テックリード）
 
-- 版: **v1.6**（2026-12-05。T1a-2 のコードレビューから: §4.1 N2 ②③・§4.3 D1・§5.2・§5.3。変更履歴の最終行）
+- 版: **v1.7**（2026-12-05。T1b のコードレビューから: §4.3 D3・§4.4 V3・§5.6・§7.1。変更履歴の最終行）
 - 作成: テックリード（`tech-lead`。05 §5 で技術判断を委譲されたロール）
 - 参照した版: 00（19:54）、02 GDD v1.0（20:34）、03 技術設計 v1.0（21:03）、04 UI設計 v1.0（21:15）、05（21:17）、06 テスト戦略 v0.9 ドラフト（21:40）、`docs/qa/risk_register.md` v0.9、`docs/pmo/issues.md`（21:09）
 - 位置づけ: 開発者・レビュアー・QA が守る**非機能・セキュリティ・保守性・テストのしやすさ・ユニットテストの充足基準**の正。個々の判断の理由は ADR（`docs/tech/adr/`）に書く。
@@ -236,7 +236,7 @@ manifest-src data:; base-uri 'none'; form-action 'none'
 |---|---|
 | D1 | 文字列の表示は `textContent`（`ui/dom.js` の `h()`・`text()`）だけ。`innerHTML`・`outerHTML`・`insertAdjacentHTML`・`document.write`・`Range.createContextualFragment`・`DOMParser` の結果の挿入、`setHTMLUnsafe`・`Document.parseHTMLUnsafe` は**禁止**（`lint` で検査）。`setHTMLUnsafe` と `parseHTMLUnsafe` は v1.6 で足した（T1a-2 のレビュー SEC-08）。Sanitizer の `setHTML` も、使うと決めるまで禁止。固定の文字列でも使わない |
 | D2 | SVG は、肖像は**文字列を組み立てて `data:` URI の `<img>`** にする（`<img>` の SVG ではスクリプトが動かない）。インラインの SVG（G 縮小図など）は `createElementNS` で組み立てる。**SVG の文字列に利用者の文字列（名前など）を入れない** |
-| D3 | 名前・異名の入力は、`platform` ではなく `core/text.js`（純粋）で正規化する: 制御文字（Cc）・双方向の制御文字（U+202A〜202E、U+2066〜2069、U+200E・200F）・U+FEFF・孤立したサロゲートを除く → NFC にする → 前後の空白を除き、連続する空白を 1 つにする → 書記素（`Intl.Segmenter`）で 16 以下・UTF-16 で 64 以下に切る（書記素の境界で切り、切った後の末尾の空白も除く）。空になったら「おまかせ名」。**順序は「除く → NFC」**（v1.5 の追補 2。リードQA の T1b の DoR M-5: NFC の後に除くと、除いた文字が挟まっていた基底の文字と結合文字が合成されないまま残る。2 回目で合成されるので、冪等が崩れる。例 'か'＋U+0001＋U+3099。NFC は除く文字を作らず、空白の処理と書記素の境界で切ることは NFC を崩さない）。細目は T1_spec §2.1。**`core/text.js` は core で `Intl.Segmenter` と `String.prototype.normalize` を使ってよい唯一のファイル**（§5.2 の例外。lint はこのファイルだけ許す）。正規化は入力のとき（画面から dispatch する前）に 1 回だけ行い、`reduce`・試合の計算は結果の文字列をそのまま使う。**保存データの検証（V3）は書記素の数を見ない**（ブラウザの Unicode の版で数が変わりうるので、新しい端末で作ったセーブが古い端末で拒否されないように。`isStoredNameValid`: UTF-16 の長さ 64 以下と、制御文字・双方向の制御文字・U+FEFF が無いこと。ADR-0009 の追補）。画面で何字で省略するかは 04 が決める（QU-06） |
+| D3 | 名前・異名の入力は、`platform` ではなく `core/text.js`（純粋）で正規化する: **入力の先頭の 1,024 単位（UTF-16）だけを見る**（v1.7。T1b のレビュー SEC-02: NFC の正準順序の並べ替えは、結合文字の長い列で入力の長さの 2 乗の時間がかかる。5 万字で 6 秒。切ってから下の手順に通すので、切った所で分かれたサロゲートは次の「除く」で除かれる。1,024 単位より後ろにある文字は使わない〔例: 空白 2,000 個の後ろの名前は空になり、おまかせ名になる〕。名前の入力欄の maxlength〔04・T8a〕と二重の守り）→ 制御文字（Cc）・双方向の制御文字（U+061C〔v1.7。T1b のレビュー SEC-03〕、U+202A〜202E、U+2066〜2069、U+200E・200F。Unicode の Bidi_Control の全部）・U+FEFF・孤立したサロゲートを除く → NFC にする → 前後の空白を除き、連続する空白を 1 つにする → 書記素（`Intl.Segmenter`）で 16 以下・UTF-16 で 64 以下に切る（書記素の境界で切り、切った後の末尾の空白も除く）。空になったら「おまかせ名」。**順序は「除く → NFC」**（v1.5 の追補 2。リードQA の T1b の DoR M-5: NFC の後に除くと、除いた文字が挟まっていた基底の文字と結合文字が合成されないまま残る。2 回目で合成されるので、冪等が崩れる。例 'か'＋U+0001＋U+3099。NFC は除く文字を作らず、空白の処理と書記素の境界で切ることは NFC を崩さない）。細目は T1_spec §2.1。**`core/text.js` は core で `Intl.Segmenter` と `String.prototype.normalize` を使ってよい唯一のファイル**（§5.2 の例外。lint はこのファイルだけ許す）。正規化は入力のとき（画面から dispatch する前）に 1 回だけ行い、`reduce`・試合の計算は結果の文字列をそのまま使う。**保存データの検証（V3）は書記素の数を見ない**（ブラウザの Unicode の版で数が変わりうるので、新しい端末で作ったセーブが古い端末で拒否されないように。`isStoredNameValid`: UTF-16 の長さ 64 以下と、制御文字・双方向の制御文字・U+FEFF が無いこと。ADR-0009 の追補）。**core の正規表現で、サロゲートや U+FEFF を単位で判定するときは `u` フラグを使わない**（v1.7。T1b のレビュー SEC-01: JavaScriptCore の正規表現の JIT は、`u` フラグのとき、孤立した上位のサロゲートの後ろに U+FC00〜U+FFFF が続くと 2 つを 1 つのコードポイントとして読み、除く文字を見逃す。Playwright の WebKit で再現。V8 では起きない。自己診断と WebKit の E2E で固定の例を見る〔T1_spec AC-T1c-19〕）。画面で何字で省略するかは 04 が決める（QU-06） |
 | D4 | インラインのイベント属性・`javascript:` URL・`target=_blank` のリンクを使わない |
 | D5 | `postMessage`・`message` の受信を使わない（埋め込みも外部連携もしない） |
 
@@ -246,7 +246,7 @@ manifest-src data:; base-uri 'none'; form-action 'none'
 |---|---|
 | V1 | **大きさの上限を先に見る**: ファイルは 20MB、各キーは §1.6 の拒否の値。超えたら `JSON.parse` しない |
 | V2 | **`JSON.parse` は reviver つき**で行い、キーが `__proto__`・`constructor`・`prototype` なら `InvalidDataError` を投げて**全体を拒否**する（正しいデータには出てこない）。入れ子の深さは 32 まで、ノード数は 200 万まで（解析後に反復で数える） |
-| V3 | **スキーマの検証は許可リスト方式**（`core/save/schema.js`）: 型、有限の数（NaN・Infinity なし）、整数であるべき値、列挙値、値域、文字列の長さ（名前は UTF-16 の長さ 64 以下と制御文字が無いことだけ。書記素の数は見ない。D3）、ID の形（03 v1.2 §2 の ID の規約。キャリア `^c\d{1,6}$`、人物 `^c\d{1,6}_(pc\|npc\|per)\d{1,6}$`、画像 `^img_c\d{1,6}_(pc\|npc\|per)\d{1,6}$`）、配列の長さの上限、参照の整合（`oppId` が `npcs` にある、`imageId` が画像にある）。未知のキーは書き出しファイルでは拒否、localStorage では捨てて警告 |
+| V3 | **スキーマの検証は許可リスト方式**（`core/save/schema.js`）: 型、有限の数（NaN・Infinity なし）、整数であるべき値、列挙値、値域、文字列の長さ（名前は UTF-16 の長さ 64 以下と、制御文字・双方向の制御文字〔U+061C を含む。v1.7〕・U+FEFF が無いことだけ。書記素の数は見ない。D3）、ID の形（03 v1.2 §2 の ID の規約。キャリア `^c\d{1,6}$`、人物 `^c\d{1,6}_(pc\|npc\|per)\d{1,6}$`、画像 `^img_c\d{1,6}_(pc\|npc\|per)\d{1,6}$`）、配列の長さの上限、参照の整合（`oppId` が `npcs` にある、`imageId` が画像にある）。未知のキーは書き出しファイルでは拒否、localStorage では捨てて警告 |
 | V4 | **検証済みの値だけで新しいオブジェクトを組み立てる**。読み込んだオブジェクトをそのまま状態に入れない。`Object.assign(既存, 読み込んだもの)` と再帰のマージは禁止（スプレッド `{...x}` は自前のプロパティを作るだけなので可）。ID をキーにする辞書は、キーを V3 の正規表現で検査してから作る |
 | V5 | **移行（migrate）**は schema n → n+1 の純粋関数の連鎖。各段の出力を検証する。現行より新しい schema は読み込まず、何も上書きしない（03 §9.3-5） |
 | V6 | チェックサムは**偶然の破損の検出用**で、改ざんの防止ではない（書き出しファイルは誰でも計算し直せる）。安全性は V1〜V5 で担保する。書き出しファイルの `checksum` の材料になる save・hall・settings の各ハッシュも `checksum32`（JSON 文字列に対して）で計算する（`hash32` は ASCII 以外で throw するため。ADR-0004） |
@@ -377,6 +377,7 @@ manifest-src data:; base-uri 'none'; form-action 'none'
 | 想定内の失敗 | 容量不足、画像が読めない、ファイルの形式違い、IndexedDB が使えない | **例外にしない**。`Result`（`{ok:false, reason}`）で返し、画面は `reason` から文言を引いて出す。`console.error` には出さない（E2E のコンソールエラー 0 件の検査を誤って落とさないため。`log.info` に記録） |
 | プログラムの誤り | 不変条件の違反、未知のコマンド、型の食い違い、`ReplayMismatchError` | `Error` の派生クラス（`InvariantError` など。`code` を持つ）を投げる。境界（`store.dispatch`、シーンの `frame`・イベント処理の包み、`boot`）で捕まえて `app/errors.js` に記録し、`console.error` に出し、トースト「問題が起きました」を出して続けられるなら続ける。`reduce` の例外では保存しない（§3） |
 | 致命的 | 起動できない | §3 のセーフモード |
+- **InvariantError と InvalidDataError の分け方**（v1.7。T1b のレビュー SPEC-07）: core の関数が引数の型・範囲の誤りで投げるのは `InvariantError`（呼ぶ側のプログラムの誤り。外から来たデータは、境界の検証〔§4.4 の V1〜V8〕で先に見る）。`InvalidDataError` は、外から来たデータの形の誤りに使う: 保存データ・書き出しファイルの検証と、**乱数の種の鍵**（`hash32` の鍵と、`deriveSeed` の世界シード。保存データの ID や世界シードが鍵になり、形が違うと別の世界の種に衝突するので、データの破損として扱う。T1_spec AC-T1b-04）。`checksum32`・`hashBytes`・`hex32`・`createRng` の型の誤りは `InvariantError`。
 - `window.onerror`・`unhandledrejection`・`securitypolicyviolation` を `app/errors.js` が捕まえ、最新 100 件をリングバッファに持つ（`__game.errors()`）。外部には送らない。
 - 空の `catch` は禁止。意図して無視するときは `// 意図的に無視: <理由>` を書く。
 - Promise は必ず `await` するか `.catch` を付ける（浮いた Promise を作らない）。
@@ -492,7 +493,7 @@ DoD（qa/README §6.2）の「ユニットテストがある」を、テック�
 
 | 対象 | 行 | 分岐 | 関数 |
 |---|---|---|---|
-| `core/rng.js`・`hash.js`・`seeds.js`・`math.js`・`text.js` | 100 | 95 | 100 |
+| `core/rng.js`・`hash.js`・`seeds.js`・`math.js`・`text.js`・`errors.js`（`errors.js` は v1.7。T1_spec AC-T1b-09） | 100 | 95 | 100 |
 | `core/save/**`（schema・migrate・exportFormat） | 95 | 90 | 100 |
 | `core/fight/**` | 90 | 85 | 95 |
 | `core/stats.js`・`core/career/**` | 90 | 80 | 90 |
@@ -678,3 +679,4 @@ DoD（qa/README §6.2）の「ユニットテストがある」を、テック�
 | 2026-12-05 07:17 | v1.5（追補） | T1b の args の確かめから: §5.5 の持ち主に、抜けていた `budget.js`（T4）と `backup.js`（T3b）を足した。雛形は T1b が 9 つとも作り、export の名前はファイル名を大文字にしたもの（`FIGHT` など）とした |
 | 2026-12-05 07:26 | v1.5（追補 2） | リードQA の T1b の DoR（0778b97）の M-5: §4.3 D3 の順序を「除く → NFC → 空白 → 切る」に直した（NFC の後に除くと冪等が崩れる。6 例と、除く文字・結合文字を多めに混ぜた 20 万件で確かめた。D3 の順では 18,794 件で崩れ、新しい順では 0 件で、出力はすべて NFC）。除く文字に孤立したサロゲートを足し、書記素の境界で切ることと、切った後の末尾の空白を除くことを書いた（T1_spec §2.1 の細目と同じ） |
 | 2026-12-05 09:54 | v1.6 | T1a-2 のコードレビュー（`docs/tech/reviews/code_T1a-2_2026-12-05.md` §4・§5.1）から直した（網の実装は T1a-3。T1_spec §1.1）: §4.1 N2 ② に DOM で作る meta refresh（JS の本文の `httpEquiv` と `'http-equiv'`。SEC-05）、N2 ③ にバックスラッシュは実行時の文字で数えること（JS の本文では `\\` の 2 文字が実行時の 1 文字。AC-05）、§4.3 D1 に `setHTMLUnsafe`・`parseHTMLUnsafe`（SEC-08）。§5.2 の依存方向: `*.calc.js` の行を `src/**` に広げて 03 §1.2 と同じにし、層の行と両方が許すものだけを許す（TL-04）、`portrait/render.js` の行、test/unit の `node:` の組み込みと `app.boot.test.js` の例外、それ以外の非リテラルの動的 `import()` の禁止（SPEC-08）。§5.3 にファイル名の下線の扱い（SPEC-09）。10:03 に追いの直し: N2 ② の http-equiv は大文字・小文字を区別しない、N2 ③ のタグ付きのテンプレートは書いたとおりに数える、§5.2 の禁止 API に new の無い Date(・括弧の無い new Date・Math[・Date[ の添字・asin などを書き、対象に *.calc.js を足した（T1_spec §1.4 と 03 にそろえた）。10:07 に追い 2（リードQA の T1a-3 の DoR m-12 ③）: N2 ③ の文字列はエスケープを実行時の文字に戻してから当てること、既知の見逃し（正規表現のリテラル・文字列の連結）を書いた |
+| 2026-12-05 13:43 | v1.7 | T1b のコードレビュー（`docs/tech/reviews/code_T1b_2026-12-05.md`）から直した。D3: 入力の先頭の 1,024 単位だけを見る（SEC-02。結合文字の長い列で NFC が 2 乗の時間）、双方向の制御文字に U+061C を足した（SEC-03。Bidi_Control の全部）、core の正規表現でサロゲート・U+FEFF を u フラグで判定しない（SEC-01。JavaScriptCore の誤り）。V3 にも U+061C。§5.6 に InvariantError と InvalidDataError の分け方（SPEC-07）。§7.1 の core の行に errors.js（SPEC-10） |
