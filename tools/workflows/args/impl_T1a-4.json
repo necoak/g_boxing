@@ -1,0 +1,32 @@
+{
+  "_comment": "tools/workflows/impl_task.js の起動の args（T1a-4。S-020）。サブPM の下書き。テックリードが T1_spec v0.9.14 を書いた後に、spec・allowedPaths・notes を確かめ、lenses と lensNotes を入れてから確定する。specVersion は起動の前に入れる。workDir は起動のときに足す。〈〉は埋める所。",
+  "task": "T1a-4",
+  "taskName": "道具の直し 2（check_dist の分割と、CSP の後ろ盾が無い網）",
+  "spec": "docs/tech/tasks/T1_spec.md の §0 と §1（T1a-4 の分: §1.1 の「T1a-4」、AC-T1a-04・16・17）。guidelines の追補 3。〈テックリード: v0.9.14 の節の名前と、guidelines の版・節を確かめる〉",
+  "specVersion": "〈v0.9.14 のハッシュと、リードQA の DoR のコミット〉",
+  "allowedPaths": [
+    "tools/check.mjs（① 分ける・② 網）",
+    "tools/check_lex.mjs（新規。字句: scanJs・scanCss・stripHtmlComments など）",
+    "tools/check_graph.mjs（新規。依存のグラフ: layerOf・ALLOWED_IMPORTS・lintImportGraph・findCycles）",
+    "tools/check_dist.mjs（② の EXTERNAL_FORBIDDEN の共有と、dist の script の本文とそれ以外の分け）",
+    "test/tools/check.test.js（同じ単位で分ける。自分の LINT-11 の警告を期待値にしている所は [] にする）",
+    "test/tools/check_lex.test.js・check_graph.test.js（新規）",
+    "test/tools/build.check.test.js（dist の側のテスト）",
+    "test/tools/build.test.js（73 行目の生の U+FEFF をエスケープの形にする 1 か所だけ。notes の「T1b のレビューで見つけたもの」）",
+    "test/tools/fixtures/check/**",
+    "tools/check_external.mjs（新規。check_dist.mjs から LINT-01 を振る舞いを変えずに分ける）",
+    "tools/check_html.mjs（新規）",
+    "test/tools/check_external.test.js・check_html.test.js（新規）〈テックリード: 要るか確かめる〉",
+    ".gitattributes（tools/ の下に新しいフォルダを足すときの eol=lf の行だけ。足さずに済むなら触らない）"
+  ],
+  "notes": "T1a-3（4833723。返り値は docs/pm/archive/wf_dce9ba70-66b/、レビューは docs/tech/reviews/code_T1a-3_2026-12-05.md）の上に作る。\n道具とそのテストだけを直し、製品のコード（src/**）は書かない。tools/build.mjs・gate.mjs も触らない。既存のファイルが新しい規則に当たったら、直さずに申告する（deviations。直すかどうかはテックリードが決める）。\n2 段で進める。① check_dist.mjs から LINT-01 を check_external.mjs に分ける（振る舞いを変えない。終えたら npm run check の緑と、npm test の件数と名前の一覧が分ける前と同じこと〔移しただけ〕を確かめ、返り値に前後の一覧の差〔空〕を付ける）。② 網を足す。\n② の範囲（S-020）: 実行時の後ろ盾（CSP）が無いものだけを塞ぐ。決定性の網（Node のシミュには CSP が無い）、CSP が止めない画面の遷移（HTML の文字参照で書いた meta refresh、a.host への代入、TAB を挟んだ URL、エスケープで書いた innerHTML のキー）、テストの網（test/helpers、createRequire）、タグ付きテンプレートの仕様の誤り、純粋な層で「}」の後の「/」を正規表現と読み違えて Math.random() が LINT-08 を抜ける穴。CSP が後ろ盾になるものは塞がない（guidelines の追補 3 の既知の見逃し。レビューでも対象外）。\nAC-T1a-14 ①（どのファイルも 600 行以下、LINT-11 の警告 0 件）は、① の直後と ② の後の両方で満たす。\ndist の SHA-256（SOURCE_DATE_EPOCH を固定）は T1a-4 の前後で同じ（AC-T1a-14 ③）。\n検査は正規表現か esbuild の構文の情報で行い、依存を足さない（ADR-0008）。\nスクラッチ（作業用の一時フォルダ）に、リポジトリや node_modules を指すジャンクション（mklink /J・New-Item -ItemType Junction など）を作ったときは、そのフォルダを消さない（rm -rf・Remove-Item -Recurse・rmdir /s は、ジャンクションの先の本物の node_modules まで消すおそれがある）。片付けはせずに残し、作った場所を返り値の最後に書く（S-019。片付けはセッションの終わりにサブPM がまとめて行う）。\n作らないもの: T1c-1 の分（src/platform・app の DOM のコード、自己診断、buildTime）。\n〈テックリード: T1a-3 のレビューの判断待ち (a)〜(f) の決定のうち、T1a-4 に効くもの。13 の組のうち T1a-4 で塞ぐ組の一覧〉",
+  "date": "2026-12-05",
+  "e2eLens": "〈テックリード: AC でよいか〉",
+  "portBase": 5200,
+  "lenses": [
+    "〈テックリード: AC・BREAK・SEC・SPEC に DET を足すか〉"
+  ],
+  "lensNotes": {
+    "_": "〈テックリード〉"
+  }
+}
