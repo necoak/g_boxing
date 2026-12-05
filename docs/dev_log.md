@@ -1562,3 +1562,6 @@
 
 ## 2026-12-05 17:22 PMO（status.json 2026-12-05T17:22:35+09:00 版）
 - やったこと: P1-29（T2d）の note に、06 §6.2.1 ④ の測り直しの読み方の追記（17:14 b78512d、17:21 29953a5）、T2_spec v0.9.17（a92e165）と差分の DoR の通過（29953a5、M-3・m-8・m-9 を解消）、T2d の args の specVersion は v0.9.17 以降。活動 3 件。T1a-3（wf_dce9ba70-66b）は開発者が実装中のまま。check_status OK（未完了 H/M/L = 5/11/2）。
+
+## 2026-12-05 19:13 PMO（status.json 2026-12-05T19:13:43+09:00 版）
+- やったこと: P1-32（T1a-3）の note にワークフローの終了（wf_dce9ba70-66b、16:43〜19:11、11 エージェント、エラー 0、needs-attention、checkGreen true〔559/559、E2E 60、LINT-11 の警告 0〕、確定 23 のうち 22 を直し残りは SPEC-07、判断待ち 6・specIssues 22、返り値 b2fdb77）を書き、進捗を 85% に（doing のまま）。活動 2 件、headline・nextAction。check_status OK（未完了 H/M/L = 5/11/2）。

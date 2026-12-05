@@ -2,11 +2,11 @@
   "schema": 1,
   "meta": {
     "project": "g_boxing",
-    "updatedAt": "2026-12-05T17:22:35+09:00",
+    "updatedAt": "2026-12-05T19:13:43+09:00",
     "updatedBy": "PMO",
     "currentStepId": "P1-32",
-    "headline": "P1-A: P1-32（T1a-3）の実装ワークフロー wf_dce9ba70-66b が 16:43 に起動。D-070 のチャンスのボディは値だけでは両立せず、組の条件は未達のまま B1 の入口で臨時の見直し（16:49）。",
-    "nextAction": "T1a-3 の結果 → アーカイブ → レビュー → コミット → DoD → T1c-1 → T1c-2（区切り点）",
+    "headline": "P1-A: P1-32（T1a-3）のワークフロー wf_dce9ba70-66b が 19:11 に終了（needs-attention、check は緑）。テックリードのコードレビュー中。実装の列の合間で、リードQA と企画オーナーは計算を 8 本まで使える。",
+    "nextAction": "T1a-3 のレビュー → コミット → DoD → P1-32 の完了 → T1c-1 → T1c-2（区切り点）",
     "waitingOnUser": "なし"
   },
   "steps": [
@@ -259,11 +259,11 @@
       "name": "開発の道具の直し（T1a-3: check.mjs の分割と検査の網の直し）",
       "owner": "開発者（ワークフロー）・テックリード（レビュー）",
       "status": "doing",
-      "progress": 5,
+      "progress": 85,
       "startedAt": "2026-12-05T16:41:15+09:00",
       "doneAt": "",
       "deliverable": "tools/check.mjs・test/tools/check.test.js の分割（振る舞いは変えない）、検査の網の直し",
-      "note": "S-016（6084956。テックリードの提案、docs/tech/reviews/code_T1a-2_2026-12-05.md）で足した、T1a-2 のレビューから出た直し。中身: ①tools/check.mjs（1,128 行）と test/tools/check.test.js（651 行）を、振る舞いを変えずに分ける（TL-03。T1a-2 の AC-08 の LINT-11 の警告 2 件はそれまで既知として扱う）②T1a-2 の specIssues の検査の網を直す（AC-05・06・09、SEC-05〔medium: DOM で作る meta refresh を拾わない〕・SEC-08、SPEC-08、calc の層）。S-009 の順は T1b の後・T1c-1 の前（T1c-1 が初めて書く DOM のコードがレビューされる前に網を入れる。T1b は DOM を書かないので先でよい）。段取り: テックリードが T1_spec v0.9.9 §1.1 に T1a-3 を書く → リードQA の DoR → サブPM が args を作る → T1b の後に起動を頼む。T1_spec v0.9.9（13440d9）で §1.1 に T1a-3 を書き、AC-T1a-14（分割: check.mjs・check_lex.mjs・check_graph.mjs と分けたテストがどれも 600 行以下）・AC-T1a-15（網: 落ちる・通る入力をテストで確かめる）を新設。直す欠陥: DEF-003（S4、TL-03: check.mjs 1,128 行・check.test.js 651 行）・DEF-004（S4、TL-04 ②: calc の層の網が 03 より緩い）（defects.md v1.2）。SEC-05・08 はリードQA の品質リスク登録簿の QR-038・QR-022 で追う。DoR は 12/05 10:09 に条件なしで通過（4634903、T1_spec v0.9.10〔029f082〕で m-11〜13 を解消）。args の specVersion も同じ（de24414）。起動は T1b の後。args の specVersion は T1_spec v0.9.11（e4ed8ef。v0.9.11 の差分の DoR の結果は起動の前に入れる）。args の notes の 1 行目に T1b のハッシュ 55a634f（fe1e447）。v0.9.11・v0.9.12 の差分の DoR も通過（c6299df、Minor 3: m-14〜16）、args は 9cfc316。P1-24 の完了（16:41）で current にした。テックリードが m-14〜16 を T1_spec v0.9.13（cb26bbc）に入れ、実装ワークフロー wf_dce9ba70-66b（task w4a5eccrm）が 16:43:58 に起動（メイン PM。args は 776058f に workDir を足したもの）。終わったら、返り値のアーカイブ → テックリードのレビュー → コミット（D-064）→ リードQA の DoD。進捗 5% は「開発者が実装中（journal: 起動 1・完了 0）」の見積り"
+      "note": "S-016（6084956。テックリードの提案、docs/tech/reviews/code_T1a-2_2026-12-05.md）で足した、T1a-2 のレビューから出た直し。中身: ①tools/check.mjs（1,128 行）と test/tools/check.test.js（651 行）を、振る舞いを変えずに分ける（TL-03。T1a-2 の AC-08 の LINT-11 の警告 2 件はそれまで既知として扱う）②T1a-2 の specIssues の検査の網を直す（AC-05・06・09、SEC-05〔medium: DOM で作る meta refresh を拾わない〕・SEC-08、SPEC-08、calc の層）。S-009 の順は T1b の後・T1c-1 の前（T1c-1 が初めて書く DOM のコードがレビューされる前に網を入れる。T1b は DOM を書かないので先でよい）。段取り: テックリードが T1_spec v0.9.9 §1.1 に T1a-3 を書く → リードQA の DoR → サブPM が args を作る → T1b の後に起動を頼む。T1_spec v0.9.9（13440d9）で §1.1 に T1a-3 を書き、AC-T1a-14（分割: check.mjs・check_lex.mjs・check_graph.mjs と分けたテストがどれも 600 行以下）・AC-T1a-15（網: 落ちる・通る入力をテストで確かめる）を新設。直す欠陥: DEF-003（S4、TL-03: check.mjs 1,128 行・check.test.js 651 行）・DEF-004（S4、TL-04 ②: calc の層の網が 03 より緩い）（defects.md v1.2）。SEC-05・08 はリードQA の品質リスク登録簿の QR-038・QR-022 で追う。DoR は 12/05 10:09 に条件なしで通過（4634903、T1_spec v0.9.10〔029f082〕で m-11〜13 を解消）。args の specVersion も同じ（de24414）。起動は T1b の後。args の specVersion は T1_spec v0.9.11（e4ed8ef。v0.9.11 の差分の DoR の結果は起動の前に入れる）。args の notes の 1 行目に T1b のハッシュ 55a634f（fe1e447）。v0.9.11・v0.9.12 の差分の DoR も通過（c6299df、Minor 3: m-14〜16）、args は 9cfc316。P1-24 の完了（16:41）で current にした。テックリードが m-14〜16 を T1_spec v0.9.13（cb26bbc）に入れ、実装ワークフロー wf_dce9ba70-66b（task w4a5eccrm）が 16:43:58 に起動（メイン PM。args は 776058f に workDir を足したもの）。終わったら、返り値のアーカイブ → テックリードのレビュー → コミット（D-064）→ リードQA の DoD。ワークフローは 19:11 に終了（16:43〜19:11、11 エージェント、エラー 0）。status は needs-attention、checkGreen は true（ユニット 559/559、E2E 60、LINT-11 の警告 0）。確定した指摘 23（high 3・medium 7・low 13）のうち 22 を直し、残りは SPEC-07（check_dist.mjs がちょうど 600 行）。テックリードの判断待ち 6、specIssues 22。返り値は docs/pm/archive/wf_dce9ba70-66b/（b2fdb77、filesChanged 23 件は作業ツリーと一致）。いまはテックリードのコードレビュー中で、この後はコミット（D-064）→ リードQA の DoD → 完了。進捗 85% は「ワークフローまで済み、レビュー・コミット・DoD が残り」の見積り"
     },
     {
       "order": 18,
@@ -1531,6 +1531,8 @@
     }
   ],
   "activity": [
+    { "at": "2026-12-05T19:12:54+09:00", "actor": "サブPM", "text": "T1a-3 の返り値を docs/pm/archive/wf_dce9ba70-66b/ に保存（b2fdb77）。テックリードのコードレビューへ。実装の列の合間で、計算は 8 本まで" },
+    { "at": "2026-12-05T19:11:35+09:00", "actor": "ワークフロー", "text": "T1a-3（wf_dce9ba70-66b）が終了（11 エージェント、エラー 0、needs-attention、check は緑〔559/559、E2E 60〕。確定 23 のうち 22 を直した）" },
     { "at": "2026-12-05T17:22:01+09:00", "actor": "リードQA", "text": "T2_spec v0.9.16〜v0.9.17 の AC-T2d-14 ⑧⑨ の差分の DoR は通過（M-3・m-8・m-9 を解消）。06 §6.2.1 ④ に 17:21 の追記" },
     { "at": "2026-12-05T17:20:59+09:00", "actor": "テックリード", "text": "T2_spec v0.9.17（AC-T2d-14 ⑧ の測り直しを 06 §6.2.1 ④ にそろえた）" },
     { "at": "2026-12-05T17:15:20+09:00", "actor": "リードQA", "text": "06 §6.2.1 ④ に測り直しの読み方（17:14 の追記、企画オーナーと合意）" },
@@ -1558,8 +1560,6 @@
     { "at": "2026-12-05T16:43:58+09:00", "actor": "PM", "text": "T1a-3 の実装ワークフロー wf_dce9ba70-66b を起動（args は 776058f＋workDir、T1_spec v0.9.13）" },
     { "at": "2026-12-05T16:41:15+09:00", "actor": "リードQA", "text": "T1b の DoD は通過（golden.mjs の出力がブロブとバイト単位で同じ、npm run check は緑）。T1a-3 の差分の DoR も通過（Minor 3）。P1-24 を完了（凍結点 F1）にし、current を P1-32（T1a-3）に" },
     { "at": "2026-12-05T16:40:00+09:00", "actor": "企画オーナー", "text": "ボディの端の試算（body2）を始めた" },
-    { "at": "2026-12-05T14:37:00+09:00", "actor": "PM", "text": "14:37〜16:39 にサブPM とリードQA が利用上限で停止（リードQA は 14:36 から。上限は 16:10 に回復、メイン PM が 16:39 に起こした）" },
-    { "at": "2026-12-05T14:33:00+09:00", "actor": "企画オーナー", "text": "ボディの代償の値の手では両立しない（どの値でも片方の R が fail）" },
-    { "at": "2026-12-05T14:30:34+09:00", "actor": "テックリード", "text": "T2_spec v0.9.12（AC-T2d-14 に 6R のピンチの B-27）" }
+    { "at": "2026-12-05T14:37:00+09:00", "actor": "PM", "text": "14:37〜16:39 にサブPM とリードQA が利用上限で停止（リードQA は 14:36 から。上限は 16:10 に回復、メイン PM が 16:39 に起こした）" }
   ]
 }
