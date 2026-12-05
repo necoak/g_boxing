@@ -1650,3 +1650,10 @@
   - impl_T1a-4.json（spec・specVersion〈コミット〉・notes・lensNotes を v0.9.15 に）、impl_T1c-1.json の notes（G のキー、D の document、⑦ config・data と build_info.js・globals.d.ts）。
   - 事前の確かめ（src・test/unit・test/helpers の 32 ファイル、dist）: document の添字・document?.・WeakRef など・@ts-nocheck・src の .mjs・禁止の名前のキーは 0 件。語の normalize は text.js と test/unit だけ、@ts-expect-error は test/unit/types.test.js だけ（どちらも通る）。dist の script と style の外に文字参照は無い。
 - 残課題: リードQA の v0.9.15 の解消の確かめ。サブPM のコミットと T1a-4 の起動。T1a-4 のレビュー。
+
+## 2026-12-06 01:34 リードQA（T1a-4 の DoR は通過: T1_spec v0.9.15〔dde3133〕で M-6・m-18〜25・条件 1〜4・Q-3・Q-4 が解消）
+- やったこと: dde3133 の T1_spec・guidelines・03 と impl_T1a-4.json を、01:14 の DoR の指摘に突き合わせた。全部解消。**T1a-4 の DoR は通過**。記録は task_T1_2026-12-04.md の「T1a-4 の DoR の解消」。
+  - テックリードの確かめのうち判定に効くものを再現した: tsc の fixture（TS2304×3・TS2552・TS2591、良い fixture は 0）、HEAD で o.random()・o.exp(1)・config の Date.now()・document?.write(s) が通ること。
+  - 頼んだ形からの変更（Q-3 でキーの一覧を狭めた、M-6 を「一致」に、m-21 の入力の差し替え）と、頼まれていない追加（D の document?.write、N の config・data）は受け入れた。
+  - 品質リスク登録簿 v0.9.7: QR-038 に条件 4（遷移の既知の見逃しは E2E の道とレビューだけ）、QR-025 に決定性の網（tsc とそのテスト、config・data）。
+- 残課題: T1a-4 の DoD。T1c-1 の import の突き合わせは T1a-4 のコミットの上で取り直す（N の影響: config で Date を使わない、LINT-08 の語をキーにしない）。
