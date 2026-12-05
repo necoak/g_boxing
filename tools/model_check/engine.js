@@ -354,6 +354,15 @@ export function simulateFight(cfg, P = SPEC_PARAMS) {
 
   function present(kind, rd) {
     const opts = buildOptions(kind, A, { rd, R }, P);
+    // B-27b（罠の不在）の基準「その場面で選択なし」（cfg.noneFirst。既定では通らない。D-070、2026-12-05。リードQA の案）:
+    // 場面は出て数に入る（nChoices・lastChoiceTick を進める）が、効果は何も掛けない（executeChoice を飛ばす）。
+    // h・s はその場面の自分の体力・スタミナの割合（B-27b ① の文脈の区分に使う。報告用）
+    if (cfg.noneFirst && nChoices === 0) {
+      nChoices++; lastChoiceTick = tick;
+      choices.push({ tick, kind, id: 'none', exec: 'none', ok: null, G, presented: opts.map((x) => x.id), h: A.HP / A.HPmax, s: A.ST / A.STmax });
+      if (cfg.reseedAfterFirst !== undefined) rng = mulberry32(cfg.reseedAfterFirst);
+      return;
+    }
     const fid = (cfg.forceFirst && nChoices === 0) ? cfg.forceFirst : (cfg.force && cfg.force[kind]);
     const o = (fid && opts.find((x) => x.id === fid)) || (cfg.policyRandom ? opts[Math.floor(cfg.policyRandom() * opts.length)] : (P.choiceSet === 'v11' ? pickAutoV11(A, opts, { rd, R, cards, opp: B, kind, autoV2: !!(P.v11 && P.v11.autoV2), clutchV2: !!(P.v11 && P.v11.clutchV2), autoPinch: P.v11 && P.v11.autoPinch, autoChance: P.v11 && P.v11.autoChance }) : pickOmakase(A, opts, P)));
     const res = executeChoice(o, A, B, rng, P);
