@@ -2,7 +2,7 @@
   "schema": 1,
   "meta": {
     "project": "g_boxing",
-    "updatedAt": "2026-12-05T16:58:45+09:00",
+    "updatedAt": "2026-12-05T17:00:39+09:00",
     "updatedBy": "PMO",
     "currentStepId": "P1-32",
     "headline": "P1-A: P1-32（T1a-3）の実装ワークフロー wf_dce9ba70-66b が 16:43 に起動。D-070 のチャンスのボディは値だけでは両立せず、組の条件は未達のまま B1 の入口で臨時の見直し（16:49）。",
@@ -338,7 +338,7 @@
       "startedAt": "",
       "doneAt": "",
       "deliverable": "src/core/fight/{choices,modifiers,eligible}.js・data/choices.js（EFFECT_KEYS）",
-      "note": "タスク分割 docs/tech/tasks/P1-A_tasks.md（v0.9、T-022） の T2b。GDD §4。完了条件: P1-U5・P1-U7（fight.auto.test、QU-09、SPEC-01・05 の性質テスト）・P1-U1（ランダムな選択ログ）。依存: F2（P1-2）。S-009 の順で T2a の後。DoR は通過（23654db）。D-068: AC-T2b-12 の autoPinchRule の既定を新しい規則 loseHalf（採点で負けていて残りR ≤ R/2 なら打ち返せ、ほかはクリンチ）にする（T2_spec v0.9.6 で反映、a18f349。02 §4.5 は企画オーナー、03 の autoChoice の規則表はテックリードが直す）。QS-09 は pass（7c429cb）で D-068 の条件は解け（7ed5fec）、02・03 の直しと既定の切り替えを進めてよい。T2b の args の notes は確定（9cd1f84）。反映済み: GDD v1.2.4（e8ccbe9）、T2_spec v0.9.8（2502ea1、既定を loseHalf に確定）。D-070（P-LD-07 の条件付きの採用）: リードQA の確かめ（S-015）が pass なら 03（Effect の dur と autoChoice のチャンスの規則）と T2_spec を直す（スイッチの枠は確かめの前に用意してよい）。確かめの期限は T2b の DoR の前。06 の定義の QS-09 は T2d で G1 の前に測り、fail なら開き直す。v12 は残し、ld19 の再現（AC-T2d-08）はその規則で回す。T2_spec v0.9.9（4b592ba）で D-070 の設定の枠 AC-T2b-13 を新設（config/fight.js の chanceDurRule・chanceRounds・autoChanceRule。既定は確かめが済むまで前の規則）。D-070 の追記 16:49: 規則の形（①②）は採用のまま、02・03 は値に ld24 を暫定として入れて進める（T2b の DoR は揺れない）。① と代償の期間は AC-T2b-13 のスイッチで戻せる。S-017（adebad0）: T2b の DoR の前に、テックリードが AC-T2b-13 に B1 の候補の枠を 2 つ足す（6R 以下の chanceRounds と、6R 以下のボディの代償。既定は今と同じ）。その後リードQA が差分の DoR。T1a-3 の実行中に机上で進めるので実装の列には響かない"
+      "note": "タスク分割 docs/tech/tasks/P1-A_tasks.md（v0.9、T-022） の T2b。GDD §4。完了条件: P1-U5・P1-U7（fight.auto.test、QU-09、SPEC-01・05 の性質テスト）・P1-U1（ランダムな選択ログ）。依存: F2（P1-2）。S-009 の順で T2a の後。DoR は通過（23654db）。D-068: AC-T2b-12 の autoPinchRule の既定を新しい規則 loseHalf（採点で負けていて残りR ≤ R/2 なら打ち返せ、ほかはクリンチ）にする（T2_spec v0.9.6 で反映、a18f349。02 §4.5 は企画オーナー、03 の autoChoice の規則表はテックリードが直す）。QS-09 は pass（7c429cb）で D-068 の条件は解け（7ed5fec）、02・03 の直しと既定の切り替えを進めてよい。T2b の args の notes は確定（9cd1f84）。反映済み: GDD v1.2.4（e8ccbe9）、T2_spec v0.9.8（2502ea1、既定を loseHalf に確定）。D-070（P-LD-07 の条件付きの採用）: リードQA の確かめ（S-015）が pass なら 03（Effect の dur と autoChoice のチャンスの規則）と T2_spec を直す（スイッチの枠は確かめの前に用意してよい）。確かめの期限は T2b の DoR の前。06 の定義の QS-09 は T2d で G1 の前に測り、fail なら開き直す。v12 は残し、ld19 の再現（AC-T2d-08）はその規則で回す。T2_spec v0.9.9（4b592ba）で D-070 の設定の枠 AC-T2b-13 を新設（config/fight.js の chanceDurRule・chanceRounds・autoChanceRule。既定は確かめが済むまで前の規則）。D-070 の追記 16:49: 規則の形（①②）は採用のまま、02・03 は値に ld24 を暫定として入れて進める（T2b の DoR は揺れない）。① と代償の期間は AC-T2b-13 のスイッチで戻せる。S-017（adebad0）: T2b の DoR の前に、テックリードが AC-T2b-13 に B1 の候補の枠を 2 つ足す（6R 以下の chanceRounds と、6R 以下のボディの代償。既定は今と同じ）。その後リードQA が差分の DoR。T1a-3 の実行中に机上で進めるので実装の列には響かない。T2_spec v0.9.14（94f6df3）: AC-T2b-13 の既定を rounds・jabNB に切り替え（値は ld24 を暫定）、S-017 の枠（chanceShortMaxR 6、chanceRoundsShort null、bodyCostShort null）。差分の DoR は 17:00 に通過（e888fd7。e855890 の M-2・m-6・m-7 を解消）。これで T2b の DoR で D-070 の分は揺れない。T2b の起動は T1c-1・T1c-2・T2a の後"
     },
     {
       "order": 23,
@@ -368,7 +368,7 @@
       "startedAt": "",
       "doneAt": "",
       "deliverable": "tools/sim.mjs・tools/sim/（sets・metrics・targets・report・worker・careerHarness）、core/career/offers.js の予想勝率とスカウティングの幅",
-      "note": "タスク分割 docs/tech/tasks/P1-A_tasks.md（v0.9、T-022） の T2d。完了条件: B-01〜B-14・B-09b・B-25〜B-27・QS-08・QS-09 が出力される、sim smoke 30 秒以内、bench の基準値、one --svg（P1-12 の企画受け入れに使う）。依存: T2a（choices・auto は T2b、duration は T2c）。キャリアの指標は T-023 のキャリアのハーネス（tools/sim/careerHarness.js、sim careers --harness・sim time --harness。src/ には足さない）で測る。P1-A_tasks v1.0 §7: ハーネスの B-30・B-17・B-28・P1-S3・P1-T3 ① と REQ-08 を G1 の合否に使い、G2 で本番のキャリアで測り直して G2 の値を正とする（I-042 は解決）。T2_spec v0.9.1（2e29887）で DoR の指摘を反映。T2_spec v0.9.2（1b4a7b5）で企画オーナーの返事（§4.7 ③・違いの一覧・P-LD-05）を反映した。おまかせのピンチの規則は AC-T2b-12 の autoPinchRule で選べ、既定は P-LD-05 の採用まで v12。T2d の DoR は 12/04 20:45 に通過（リードQA、reviews/task_T2_2026-12-04.md）。REQ-07 と「3 つ目の道」（試作のキャリア層と GDD の違い ①調整試合の勝ちの数え方 ②NPC の作戦の傾向 ③予想勝率の係数 を model_check のスイッチで埋め、G1 の組では全部オン）の条件 1〜5 を、T2_spec v0.9.5（2f3330a）と model_check の計測 9e5109e（career_c12_2026-12-04.md）で確かめた。AC-T2d-09 ① の比べる元は 9e5109e。REQ-07 は ×2・オート・慣れの中央値と P10 を常に報告する。B-28 など G1 の組で外れる 4 つは、21:20 ごろにサブPM がメイン PM に上げる。T2_spec v0.9.9 の読み直しも通過（e5a8883、Minor 1）。その m-4 は T2_spec v0.9.10（dea1b86）の AC-T2d-08 ⑦「既定の組の再現」（新しい規則の道 loseHalf・rounds・jabNB を QA の再現の値と比べる）で解消（3a09f08）。メイン PM の判断（12/05 11:54）: D-070 の組 ld24 の勝負どころの B-25 とスパートの B-27b を、T2d で G1 の前に測る（D-068 の QS-09 と同じ扱い）。warn／fail なら B1 で直す。T2_spec v0.9.11（27b4cbf、根拠は D-070 の追記 d1a8d36 に差し替え 265ed09）で AC-T2d-14 を新設（勝負どころの B-25 とラストスパートの B-27b ② を本物のエンジンで測る）。リードQA の QR-050（両立の幅が区間より狭い、medium）と 06 §10.2 G1 ⑥。T2_spec v0.9.12（0065b1c）で AC-T2d-14 に ⑥ 6R のピンチの B-27（打ち返せ、≤60%）を足した。T2_spec v0.9.13（d4af351）: AC-T2d-14 ③ でほかの選択肢の B-27b も sim choices に出す、⑥ の区間の式は 06 §6.2。DoR で PI-032 ⑴⑻ の物差しを決める（T2d の出力を見る前。e5fba9f、メイン PM の了解）。決め方は企画オーナーとリードQA の合意で、厳しくする向きなら二人で決め、緩める向きなら決める前にメイン PM に上げる"
+      "note": "タスク分割 docs/tech/tasks/P1-A_tasks.md（v0.9、T-022） の T2d。完了条件: B-01〜B-14・B-09b・B-25〜B-27・QS-08・QS-09 が出力される、sim smoke 30 秒以内、bench の基準値、one --svg（P1-12 の企画受け入れに使う）。依存: T2a（choices・auto は T2b、duration は T2c）。キャリアの指標は T-023 のキャリアのハーネス（tools/sim/careerHarness.js、sim careers --harness・sim time --harness。src/ には足さない）で測る。P1-A_tasks v1.0 §7: ハーネスの B-30・B-17・B-28・P1-S3・P1-T3 ① と REQ-08 を G1 の合否に使い、G2 で本番のキャリアで測り直して G2 の値を正とする（I-042 は解決）。T2_spec v0.9.1（2e29887）で DoR の指摘を反映。T2_spec v0.9.2（1b4a7b5）で企画オーナーの返事（§4.7 ③・違いの一覧・P-LD-05）を反映した。おまかせのピンチの規則は AC-T2b-12 の autoPinchRule で選べ、既定は P-LD-05 の採用まで v12。T2d の DoR は 12/04 20:45 に通過（リードQA、reviews/task_T2_2026-12-04.md）。REQ-07 と「3 つ目の道」（試作のキャリア層と GDD の違い ①調整試合の勝ちの数え方 ②NPC の作戦の傾向 ③予想勝率の係数 を model_check のスイッチで埋め、G1 の組では全部オン）の条件 1〜5 を、T2_spec v0.9.5（2f3330a）と model_check の計測 9e5109e（career_c12_2026-12-04.md）で確かめた。AC-T2d-09 ① の比べる元は 9e5109e。REQ-07 は ×2・オート・慣れの中央値と P10 を常に報告する。B-28 など G1 の組で外れる 4 つは、21:20 ごろにサブPM がメイン PM に上げる。T2_spec v0.9.9 の読み直しも通過（e5a8883、Minor 1）。その m-4 は T2_spec v0.9.10（dea1b86）の AC-T2d-08 ⑦「既定の組の再現」（新しい規則の道 loseHalf・rounds・jabNB を QA の再現の値と比べる）で解消（3a09f08）。メイン PM の判断（12/05 11:54）: D-070 の組 ld24 の勝負どころの B-25 とスパートの B-27b を、T2d で G1 の前に測る（D-068 の QS-09 と同じ扱い）。warn／fail なら B1 で直す。T2_spec v0.9.11（27b4cbf、根拠は D-070 の追記 d1a8d36 に差し替え 265ed09）で AC-T2d-14 を新設（勝負どころの B-25 とラストスパートの B-27b ② を本物のエンジンで測る）。リードQA の QR-050（両立の幅が区間より狭い、medium）と 06 §10.2 G1 ⑥。T2_spec v0.9.12（0065b1c）で AC-T2d-14 に ⑥ 6R のピンチの B-27（打ち返せ、≤60%）を足した。T2_spec v0.9.13（d4af351）: AC-T2d-14 ③ でほかの選択肢の B-27b も sim choices に出す、⑥ の区間の式は 06 §6.2。DoR で PI-032 ⑴⑻ の物差しを決める（T2d の出力を見る前。e5fba9f、メイン PM の了解）。決め方は企画オーナーとリードQA の合意で、厳しくする向きなら二人で決め、緩める向きなら決める前にメイン PM に上げる。T2_spec v0.9.14（94f6df3）で AC-T2d-14 ⑦ にチャンスの組の条件を足した。差分の DoR は 17:00 に通過（e888fd7、M-2 の AC-T2d-08 ⑦ の比べる相手などを解消）"
     },
     {
       "order": 25,
@@ -1531,6 +1531,8 @@
     }
   ],
   "activity": [
+    { "at": "2026-12-05T17:00:05+09:00", "actor": "テックリード", "text": "T2_spec v0.9.14（AC-T2d-14 ⑦ にチャンスの組の条件、AC-T2b-13 の既定を rounds・jabNB に〔値は ld24 を暫定〕、S-017 の枠）と 03 の注" },
+    { "at": "2026-12-05T17:00:04+09:00", "actor": "リードQA", "text": "T2_spec v0.9.14 の差分の DoR の指摘の解消を確かめ、T2b・T2d とも通過" },
     { "at": "2026-12-05T16:58:12+09:00", "actor": "サブPM", "text": "PI-032 の ⑴ と ⑻ の物差しの部分を T2d の DoR で決めるように直した（メイン PM の了解、リードQA の指摘）" },
     { "at": "2026-12-05T16:57:48+09:00", "actor": "リードQA", "text": "06 §10.2 G1 ⑥ にチャンスの組の条件（ld24 は 10R・6R とも fail、B1 の入口まで保留）" },
     { "at": "2026-12-05T16:56:38+09:00", "actor": "サブPM", "text": "S-018: 長い行のファイルに grep -o の幅指定を掛けない（16:55 に親の無い grep 3 つが空きメモリを 0.2GB まで減らしていたので止めた。止めた後は 6.3GB）" },
@@ -1558,8 +1560,6 @@
     { "at": "2026-12-05T14:14:12+09:00", "actor": "テックリード", "text": "T1b の直しの 1 回目の残課題 2 つを振り分け（errors.js のコメントは 2 回目の直し、U+FEFF 2 か所は T1a-3）" },
     { "at": "2026-12-05T13:50:27+09:00", "actor": "サブPM", "text": "T1b の直しの開発者 1 人の起動をメイン PM に依頼。T1a-3 の specVersion を T1_spec v0.9.11 に（e4ed8ef）" },
     { "at": "2026-12-05T13:48:59+09:00", "actor": "テックリード", "text": "T1b のレビューは「直してから承認」（F-1〜F-10）。guidelines v1.7・03 §3.1・T1_spec v0.9.11。AC-T1c-19 を足したので T1c-1 の範囲が少し増える" },
-    { "at": "2026-12-05T13:33:09+09:00", "actor": "サブPM", "text": "T1b の返り値を docs/pm/archive/wf_c87b0851-c30/ に保存（b201a81）。テックリードにレビューを依頼" },
-    { "at": "2026-12-05T13:32:39+09:00", "actor": "リードQA", "text": "D-070 の本番を開始（53a3f50、ld24／ld24n、8 本まで。終わりの見込みは 14:55 ごろ）" },
-    { "at": "2026-12-05T13:31:32+09:00", "actor": "PM", "text": "T1b のワークフロー wf_c87b0851-c30 が終了（13 エージェント、エラー 0、約 2 時間 17 分、needs-attention、check は緑〔496/496、E2E 60〕）" }
+    { "at": "2026-12-05T13:33:09+09:00", "actor": "サブPM", "text": "T1b の返り値を docs/pm/archive/wf_c87b0851-c30/ に保存（b201a81）。テックリードにレビューを依頼" }
   ]
 }
