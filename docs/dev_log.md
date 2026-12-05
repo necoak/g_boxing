@@ -924,3 +924,6 @@
   - T2_spec v0.9.6〜v0.9.9 は通過。m-4 は v0.9.10 の AC-T2d-08 ⑦ で解消。
   - T1b（T1_spec v0.9.7）は条件付き通過。M-5（normalizeName の順序で冪等が崩れる）と m-10 が出たが、ca7fca1 で解消し、通過になった。
 - 残課題: D-070 の確かめ（企画オーナーの組が固まった後の最初の合間。台本はスクラッチに用意）、T1a-2 の DoD（頼まれたら）。
+
+## 2026-12-05 09:39 PMO（status.json 09:39:40 版）
+- やったこと: P1-1 の note に T1a-2 のワークフローの終了（wf_899e4e42-f37、09:37、3 時間 2 分、13 エージェント、エラー 0、needs-attention、checkGreen true、confirmed 31・fixed 30・specIssues 9・unresolved 8、返り値は e2402ed）を書き、進捗を 90% に（P1-1 はレビュー・コミット・DoD の後に完了）。P1-24（T1b）に DoR の通過（2a0fa8a、T1_spec v0.9.8 ca7fca1）、P1-27 に T2_spec v0.9.9 の AC-T2b-13、P1-29 に T2_spec v0.9.10（dea1b86）の m-4 の解消。活動 4 件、headline・nextAction。check_status OK（未完了 H/M/L = 5/11/2）。
