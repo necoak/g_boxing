@@ -178,3 +178,4 @@
 | 12/04 06:35 | 11 | 12/02 22:36 | 42e01dad… | G0 合格（D-062）と P0-8b 承認（D-063）の 2 つの区切りをまとめて反映（セッション P1-A の再開時）。道具が upload_asset・db_write に変わった（sub-pm.md §1）。旧 asset b0bbd00b… の delete_asset は権限で拒否され、残っている（参照なし）。同期した status.json は check_status で NG（activity 32 件、上限 30）。PMO に直しを依頼 |
 | 12/04 06:44 | 12 | 12/04 06:42 | 2b73729c… | P0 完了（P0-13 done）・P1-A 開始（current P1-9）の区切り。check_status OK。旧 asset 42e01dad… も staleAssets に（削除はユーザーの判断まで試さない。メイン PM 12/04） |
 | 12/04 17:38 | 13 | 12/04 17:34 | d4a5b842… | P1-9 完了（P1-A_tasks v1.0・T1 と T2 の DoR 通過）・current P1-1（T1a-1、doing 0%、起動待ち）の区切り。5 つとも版 13・新しい url を db_list で確認。旧 asset 2b73729c… は staleAssets に（削除はユーザーの判断まで試さない）。表示は未確認 |
+| 12/05 10:01 | 14 | 12/05 10:00 | 0bdbe527… | P1-1（T1a 開発の道具）完了（T1a-1 6bdf981・T1a-2 623c9f5、DoD 586381b）・current P1-24（T1b）の区切り。5 つとも版 14・新しい url を db_list で確認（title・description は残っている）。旧 asset d4a5b842… は staleAssets に（削除はユーザーの判断まで試さない）。表示は未確認 |
