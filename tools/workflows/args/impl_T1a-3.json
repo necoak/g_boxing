@@ -15,16 +15,21 @@
     "test/tools/fixtures/check/**",
     ".gitattributes（tools/ の下に新しいフォルダを足すときの eol=lf の行だけ。足さずに済むなら触らない）"
   ],
-  "notes": "T1b（【起動の前にハッシュを入れる】）の上に作る。\n道具とそのテストだけを直し、製品のコード（src/**）は書かない。tools/build.mjs・gate.mjs も触らない。T1b などのファイルが新しい規則に当たったら、直さずに申告する（deviations。直すかどうかはテックリードが決める）。\n欠陥 DEF-003（TL-03: check.mjs 1,128 行・check.test.js 651 行）と DEF-004（TL-04 ②: calc の層の網が 03 より緩い）を直す（docs/qa/defects.md v1.2。リードQA が T1a-3 の DoD で確かめる）。SEC-05（DOM で作る meta refresh）・SEC-08（setHTMLUnsafe など）は品質リスク QR-038・QR-022 で追っており、DoD で違反の入力のテストを見る。\n2 段で進める。① 分ける（振る舞いを変えない。TL-03）: 終えたら npm run check の緑と、npm test の件数と名前の一覧が分ける前と同じこと（移しただけ）を確かめ、返り値に前後の一覧の差（空）を付ける。名前の一覧は describe と test の題で比べ、ファイル名は除く（分けるとファイル名は変わるため。リードQA m-13）。② 網を直す: ① の緑を確かめてから移る。\nAC-T1a-14 ①（どのファイルも 600 行以下、LINT-11 の警告 0 件）は、① の直後だけでなく ② の後（T1a-3 の終わり）にも満たす（② で伸びると DEF-003 が閉じないため。リードQA m-11）。\nAC-T1a-15 の落ちる入力・通る入力の表は、期待を手で書く（定数から作らない）。【リードQA m-12 の 3 つ（setHTML、Math?.[ と Date[ の添字、エスケープで書いたバックスラッシュ）の扱いは、テックリードが決めてここか AC に書く】\ndist の SHA-256（SOURCE_DATE_EPOCH を固定）は T1a-3 の前後で同じ（AC-T1a-14 ③）。\n検査は正規表現か esbuild の構文の情報で行い、依存を足さない（ADR-0008）。\n作らないもの: T1c-1 の分（src/platform・app の DOM のコード、自己診断、buildTime、WebRTC の網）。",
+  "notes": "T1b（【起動の前にハッシュを入れる】）の上に作る。\n道具とそのテストだけを直し、製品のコード（src/**）は書かない。tools/build.mjs・gate.mjs も触らない。T1b などのファイルが新しい規則に当たったら、直さずに申告する（deviations。直すかどうかはテックリードが決める）。\n欠陥 DEF-003（TL-03: check.mjs 1,128 行・check.test.js 651 行）と DEF-004（TL-04 ②: calc の層の網が 03 より緩い）を直す（docs/qa/defects.md v1.2。リードQA が T1a-3 の DoD で確かめる）。SEC-05（DOM で作る meta refresh）・SEC-08（setHTMLUnsafe など）は品質リスク QR-038・QR-022 で追っており、DoD で違反の入力のテストを見る。\n2 段で進める。① 分ける（振る舞いを変えない。TL-03）: 終えたら npm run check の緑と、npm test の件数と名前の一覧が分ける前と同じこと（移しただけ）を確かめ、返り値に前後の一覧の差（空）を付ける。名前の一覧は describe と test の題で比べ、ファイル名は除く（分けるとファイル名は変わるため。リードQA m-13）。② 網を直す: ① の緑を確かめてから移る。\nAC-T1a-14 ①（どのファイルも 600 行以下、LINT-11 の警告 0 件）は、① の直後だけでなく ② の後（T1a-3 の終わり）にも満たす（② で伸びると DEF-003 が閉じないため。リードQA m-11）。\nAC-T1a-15 の落ちる入力・通る入力の表は、期待を手で書く（定数から作らない）。リードQA m-12 の 3 つは、T1_spec v0.9.10 の AC-T1a-15 の落ちる入力に足した（setHTML、Math?.[ と Date[ の添字、エスケープで書いたバックスラッシュ）。AC-05 は、普通の文字列とタグの無いテンプレートの文字の部分を、エスケープを JS の規則どおりに戻してから当てる（\\\\・\\xHH・\\uHHHH・\\u{…}・行の継続。知らない 1 文字の \\e は e）。String.raw などのタグ付きのテンプレートは書いたとおり。正規表現のリテラルと文字列の連結は既知の見逃し（guidelines v1.6 N2 ③ の注）。'/\\evil.example' は実行時は /evil.example なので通る入力。\ndist の SHA-256（SOURCE_DATE_EPOCH を固定）は T1a-3 の前後で同じ（AC-T1a-14 ③）。\n検査は正規表現か esbuild の構文の情報で行い、依存を足さない（ADR-0008）。\n作らないもの: T1c-1 の分（src/platform・app の DOM のコード、自己診断、buildTime、WebRTC の網）。",
   "date": "2026-12-05",
   "e2eLens": "AC",
   "portBase": 5200,
-  "lenses": "【テックリードが決める。impl_task.js の args の lenses（例 ['AC','BREAK','SEC','SPEC']）。省略すると 5 つ全部】",
+  "lenses": [
+    "AC",
+    "BREAK",
+    "SEC",
+    "SPEC"
+  ],
   "lensNotes": {
-    "AC": "【テックリードが入れる】",
-    "BREAK": "【テックリードが入れる】",
-    "SEC": "【テックリードが入れる】",
-    "DET": "【テックリードが入れる】",
-    "SPEC": "【テックリードが入れる】"
+    "AC": "AC-T1a-14・15 を 1 つずつ確かめる。① の後の記録（describe と test の題をつないで並べ替えた一覧の前後の差。ファイル名は除く）を、HEAD（T1a-3 の前）と作業ツリーの両方で自分で取り直して比べる。差は、期待値を [] に変えた所だけのはず。② の後も、すべてのファイルが 600 行以下で、LINT-11 の警告が 0 件か（m-11）。dist の SHA-256 を SOURCE_DATE_EPOCH=86400 で前後比べる（AC-T1a-14 ③）。AC-T1a-15 の表の全部の入力がテストにあり、期待が手で書かれているか。npm run check が緑で、AC-T1a-01〜13 と T1b の分（core のユニット）が壊れていないか。DET の観点はこの回は立てないので、次の 2 つをここで見る: LINT_SCOPE の判定を Windows の区切り（\\）のパスでも確かめる。新しいファイルが .gitattributes で eol=lf になるか（git check-attr）。",
+    "BREAK": "分けたモジュールの境目と、② の網を壊す。check_lex: scanJs の文字列・テンプレート・正規表現・コメントの判定、エスケープの戻し（\\\\・\\xHH・\\uHHHH・\\u{…}・行の継続・知らない 1 文字）、タグ付きのテンプレートの判定。check_graph: layerOf（*.calc.js の層・render.js・app.boot.test.js の例外）と、層の行と純粋な層の行の交わり。これらを 1 か所ずつ変えて、テストが落ちるかを見る。② で足した各規則の正規表現も、1 文字ずつ緩めて落ちるかを見る。check.test.js を分けたときに、テストが黙って消えていないか（件数だけでなく名前で）。",
+    "SEC": "② の網をすり抜ける形を探す。見つけたら confirmed に出す。LINT-01 で試す形: エスケープ（\\x5c・\\u005c・\\u{5c}・\\x2f・https\\x3a・http\\x2dequiv）、テンプレートの文字の部分、String.raw、dist の script の中と外。httpEquiv の別の書き方: m['httpEquiv']、Reflect.set、setAttribute の大文字小文字、setAttributeNS、Object.assign。LINT-09 で試す形: setHTMLUnsafe・parseHTMLUnsafe・setHTML の添字（el['setHTMLUnsafe']）。test/unit の動的 import の例外が 1 本の定数だけで、ほかのファイルが似たパス（大文字小文字・区切り）で抜けられないか。文字列の連結と正規表現のリテラルは既知の見逃し（guidelines N2 ③）なので、confirmed にしない。それ以外の見逃しは、網を直すか、既知の見逃しとして注に足す案を specIssues に出す（黙って通さない）。",
+    "DET": "（この回は使わない。決定性の分は AC に入れた: dist の SHA の前後の一致・Windows の区切り・eol）",
+    "SPEC": "範囲を見る: tools と test だけか。src・tools/build.mjs・gate.mjs を触っていないか。分けたファイルの名前と置き場（tools/*.mjs の直下の check_lex・check_graph）を見る。import は一方向か: check は check_lex・check_graph・check_dist を import してよい。check_lex・check_graph は check を import しない。循環も無いこと。guidelines v1.6 の文（N2 ②③・D1・§5.2 の各行）と網が一致するか。網が文より狭い所・広い所は specIssues に出す。LINT_SCOPE が、src/** と tsconfig.node.json の include・exclude にそろっているか。§9 の規約（// @ts-check・JSDoc・named export・日本語のコメント・空の catch・600 行）を守っているか。T1b などのファイルが新しい規則に当たったら、直さずに deviations に申告したか。"
   }
 }
