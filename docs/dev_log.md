@@ -983,3 +983,12 @@
 ## 2026-12-05 10:00 PMO（status.json 10:00:26 版）
 - やったこと: **P1-1（T1a 開発の道具）を完了**（doneAt は T1a-2 の DoD の通過 586381b の 09:59:51。根拠は T1a-1 6bdf981・T1a-2 623c9f5、レビューはどちらも承認、DoD は HEAD の npm run check が緑）。currentStepId を P1-24（T1b）にし doing・0%（起動は 10:30 すぎの予定）。P1-32（T1a-3）に DEF-003・004、SEC-05・08（QR-038・QR-022）、T1_spec v0.9.9（13440d9）の AC-T1a-14・15 を書いた。pmo.md §3 を書き直した。check_status OK（done 15、未完了 H/M/L = 5/11/2）。
 - 残課題: この版でサブPM がダッシュボードを v13 → v14 に同期する。T1b の起動を記録する。
+
+## 2026-12-05 10:03 テックリード（T1_spec v0.9.9・guidelines v1.6・03 の追いの直し）
+- 09:58 の節（13440d9）への追い。助言役の見直しから。
+  - T1_spec §3: 自己診断の期待値の置き場を `src/data/selftestGolden.js` にした。test/unit は app/ を import できないため。
+  - AC-05: タグ付きのテンプレート（String.raw）は、書いたとおりの文字で数える。
+  - SEC-05: 引用符の中の http-equiv は、大文字・小文字を区別しない。
+  - AC-T1a-15 に、その 2 つの入力を足した。
+  - guidelines §5.2 と 03（§1.2 の core・test/unit の行、§3.2）の禁止 API を、T1_spec §1.4 にそろえた。足したのは、new の無い Date(、括弧の無い new Date、Math[・Date[ の添字、asin など。
+  - レビューの記録の時刻を、実際の 09:52 に直した。

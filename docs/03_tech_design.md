@@ -84,7 +84,7 @@
 |---|---|---|
 | `src/config/` | なし（定数だけ） | すべて |
 | `src/data/` | `config/` | 他すべて |
-| `src/core/` | `core/`, `config/`, `data/` | DOM・`window`・`document`・`navigator`・`localStorage`・`indexedDB`・`performance`・`Date.now`・`new Date(`・`Math.random`・超越関数と `**`（§3.2）・`localeCompare`・`Intl.`・`toLocaleString` |
+| `src/core/` | `core/`, `config/`, `data/` | DOM・`window`・`document`・`navigator`・`localStorage`・`indexedDB`・`performance`・`Date.now`・`new Date(`・`new` の無い `Date(`・括弧の無い `new Date`・`Math[`・`Date[` の添字（guidelines v1.6 §5.2）・`Math.random`・超越関数と `**`（§3.2）・`localeCompare`・`Intl.`・`toLocaleString` |
 | `src/match/`, `src/portrait/`（`render.js` 以外）, `src/**/*.calc.js` | `core/`, `config/`, `data/`, 同じ層（`*.calc.js` は、そのファイルの層の行とこの行の両方が許すものだけ。guidelines v1.6 §5.2） | 上と同じ |
 | `src/portrait/render.js` | `core/`, `config/`, `data/`, `portrait/`（純粋な部分） | `ui/`, `app/`, `platform/`, `audio/`, `match/`（guidelines v1.6 §5.2） |
 | `src/platform/` | `config/`, `platform/`, core のうち `core/types.js`・`core/hash.js`・`core/save/**`（純粋。ルールを含まない） | `ui/`, `app/`, `audio/`、上記以外の core |
@@ -92,7 +92,7 @@
 | `src/ui/` | `config/`, `data/`, `core/`（読み取り関数・型）, `match/`（`runner.js` 以外）, `portrait/`, `platform/`, `ui/` 内 | `core` の状態を直接書き換えること（必ず `store.dispatch`）、`match/runner.js`（先行計算のバッファを読まない。T-13） |
 | `src/app/` | すべて | — |
 | `src/main.js` | `app/boot.js` だけ | — |
-| `test/unit/` | 純粋な層（`core/`・`match/`・`portrait/` の `render.js` 以外・`config/`・`data/`・`*.calc.js`）と `test/helpers/` | DOM を使うモジュール（jsdom などは入れない） |
+| `test/unit/` | 純粋な層（`core/`・`match/`・`portrait/` の `render.js` 以外・`config/`・`data/`・`*.calc.js`）と `test/helpers/`、Node の組み込み（`node:`） | DOM を使うモジュール（jsdom などは入れない）。例外は `test/unit/app.boot.test.js` の 1 本だけ（計算した URL の動的 `import()` で `app/boot.js` を読む。ほかの、文字列のリテラルでない動的 `import()` は誤り。guidelines v1.6 §5.2） |
 - 循環 import は禁止。DOM に依存しない計算は DOM を触るモジュールから切り出して `*.calc.js` にし、ユニットテストの対象にする（例 `ui/match/layout.calc.js`、`platform/imageSniff.calc.js`）。
 
 ### 1.2 データの流れ（1サイクル）
@@ -1011,7 +1011,7 @@ export function rngFromState(state) {}  // 再開用（MatchState.rngState か�
 | 規則 | 理由 |
 |---|---|
 | 使ってよい演算: `+ − × ÷`、`Math.sqrt`、`Math.floor/ceil/round/trunc/abs/min/max/sign`、`Math.imul`、ビット演算 | IEEE 754 で結果が一意に決まる（JS は FMA で縮約しない） |
-| 禁止: `Math.exp/log/log10/pow/sin/cos/tan/atan2/hypot/cbrt/expm1/log1p`、`**` 演算子、`Math.random`、`Date.now`、`performance.now`、`new Date()` | 超越関数は仕様上「実装依存の近似」で、V8 と JavaScriptCore で最下位ビットが違いうる。シード共有（P3）とセーブ再開の一致が壊れる |
+| 禁止: `Math.exp/log/log10/pow/sin/cos/tan/atan2/hypot/cbrt/expm1/log1p`、`**` 演算子、`Math.random`、`Date.now`、`performance.now`、`new Date()`（括弧の無い `new Date`、`new` の無い `Date()`、`Math[`・`Date[` の添字も。LINT-08） | 超越関数は仕様上「実装依存の近似」で、V8 と JavaScriptCore で最下位ビットが違いうる。シード共有（P3）とセーブ再開の一致が壊れる |
 | `exp` が要る式（予想勝率 §5.2、AIリーグ §7.3、人生曲線の log10 §8.5）は `core/math.js` の `detExp`・`detLog` を使う（範囲縮小＋多項式。ln2 を上位・下位に分割、2^k は指数ビットを直接組み立てる） | 決定的・精度 1e−14 相対で十分 |
 | 合計・平均は `STAT_KEYS` 配列の順に足す。オブジェクトのキー列挙順に依存しない | 加算順で丸めが変わる |
 | `Array.prototype.sort` は比較関数を全順序にし、同値は ID で決着させる | 安定ソートでも比較が不定だと順序が変わる |
@@ -2341,4 +2341,4 @@ P1-C 育成・キャリア・セーブ（Phase1 完成）───────�
 | 2026-12-04 20:17 | v1.2（会長のひとこと・トランクス） | 版の番号は上げない。§11.2 の `data.text.test.js` に会長のひとことの `tone` とユーモアの割合（guidelines 追記 6）、`portrait.test.js` の UI-R2 を 04 v1.2.1 に合わせた（トランクスの色は替えず、相手の両脇に腰ゴムの色の縦の線。REQ-09） |
 | 2026-12-05 04:54 | v1.2（T1a-1 のレビュー） | 版の番号は上げない。T1a-1 のコードレビュー（`docs/tech/reviews/code_T1a-1_2026-12-05.md`）から: §10.1 の check の E2E スモークに file-chromium（4 プロジェクト。guidelines §10 とそろえた）。§10.2 の手順 3: `<!--` は置換せず、JS に残っていれば BuildError（AC-06・BREAK-10・SEC-05）。buildTime の「最後のコミットの時刻」の定義（`git log -1 --format=%ct -- .`）と、どちらも無いときの 0・`'none'`（T1c-1 から）。build.mjs の引数（`--dev` の出力先 `out/dev/`・`--check-dist`・`--no-build`・`--out`）。配置の手順（SEC-07）。§11.4 の webServer（`E2E_PORT`・`--host 127.0.0.1`）と共通フィクスチャ（`route.abort('failed')`・`routeWebSocket`・T1a の CSP 違反の拾い方・WebRTC の網）。§13 規約 2 の default export の例外（`playwright.config.mjs`） |
 | 2026-12-05 06:36 | v1.2（おまかせのピンチ） | 版の番号は上げない。D-068（P-LD-05 の採用。条件の QS-09 は合格）: §3.3 の `autoChoice` の注に、ピンチの状況の規則を `config/fight.js` の `autoPinchRule` で選ぶこと（既定 `'loseHalf'`、前の規則 `'v12'` は ld19 の再現用）と、残りのラウンドを R−r+1 で数えることを書いた（T2_spec v0.9.8 AC-T2b-12）。チャンスの P-LD-07 はメイン PM の判断待ち |
-| 2026-12-05 09:54 | v1.2（T1a-2 のレビュー） | 版の番号は上げない。T1a-2 のコードレビュー（`docs/tech/reviews/code_T1a-2_2026-12-05.md` §5.2）から直した: §1.2 の依存方向の表に `portrait/render.js` の行を足し、`*.calc.js` は層の行と両方が許すものだけとした（TL-04、guidelines v1.6 §5.2）。§10.1 に「作業フォルダのパスに `&` を含めない」を足した（DET-03）。§13 規約 12 に、ファイル名の下線の扱いを足した（src/ の言語の接尾辞、tools/・test/ の補助。SPEC-09） |
+| 2026-12-05 09:54 | v1.2（T1a-2 のレビュー） | 版の番号は上げない。T1a-2 のコードレビュー（`docs/tech/reviews/code_T1a-2_2026-12-05.md` §5.2）から直した: §1.2 の依存方向の表に `portrait/render.js` の行を足し、`*.calc.js` は層の行と両方が許すものだけとした（TL-04、guidelines v1.6 §5.2）。§10.1 に「作業フォルダのパスに `&` を含めない」を足した（DET-03）。§13 規約 12 に、ファイル名の下線の扱いを足した（src/ の言語の接尾辞、tools/・test/ の補助。SPEC-09）。§1.2 の core の禁止 API・test/unit の行と §3.2 の禁止の行を guidelines v1.6 §5.2 にそろえた（10:03） |
