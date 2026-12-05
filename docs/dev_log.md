@@ -1131,3 +1131,6 @@
 ## 2026-12-05 13:34 PMO（status.json 13:34:15 版）
 - やったこと: P1-24（T1b）の note に、ワークフローの終了（wf_c87b0851-c30、13:31、13 エージェント、エラー 0、約 2 時間 17 分、needs-attention〔unresolved 5〕、checkGreen true〔496/496、E2E 60〕、core のカバレッジ 100%、確定 16 のうち 15 を直し、lowDeclined 1、specIssues 24〔medium は SEC-02〕、返り値 b201a81）を書き、進捗を 90% に（doing のまま。DoD の後に完了）。P1-29 に T2_spec v0.9.11 の AC-T2d-14 と QR-050、I-038 の見出しに QR-050。活動 3 件、headline・nextAction。check_status OK（未完了 H/M/L = 5/11/2）。
 - 残課題: リードQA の D-070 の本番（ld24）の始まりの時刻はサブPM から届きしだい活動に入れる。
+
+## 2026-12-05 13:34 PMO（status.json 2026-12-05T13:34:44+09:00 版）
+- やったこと: 活動に「13:32:39 リードQA が D-070 の本番を開始（53a3f50、ld24／ld24n、8 本まで、終わりは 14:55 ごろ）」を足し、13:33 のサブPM の活動から重なる文を外した。P1-13 の note に開始と終わりの見込み。check_status OK。
