@@ -54,6 +54,14 @@
   - T1_spec は **v0.9.17**。AC-T1a-18 が 5a、AC-T1a-19 が 5b。AC-T1c-20 は使わない。リードQA の m-27〜30・Q-5 は入れた。
   - impl_T1a-5a.json はテックリードの案。impl_T1c-1.json の土台は T1a-5a で、notes ⑧ は 5b の形を示す。T1c-1 の DoD では、リードQA が docs/qa/tools/dod_t1c1_forms.mjs で 5b の形を機械で見る。
   - **次**: リードQA の 5a の DoR は通過（13:55。7c8dd58。T1_spec は v0.9.17 の追い 3 cb0f35c）→ サブPM が 5a を起動 → 返り値のレビュー。DEF-005 は、リードQA の `docs/qa/tools/def005_html_forms.mjs <4833723 の写しの根> <比べる根>` が後退 0（exit 0。パイプを通さずに）で閉じる。
+- **追記（2026-12-06 15:58、tech-lead）**: T1a-5a（wf_e9338089-5f5）のコードレビューは**承認・充足**（docs/tech/reviews/code_T1a-5a_2026-12-06.md）。DEF-005 は閉じた（def005 の後退 0）。
+  - T1_spec は **v0.9.18**。⓪ の和の決まりを実装に合わせ、「1 つのタグで 1 件」を AC の入力についての文に絞った。
+  - T1a-5b に ⑦ と ⑧ を足した。
+    - ⑦ SEC-01: .d.ts の lib="esnext" などが tsc の網を通る。許す lib を、基準の実行の lib の集合にする。
+    - ⑧ BREAK-05: 改行をまたぐタグのイベント属性。
+    - 最初の手順は、check.mjs（588 行）の .html の部品を check_html.mjs に移すこと。
+  - T1c-1 は、.d.ts を含めて `/// <reference` を書かない。DET の観点で、一覧の lib の集合が 57 ファイルから増えていないことを直に見る（impl_T1c-1.json）。
+  - **次**: リードQA の T1a-5a の DoD → サブPM が T1c-1 を起動（土台のハッシュは 5a のコミット）→ T1c-1 のレビュー → T1a-5b の DoR（そのときの道具で）。
   - scratchpad/tl_t1a5m は私のジャンクションの写し（S-019。消さない）。
   - **宿題**: T2a の args（impl_T2a.json）を作るとき、notes に次の 2 つを書く（T1a-5b ② が T2a のコアに最初に当たるため。リードQA の Q-5）。
     - 純粋な層では `x instanceof Function` を使わず、`typeof x === 'function'` で見る。

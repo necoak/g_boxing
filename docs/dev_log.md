@@ -1846,3 +1846,24 @@
 ## 2026-12-06 15:46 リードQA（T1a-5a の specIssue SEC-01〔lib="esnext" の reference〕の確かめ）
 - dod_t1c1_forms.mjs は src/types/globals.d.ts の `/// <reference lib="esnext" />` で止まる（E）。5a の ① の許す一覧は lib.esnext.* を通し、純粋な層の `Temporal.Now.instant()` は lint も core の tsc も通る（reference が無ければ tsc が TS2304 で落とす）。記録は task_T1 の同じ題の節。塞ぎ方の候補をテックリードに送った。
 - 残課題: T1a-5a の DoD（テックリードの承認とコミットの後）。
+
+## 2026-12-06 15:58 テックリード（T1a-5a のコードレビュー: 承認・充足。T1_spec v0.9.18、guidelines 追補 4 の追い 3、impl_T1c-1.json）
+- T1a-5a（wf_e9338089-5f5。返り値は 1b1d373）をレビューした。**承認・充足**。記録は docs/tech/reviews/code_T1a-5a_2026-12-06.md。
+- 自分で流したもの:
+  - npm run check（全段、E2E_PORT=5291）: exit 0
+  - 道具のテスト: 459/459
+  - def005_html_forms.mjs: 後退 0、exit 0。4833723 の写しは cmp で本物と同じことを確かめた
+  - AC-T1a-18 を仕様の文から手で写した 41 の確かめ: 全部 ok
+  - 壊し試験: 有効な 18 件が全部 KILLED。無効の 2 件は例外で落ちたので数えない
+  - dist の SHA-256: 前と同じ
+- 決めたこと:
+  - 和の決まりは、開発者の「行と文言ごとに多い方の読み方」を受け入れる。
+  - meta の数えすぎは直さない。「1 つのタグで 1 件」は、AC-T1a-18 の入力についての文に絞る。
+  - **SEC-01（medium）は T1a-5b ⑦ で塞ぐ**。許す lib を、基準の実行の lib の集合にする。
+  - BREAK-05 は T1a-5b ⑧ で塞ぐ。
+  - 開発者の質問 3 は、類 F に入れる。
+- SEC-01 を受けて、13:38 に書いた「T1a-5a の網が見る」の 3 か所を直した（AC-T1c-20 の行、impl_T1c-1.json の ⑧ と DET の観点）。.d.ts の lib="esnext" などは、T1a-5a の網を通るため。
+  - T1c-1 は、.d.ts を含めて `/// <reference` を書かない。
+  - T1c-1 の DET の観点では、一覧の lib の集合（57 ファイル）を直に見る。
+- 実測: 基準の実行の lib は 57 ファイルで、本物の一覧と同じ。lib="esnext" の .d.ts では 30 ファイル、lib="es2023" では 4 ファイル増える。
+- 残課題: サブPM のコミット。リードQA の T1a-5a の DoD（v0.9.18 の和の文で見てもらう）。T1a-5b の DoR は T1c-1 の後。
