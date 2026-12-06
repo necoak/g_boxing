@@ -1952,3 +1952,13 @@
   - M4 ⑧ の境目（本当のコメントの中は当てない、類 F の閉じない `<!--` の後は当たってよい）を AC-T1a-19 ⑧ の入力に足す。5b の後に guidelines §4.9 の類 F の文を直す。
   - M5 最初の手順の import の向き（check_html ← check_external の循環を作らない）を §1.1 に書く。
 - 残り: T1c-1 が戻ったらコードレビュー。その後に 〈…〉 の値を取り、M1〜M5 を T1_spec に入れる。
+
+## 2026-12-06 18:08 テックリード（リードQA の T1a-5b の先取りレビュー m-36〜41 の決定）
+- 決定（T1c-1 の後に T1_spec v0.9.19 の ③・④・⑧ と AC-T1a-19 に入れる。今は S-021 で仕様を変えない）:
+  - m-36: ③ に `ownerDocument` の直後の `.open(`・`?.open(`・添字のキー `'open'` を足す（引数によらず落とす。document.open と同じ）。④ の「ownerDocument の添字」は、キーが `'write'`・`'writeln'` のときだけ落とす。`'location'`・`'open'` は ③ が落とし、ほかのキーは通す。
+  - m-37: `frames['location'] = u`・`frames['open'](u)` は落とす（frames は、`.` と添字の両方で受け手に足す）。`Document.prototype['write']`（`'writeln'` も）も落とす。
+  - m-38: AC の落ちる入力に足すもの。③ の `document?.open(u)`・`document.open?.(u)`、④ の `el.ownerDocument.writeln(s)`、② の `src/core/x.js` の `const p = Function.prototype;`。
+  - m-39: 3 つとも落とす。`self.navigation.navigate(u)` は、語の navigation の前に受け手と `.` があってもよい（`x.navigation.navigate` も落ちる誤検知の側。`router.navigate(u)` は通る）。`window.Document.prototype.write` と `HTMLDocument.prototype.write.call(document, s)` は、`(?:HTML)?Document` として受け手に入れる。類 A には入れない。
+  - m-40: ⑧ のタグの読みは、⓪ と同じく、コメントを空白にした 2 つの読み方のそれぞれに当てて和にする。`<a title="<!--" onclick="x()">` は落ちる入力にする（LINT-09 が 1 件）。今の check_html.mjs の部品で確かめた（scratchpad/m40.mjs）。今の読み方では 1 件、T1a-3 までの読み方では 0 件。本当のコメントの中と `data-onclick` は 0 件。5b の後に、guidelines §4.9 の類 F の最初の例から、イベント属性の分を外す（javascript: の分は、そのときに測ってから決める）。
+  - m-41: impl_T1a-5b.json の下書きに入れた。600 行に近いファイルには足さない。新しいテストは check_t1a5b.test.js に置く。check.mjs の ④ の行は、移しで減らした後に足す。
+- impl_T1a-5b.json の下書き（d9ebc97）の notes の ⑧ (b) を「当たってよい」から「落とす」に直し、m-41 の 1 文を足した（2 行）。
