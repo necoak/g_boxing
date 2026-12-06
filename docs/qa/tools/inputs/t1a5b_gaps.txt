@@ -1,0 +1,47 @@
+# リードQA の T1a-5b の DoR: 仕様の文の外の形（穴の候補）を今の道具で見る。期待は「T1a-5b の後に落ちるべきか」のリードQA の見立て。
+### src | g1 el.ownerDocument.open(u, '', '') | src/ui/x.js | LINT-01 | hit
+export const f = (el, u) => el.ownerDocument.open(u, '', '');
+### src | g2 HTMLDocument.prototype.write.call | src/ui/x.js | LINT-09 | hit
+export const f = (s) => HTMLDocument.prototype.write.call(document, s);
+### src | g3 location['href'] = u | src/ui/x.js | LINT-01 | hit
+export const f = (u) => { location['href'] = u; };
+### src | g3b location.href = u（対照） | src/ui/x.js | LINT-01 | hit
+export const f = (u) => { location.href = u; };
+### src | g4 frames['location'] = u | src/ui/x.js | LINT-01 | hit
+export const f = (u) => { frames['location'] = u; };
+### src | g4b frames['open'](u) | src/ui/x.js | LINT-01 | hit
+export const f = (u) => frames['open'](u);
+### src | g4c frames?.location?.assign(u) | src/ui/x.js | LINT-01 | hit
+export const f = (u) => frames?.location?.assign(u);
+### src | g5 el.ownerDocument.writeln(s) | src/ui/x.js | LINT-09 | hit
+export const f = (el, s) => el.ownerDocument.writeln(s);
+### src | g6 el.ownerDocument.defaultView.open(u) | src/ui/x.js | LINT-01 | hit
+export const f = (el, u) => el.ownerDocument.defaultView.open(u);
+### src | g7 self.navigation.navigate(u) | src/ui/x.js | LINT-01 | hit
+export const f = (u) => self.navigation.navigate(u);
+### src | g8 document.open?.(u, '', '') | src/ui/x.js | LINT-01 | hit
+export const f = (u) => document.open?.(u, '', '');
+### src | g9 Function.prototype | src/core/x.js | LINT-08 | hit
+export const p = Function.prototype;
+### src | g10 new (this.constructor)(1) | src/core/x.js | LINT-08 | hit
+export class A { clone() { return new (this.constructor)(1); } }
+### src | g11 ({}).constructor.constructor('return 1')() | src/core/x.js | LINT-08 | hit
+export const z = () => ({}).constructor.constructor('return 1')();
+### src | g12 Document.prototype['write'] | src/ui/x.js | LINT-09 | hit
+export const f = (s) => Document.prototype['write'].call(document, s);
+### src | g13 閉じない <!-- の後の onclick（類 F） | src/x.html | LINT-09 | hit
+<a title="<!--" onclick="x()">a</a>
+### src | g14 改行をまたぐ meta refresh | src/x.html | LINT-01 | hit
+<meta
+http-equiv="refresh" content="0">
+### src | g15 改行をまたぐ a href http | src/x.html | LINT-01 | hit
+<a
+href="http://evil.example/">a</a>
+### src | g16 改行をまたぐ a の javascript: | src/x.html | LINT-09 | hit
+<a
+href="javascript:x()">a</a>
+### src | g17 calc の globalThis.Temporal | src/platform/x.calc.js | LINT-08 | hit
+export const d = () => globalThis.Temporal.Now.instant();
+### src | g18 window.Document.prototype.write | src/ui/x.js | LINT-09 | hit
+export const f = (s) => window.Document.prototype.write.call(document, s);
+@@@END

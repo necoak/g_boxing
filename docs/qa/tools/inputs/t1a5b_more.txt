@@ -1,0 +1,8 @@
+# T1a-5b の DoR の先取り: 足りなかった入力（advisor の指摘）
+### src | ③ document?.open(u) | src/ui/x.js | LINT-01 | hit
+export const f = (u) => document?.open(u);
+### src | ② f['constructor']('s') | src/core/x.js | LINT-08 | hit
+export const g = (f) => f['constructor']('s');
+### src | ② f?.['constructor']('s') | src/core/x.js | LINT-08 | hit
+export const g = (f) => f?.['constructor']('s');
+@@@END

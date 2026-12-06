@@ -2042,3 +2042,12 @@
   - §5 に、実装のタスクの DoD の教訓。
 - `node tools/handover/check_handover.mjs` で、lead-qa.md の指摘は無い（未コミットの git-clean の行だけ）。
 - 残り: なし。コミットはサブPM に頼む。
+
+## 2026-12-06 22:11 リードQA（区切りの追い: T1a-5b の DoR の道具をリポジトリへ、引継書 v1.1.1）
+- T1a-5b の DoR で使う道具と入力をスクラッチからリポジトリに上げた（次のセッションでスクラッチが消えても流せるように）。
+  - 道具: docs/qa/tools/lint_probe.mjs
+  - 入力: docs/qa/tools/inputs/t1a5b_ac19_cases.txt（AC-T1a-19 の 49 件）・t1a5b_gaps.txt（21 件）・t1a5b_more.txt（3 件）
+  - qa/README は v0.9.10。
+- 流し直しで分かったこと: AC-T1a-19 の入力の NG は fcdf7a7 で 30 件、6fc335a で 31 件。⑤ の svg の dist の形で、LINT-01 の誤検知の数が T1c-1 の dist で 1 → 18 に増えた（製品の dist には svg が無いので、T1c-1 の欠陥ではない）。T1a-5b の DoD で見る。task_T1 の 22:10 の追い。
+- task_T1 の T1c-1 の DoD の表の 1（合格した LINT の範囲）と 7（分割の比べで言えること）を、追いで直した。
+- 引継書 lead-qa.md を v1.1.1 に（§5 に常設の決まり、§4 の 2 をリポジトリの道具に）。check_handover.mjs の lead-qa.md への指摘は、未コミットの git-clean の行だけ。
