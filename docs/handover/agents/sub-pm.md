@@ -50,18 +50,18 @@
 10. ゲートの前なら `tools/workflows/g0.js`（G0 の台本。G1 以降はこれをもとに作る）と、直近のゲートのレポート
 
 ## 3. 現在の状態（2026-12-06 時点。P1-A の途中の区切り、D-073。正は status.json と README §5）
-- **工程**: P1-A の途中。完了: P1-9・P1-1（T1a-1・T1a-2）・P1-24（T1b）・P1-32（T1a-3）・P1-33（T1a-4）・P1-34（T1a-5a）。**P1-25（T1c-1）**:【12/06 18:30 時点の書きかけ。DoD の後に書き直す】wf_80dba801-c9d が実行中（17:58:59 起動、13 エージェント）。ユーザーの指示で、このセッションは T1c-1 の完了で止める（D-073）。T1a-5b・T1c-2 は次のセッション。
-- **次の入口**（README §5 と同じ）: ① テックリードが T1_spec v0.9.19 に M1〜M5 と m-36〜39 の決定を入れる → ② テックリードが impl_T1a-5b.json の〈…〉15 か所を埋め、サブPM が確定する（m-36 の `ownerDocument.open(u, '', '')` が仕様と args にあるかを見る）→ ③ リードQA に DoR を頼む（T1c-1 の後の src を m-36〜39 の形でも探す、M3・M4 の入力も見る）→ ④ メイン PM に起動を頼む → DoD → T1c-2。順序は D-071・S-020（T1a-5b の DoD が T1c-2 の起動の条件）。段取りの記録は subpm_board の 12/06 18:07 のメモ。
+- **工程**: P1-A の途中。完了: P1-9・P1-1（T1a-1・T1a-2）・P1-24（T1b）・P1-32（T1a-3）・P1-33（T1a-4）・P1-34（T1a-5a）。**P1-25（T1c-1）も完了**: wf_80dba801-c9d（17:58〜21:19、アーカイブ ecaa346）→ テックリードのレビュー「直してから承認」（998d8fd。R-1・R-2 は開発者 1 体 dev-spec10 が直した）→ 21:42 承認 → コード 35 ファイル 6fc335a → DoD 通過 e5201a2（22:03、新しい欠陥なし）→ PMO の最後の版 22:04:24 → ダッシュボード版 21。current は P1-35（T1a-5b、0%）。ユーザーの指示で、このセッションは T1c-1 の完了で止めた（D-073）。T1a-5b・T1c-2 は次のセッション。
+- **次の入口**（README §5 と同じ）: ① テックリードが T1_spec v0.9.19 に M1〜M5・m-36〜39 の決定と、T1c-1 のレビューで回した ⑨〜⑪・AC-T1c-07 を入れる（code_T1c-1_2026-12-06.md §3.3）→ ② テックリードが impl_T1a-5b.json の〈…〉15 か所を埋め（土台 6fc335a・DoD e5201a2）、allowedPaths に `tools/gate.mjs` を足し（gate のテストは 600 行の gate.test.js の外）、サブPM が確定する（m-36 の `ownerDocument.open(u, '', '')` と ⑨〜⑪ が仕様と args にあるかを見る）→ ③ リードQA に DoR を頼む（T1c-1 の後の src を m-36〜39 の形でも探す、M3・M4 の入力も見る）→ ④ メイン PM に起動を頼む → DoD → T1c-2。順序は D-071・S-020（T1a-5b の DoD が T1c-2 の起動の条件）。段取りの記録は subpm_board の 12/06 18:07 のメモ。
 - **実装のワークフローの段取り（S-009 の型。T1a-1〜T1a-5a で回した）**:
   1. テックリードが `tools/workflows/args/impl_<タスク>.json` を下書き → サブPM が確定（LF、`JSON.stringify(a,null,2)+'\n'`、portBase は他と重ならない番台、`workDir` はそのセッションのスクラッチ）。
   2. リードQA の DoR の通過 → メイン PM に起動依頼（パス・args・想定エージェント数 2N+3）。
   3. 実行中は、TL・QA・PMO・企画オーナーに「実行中の決まり」を送る: S-021（args の spec が指す文書を書き換えない）、S-013（重い処理は 2 つまで）、使う番台、写しはコミットから取る。
   4. 終わったら、メイン PM から返り値の全文のパスをもらい、アーカイブする（下の「アーカイブの手順」）。ジャンクションを取り直して board §5 に足す。テックリードにレビューを頼む。
   5. レビューの OK と本人の区切りでコードをコミットする（他人の dev_log の節を混ぜない）。リードQA の DoD → PMO の版 → ダッシュボードの同期。
-- **アーカイブの手順**: 返り値の全文のファイルから `result.json`＝`JSON.stringify(r.result,null,2)+'\n'` → `node tools/workflows/export_agent_results.mjs "<記録のフォルダ>" docs/pm/archive/<runId>` → `docs/pm/archive/README.md` の前の行の後に 1 行 → 返り値の fc（最後の中身）と作業ツリーのファイルが同じかを node で照らす。失敗した run はフォルダを作らず README に 1 行だけ。
+- **アーカイブの手順**: 返り値の全文のファイルから `result.json`＝`JSON.stringify(r.result,null,2)+'\n'`（メイン PM が result を開いたファイルを渡したときは `JSON.stringify(r,null,2)+'\n'`。T1c-1 はこの形）→ `node tools/workflows/export_agent_results.mjs "<記録のフォルダ>" docs/pm/archive/<runId>` → `docs/pm/archive/README.md` の前の行の後に 1 行 → 返り値の fc（最後の中身）と作業ツリーのファイルが同じかを node で照らす。失敗した run はフォルダを作らず README に 1 行だけ。
 - **判断待ち**: ユーザーに確認中は PI-033（D-070 ②、止めない）だけ。メイン PM の判断待ちは無し（PI-032 は B1 の入口まで保留）。
-- **ダッシュボード**:【DoD の後に書き直す】版 20（status.json 18:00:54、asset 9c65a743…、12/06 18:02）。古い asset は消さない（delete_asset は 12/04 に権限で拒否された。staleAssets に残す）。
-- **リポジトリの外にあるもの**: スクラッチ `C:\Users\necoak\AppData\Local\Temp\claude\89fc2101dad3325e\0e70331e-0ae2-41c4-91a9-d76876de09a9\scratchpad` の下の、本物の node_modules を指すジャンクション 48 個（【T1c-1 の分は DoD の後に足す】。一覧は board §5）。このセッションでは消さない（D-073）。次のセッションの最初に、この絶対パスで 1 つずつ `cmd /c rmdir <パス>`（`/s` を付けない）で外す。フォルダごと消さない。外した後で、`Get-ChildItem -Path <スクラッチ> -Recurse -Depth 10 -Attributes ReparsePoint` で Target が `C:\dev\g_boxing*` のものが 0 個になったことを確かめる。スクラッチの同期の中間ファイル（syncNN）は作り直せるので残さなくてよい。
+- **ダッシュボード**: 版 21（status.json 22:04:24、asset a1562ba7…、12/06 22:07）。このセッションの最後の版。古い asset は消さない（delete_asset は 12/04 に権限で拒否された。staleAssets に残す）。
+- **リポジトリの外にあるもの**: スクラッチ `C:\Users\necoak\AppData\Local\Temp\claude\89fc2101dad3325e\0e70331e-0ae2-41c4-91a9-d76876de09a9\scratchpad` の下の、本物の node_modules を指すジャンクション 51 個（12/06 22:05 の取り直し。一覧は board §5。ほかにスクラッチの中を指すものが 26 個）。このセッションでは消さない（D-073）。次のセッションの最初に、この絶対パスで 1 つずつ `cmd /c rmdir <パス>`（`/s` を付けない）で外す。フォルダごと消さない。外した後で、`Get-ChildItem -Path <スクラッチ> -Recurse -Depth 10 -Attributes ReparsePoint` で Target が `C:\dev\g_boxing*` のものが 0 個になったことを確かめる。スクラッチの同期の中間ファイル（syncNN）は作り直せるので残さなくてよい。
 - **自分が振る番号の最新値**（12/06 18:26、`node tools/handover/id_latest.mjs`）: S-021（次は S-022）、T-029（次は T-030）、PI-033（次は PI-034）、L-16（次は L-17）。
 - **常駐エージェントの宛先**: 新しいセッションでは名前（`tech-lead` など）で送る。同じセッションの中で Claude Code が立ち上がり直して名前で届かないときだけ、エージェント ID で送る（12/06 の ID は board §6。セッションが変わると使えない）。
 
