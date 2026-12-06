@@ -2027,3 +2027,13 @@
 - リードQA の T1c-1 の DoD 通過（e5201a2）を受けて、引継書 docs/handover/agents/tech-lead.md を v1.2 に仕上げた。§3 の頭に今の現在地（TEMPLATE の項目）、§4 に次の入口（T1_spec v0.9.19〔M1〜M5・m-36〜39・⑨〜⑪・AC-T1c-07〕→ impl_T1a-5b.json の〈…〉15 か所と allowedPaths に tools/gate.mjs → サブPM の確定 → リードQA の T1a-5b の DoR）、§2 の読む一覧を今の版に直した。
 - リポジトリの外: scratchpad/tl_t1a5m/repo と scratchpad/tl_t1c1/repo（node_modules がジャンクション。S-019。消さずにサブPM がジャンクションを外してから片付ける）。
 - このセッションのテックリードの作業はここまで。区切りの後はリポジトリに書かない。
+
+## 2026-12-06 22:06 リードQA（引継書 lead-qa.md v1.1。D-073 の区切り）
+- 引継書を今の状態に書き直した。直したのは 5 か所。
+  - 冒頭の現在地。
+  - §2 に、P1-A の途中から再開するときに読む 5 つ。
+  - §3 の冒頭（T1c-1 の DoD は通過、欠陥 0、登録簿 v0.9.11、スクラッチに残したもの）と §3.2（数字・番号の最新値・担当の課題）。
+  - §4 を次のセッションの入口に書き直した（T1_spec v0.9.19 → T1a-5b の DoR〔m-36〜41・M1〜M5・⑨〜⑪、allowedPaths の tools/gate.mjs、AC-T1a-19 の 49 件の流し直し、6fc335a の後の src を探す〕→ T1a-5b の DoD → T1c-2 → DR-0 → T2・バランス → G1）。
+  - §5 に、実装のタスクの DoD の教訓。
+- `node tools/handover/check_handover.mjs` で、lead-qa.md の指摘は無い（未コミットの git-clean の行だけ）。
+- 残り: なし。コミットはサブPM に頼む。
