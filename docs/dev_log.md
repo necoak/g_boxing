@@ -2011,3 +2011,14 @@
 - 型 5 つを selftestSpikes.js に置いた形は受ける（型の循環なし）。T4a で SelftestContext を selftest.js に戻し、スパイクには SpikeContext を渡す（low。レビュー §3.2・§6）。
 - 判定を「承認」に変えた（code_T1c-1 §1・§6）。コミットの範囲は 34＋1 ファイル。
 - 21:29 の節の見出しは、前の連絡で 21:37 と書いたが、実際の 21:29 に直してある。
+
+## 2026-12-06 22:03 リードQA（T1c-1 の DoD: 通過）
+- 6fc335a の git archive の写しで見た。範囲はコードの 35 ファイル（ワークフローの 34 と、R-1 で許可された selftestSpikes.js）。記録は docs/qa/reviews/task_T1_2026-12-04.md の「T1c-1 の DoD」の節。
+- `SOURCE_DATE_EPOCH=86400 npm run check` は合格（95.9 秒。ユニット 765 件、E2E スモーク 88 件、LINT-11 の警告 0）。dist の SHA-256 は 86819ea3…ea78b7 で、2 回のビルドで一致した。
+- check に入っていない新しい E2E を見るため、全 13 プロジェクトの E2E を 1 回流した。741 合格・26 省略（skip の条件と数が合う）・失敗 0・再試行 0。
+- dod_t1c1_forms.mjs（A・E・G・H）は計 0 件。core の tsc の lib は 57 のまま。import の突き合わせは NG 0。行数はすべて 600 以下。
+- selftest.js の分割は、分割の前の原本と空でない行を多重集合で比べ、移しだけであることを確かめた。globals.d.ts は declare const の 3 行だけで、define の識別子は build_info.js の外に無い。
+- 壊し試験（別の写し）: 偽装の口をいつも許す壊し（AC-T1c-03）と、hash32 を空にする壊し（AC-T1c-07）を、E2E が WebKit・Chromium の両方で落とした。env.js の読みだけを変える壊しは等価な変異。
+- 新しい欠陥は無い。登録簿 v0.9.11（QR-025・QR-038 に追記。採点は変えていない）。
+- 残り: platform.spec・selftest.spec は T1a-5b ⑨ でゲートに入るまで、どのゲートでも回らない（`--repeat-each` の確かめもその前）。WebKit の印の DB の後片付けは DR-0。
+- ジャンクション: スクラッチの snap_6fc335a_2144 と snap_6fc335a_mut_2157（後者は壊し試験に使った）。
