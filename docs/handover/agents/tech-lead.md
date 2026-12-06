@@ -53,7 +53,7 @@
   - push はメイン PM だけ（D-072）。
   - T1_spec は **v0.9.17**。AC-T1a-18 が 5a、AC-T1a-19 が 5b。AC-T1c-20 は使わない。リードQA の m-27〜30・Q-5 は入れた。
   - impl_T1a-5a.json はテックリードの案。impl_T1c-1.json の土台は T1a-5a で、notes ⑧ は 5b の形を示す。T1c-1 の DoD では、リードQA が docs/qa/tools/dod_t1c1_forms.mjs で 5b の形を機械で見る。
-  - **次**: リードQA の 5a の DoR → サブPM が 5a を起動 → 返り値のレビュー。DEF-005 は、§2.3 の 20 形と LINT-01 の形を 4833723 の写しと比べ、後退 0 で閉じる。
+  - **次**: リードQA の 5a の DoR → サブPM が 5a を起動 → 返り値のレビュー。DEF-005 は、リードQA の `docs/qa/tools/def005_html_forms.mjs <4833723 の写しの根> <比べる根>` が後退 0（exit 0。パイプを通さずに）で閉じる。
   - scratchpad/tl_t1a5m は私のジャンクションの写し（S-019。消さない）。
   - **宿題**: T2a の args（impl_T2a.json）を作るとき、notes に次の 2 つを書く（T1a-5b ② が T2a のコアに最初に当たるため。リードQA の Q-5）。
     - 純粋な層では `x instanceof Function` を使わず、`typeof x === 'function'` で見る。
