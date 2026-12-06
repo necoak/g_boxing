@@ -28,6 +28,7 @@
 | 12/04 06:50 | lead-designer・lead-qa | PI-026（笑いのある件の割合の上限）の推奨とユーザー確認の要否（返事が必要、期限は P2-1 の DoR の前） | pm_inbox に推奨を書き、節目にメイン PM へ |
 
 ### 決めたこと・メモ
+- 12/06 15:44 **T1a-5a のワークフローが終わった**（wf_e9338089-5f5、13:57〜15:41、10 エージェント〔開発者の 1 回目は blocked、1 回だけやり直し〕、約 191 万トークン）。status は needs-attention、checkGreen は true（確認役が 15:30 に作業ツリーで npm run check の全段 exit 0）。変更 10 ファイル（範囲の外 0）。DEF-005: 確認役が def005_html_forms.mjs で後退 0、c2・c5 は lint で落ちる、dist の SHA-256 は同じ。確定 3 件（BREAK-01 medium・AC-03 low・BREAK-04 low）は全部直った。specIssues 6 件（SEC-01 medium: ① の tsc の網が lib を lib.es の頭で許すので、src の .d.ts の reference lib="esnext" で Temporal などが純粋な層に入る。T1c-1 の globals.d.ts に直に関わる → テックリードとリードQA に、dod_t1c1_forms.mjs が src の全部の reference の行を見て止めるかを確かめる）。開発者の和の決まり（行と文言ごとに当たりの多い読み方。字面どおりだと許されたパスの外の check_nets.test.js が落ちる）と meta の数えすぎは、テックリードの判断待ち。アーカイブ: docs/pm/archive/wf_e9338089-5f5/（result.json と最終回答 11、cmp_fc で filesChanged 10 と作業ツリー 10 が一致）。
 - 12/06 13:59 **ダッシュボード 版 18** を同期（status.json 13:58:30、asset 827fb425…）。T1a-5a の起動の区切り。コミット: b5e46ef（tech-lead.md）、a3e2b0b（PMO 13:58:30）。T1a-5a の実行中は S-021・S-013 を 4 人に伝えた。
 - 12/06 13:56 **T1a-5a の起動をメイン PM に依頼した**。コミット: 5754af3（テックリード 追い 2: ⓪ の件数とタグの読みの定義、m-31〜35）、cb0f35c（追い 3: LINT-01 の期待を誤りの文で。impl_T1a-5a.json にサブPM の要点〔portBase 5300・allowedPaths 7 つ・c2 と c5・def005_after.txt・S-021〕）、7c8dd58（リードQA: T1a-5a の DoR 通過、Minor 0）、d8d5deb（サブPM: impl_T1a-5a.json を確定。T1_spec のハッシュ 4 つと DoR 7c8dd58）。起動の後: 3 人に起動を知らせ、S-021（T1_spec・guidelines・args を変えない）と S-013（重い処理は QA＋LD で 2 本まで）を伝える。PMO の版で版 18 に同期。終わった後: アーカイブ → テックリードのレビュー → リードQA の DoD（def005 の後退 0、5a の写しで T1c-1 の import の突き合わせ）→ impl_T1c-1.json の土台のハッシュと日付 → T1c-1 の起動の依頼。
 - 12/06 13:49 コミット: 1df5d61（テックリード: T1_spec v0.9.17〔T1a-5a・5b に分けた〕、impl_T1a-5a.json の案、impl_T1c-1.json の ⑧）、1eed833（v0.9.17 の追い: a href http の形、DEF-005 の閉じ方を def005_html_forms.mjs に）、e8cab42（リードQA: T1a-5a の DoR は条件付き通過）、と 13:48 の追い。**T1a-5a の起動の前に**: テックリードが m-31 の残り（⓪ の各入力の期待の件数。meta refresh が 1 件か 2 件か）・m-32（① の逆の例の空振り）・m-35（4833723 の写しは esbuild が引ける所に置くか node_modules のジャンクションを作る、と notes に）を直す → リードQA が解消を確かめる → サブPM が impl_T1a-5a.json にハッシュ 2 つ（notes の頭・specVersion）と確かめのコミットを入れ、notes に「DEF-005 の前後の表は WORK の下のファイルにも書く」を足して確定 → メイン PM に起動の依頼。impl_T1c-1.json の ⑧ に navigation の「（添字も）」を足す件もテックリードに。
@@ -258,7 +259,7 @@
 | 12/06 05:47 | 17 | 12/06 05:45:55 | d64ace07… | P1-33（T1a-4）完了（コード 4416755、レビュー 4854dac、DoD 18b23c9〔既知の後退 DEF-005 付き〕）・current P1-25（T1c-1）の区切り。I-046（T1a-5 の時期、メイン PM の裁定待ち）は open。5 つとも版 17・新しい url を db_list で確認（title・description は残っている）。旧 asset ee142abd… は staleAssets に（削除はユーザーの判断まで試さない）。表示は未確認 |
 | 12/06 13:59 | 18 | 12/06 13:58:30 | 827fb425… | P1-34（T1a-5a）の起動（wf_e9338089-5f5、13:57:43）の区切り。D-071（T1a-5 を 5a・5b に、I-046 done）・D-072（push と PR #1）の後の初めての同期。5 つとも版 18・新しい url を db_list で確認（title・description は残っている）。旧 asset d64ace07… は staleAssets に（削除はユーザーの判断まで試さない）。表示は未確認 |
 
-## 5. 本物のリポジトリを指すジャンクション（S-019。2026-12-05 19:20 に作り、12/06 04:58 に取り直し: 20 個。12/06 05:02 にリードQA の 1 個を足して 21 個。12/06 05:50 の取り直しで 2 個を足して 23 個。12/06 13:46 にリードQA の 1 個を足して 24 個。13:52 にリードQA の 1 個を足して 25 個）
+## 5. 本物のリポジトリを指すジャンクション（S-019。2026-12-05 19:20 に作り、12/06 04:58 に取り直し: 20 個。12/06 05:02 にリードQA の 1 個を足して 21 個。12/06 05:50 の取り直しで 2 個を足して 23 個。12/06 13:46 にリードQA の 1 個を足して 24 個。13:52 にリードQA の 1 個を足して 25 個。12/06 15:44 に T1a-5a のワークフローの 20 個を足して 45 個）
 
 スクラッチ（scratchpad）の中で、Target が C:\dev\g_boxing の下を指すもの。**消さない**。外すときは 1 つずつ `cmd /c rmdir <パス>`（/s を付けない）。片付けはセッションの終わりにサブPM がまとめて行う。スクラッチの中を指すジャンクション（ほかに 16 個）は、先もスクラッチなので本物には届かないが、片付けは同じ手順で行う。
 
@@ -289,6 +290,7 @@
 | tl_t1a5m\repo\node_modules | C:\dev\g_boxing\node_modules | 12/06 05:37 | テックリード（判断 1 の npm run check の通しの実測の写し。本人の申告 12/06 05:50） |
 | t1c1walk_fx_1346\node_modules | C:\dev\g_boxing\node_modules | 12/06 13:46 | リードQA（T1c-1 の DoD 用の道具の確かめ。本人の申告） |
 | tools_only_4833723_1352\node_modules | C:\dev\g_boxing\node_modules | 12/06 13:52 | リードQA（DEF-005 の確かめの 4833723 の道具の写し。本人の申告） |
+| wf\impl_T1a-5a\ の下の 20 個（CONF\c2・c5・ctrl・old4833723・repo、FIX\repo、head4416755、mut_union1・2、old4833723、tree1・tree2・tree_c2・tree_c2b・tree_c2h・tree_c5・tree_c5b・tree_c5h・tree_dts・tree_fix の各 node_modules） | C:\dev\g_boxing\node_modules | 12/06 13:57〜15:41 | T1a-5a のワークフロー（wf_e9338089-5f5。開発者・直し役・確認役。**wf\impl_T1a-5a のフォルダごと消さない**。ほかに AC・AC_verify・SEC・SEC_verify の下にスクラッチの中を指すものが 10 個） |
 
 ## 6. 常駐エージェントの宛先（12/06 01:06 のメイン PM のセッションの再起動の後。01:09 に記入）
 
