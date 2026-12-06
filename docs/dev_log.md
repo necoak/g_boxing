@@ -1978,3 +1978,23 @@
 ## 2026-12-06 18:34 企画オーナー（lead-designer）— 引継書 v1.1.1（見直しの直し）
 - 引継書を見直して直した（7786a2d の後）: まだ無い src/data のファイルは「T2 で作る」と明記、参照をフルパスに、権限の行に合意の記録を戻した、未解決の課題を status.json の issues・risk_register と突き合わせ（I-037・I-038・I-044・I-010 を足し、済の I-012・I-030・I-040 を分けた）、番号の最新値の行から予約の番号を分けた（check_handover.mjs の id-latest の指摘が消えた）、コミットの状態と AC-T2a-07 の問い合わせの文を次のセッションでも正しい形に。
 - results/p1a_b27b_2026-12-05/README.md: 置いた時刻を 18:26 に、est_* のコミット（ログに記録なし。tools/model_check はこの間 455120a のまま、repro_choice.mjs は 1b16bbf で見出しだけ変更）の注を足した。
+
+## 2026-12-06 21:29 テックリード（T1c-1 のコードレビュー: 直してから承認）
+- docs/tech/reviews/code_T1c-1_2026-12-06.md を書いた。判定は「直してから承認」で、ユニットテストは充足（765 本、env.calc 100/100/100・kv.calc 100/97.8/100）。
+- 自分で確かめたこと:
+  - npm run check（写し、5291、21:26〜21:28）は exit 0。E2E は 88 本合格。LINT-11 の警告が selftest.js の 648 行で 1 件。
+  - tsc core の lib は 57 で増えていない。src の外で lib でないファイルは 0。
+  - 5b の形と m-36〜39 の形は src に 0 件（selftest.js の局所の変数 frames は受け手の形ではない）。
+  - define を読むのは build_info.js だけ。BREAK-01 の直しのコードと buildTime を読んだ。
+- コミットの前に直すもの（開発者 1 体）:
+  - R-1: selftest.js の後ろの部品を src/app/selftestSpikes.js に移す。
+  - R-2: platform.spec の hash32・checksum32 のループに、件数の下限を足す。
+- specIssues 13 件の行き先（§3.3）:
+  - AC-05: R-2 と、T1_spec v0.9.19・T2a。
+  - ゲートの E2E の 4 件: T1a-5b ⑨。
+  - BREAK-07・DET-02: T1a-5b ⑩。
+  - SEC-06・SPEC-11: T1a-5b ⑪ と、次に src/app を触るタスク。
+  - DET-01: 次に build.mjs を触るタスク。
+  - DET-06・SPEC-06: 03 の注と T4a。
+  - SPEC-08: T2a。
+- 開発者の質問 4 つに答えた（§3.4）。次のセッションで T1_spec v0.9.19 に入れるもの（§4）。
