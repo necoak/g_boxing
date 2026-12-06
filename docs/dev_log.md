@@ -1938,3 +1938,17 @@
 - AC-T1a-19 の 49 件: 落ちる 29 件のうち 28 件は今は通る（穴を確かめた）。通る 20 件のうち 18 件は 0 件。仕様の確かめと同じ。⑦ の .d.ts の lib="es2023" は 4 ファイル、"esnext" は 30 ファイル増えた。
 - 指摘は m-36〜41。条件にするのは m-36（`ownerDocument.open(u, '', '')` が ③④ に無い。CSP が止めない遷移）。ほかは、文字列のキーの形、AC に入力が無い形、⑧ のタグの読みが受け取る文字列の問い、args の行数の余裕。
 - 判定は T1c-1 の後に、args・§6・仕様の差分を見て出す。記録は task_T1 の「T1a-5b の DoR の先取りの机上レビュー」。
+
+## 2026-12-06 18:06 テックリード（impl_T1a-5b.json の下書き。T1c-1 の実行中）
+- サブPM の頼みで、tools/workflows/args/impl_T1a-5b.json の下書きを新しく作った（T1_spec v0.9.18 の T1a-5b の節〔②〜⑧〕と AC-T1a-19 から。T1_spec・guidelines・impl_T1c-1.json は変えていない。S-021）。
+  - lenses は AC・BREAK・SEC（5a と同じ。決定性は SEC で見る）、portBase は 5300（T1c-1 のレビューの 5291 とぶつけない）。
+  - allowedPaths は、check.mjs・check_html.mjs・check_external.mjs・check_graph.mjs・check_lex.mjs（要るときだけ）、新規の check_t1a5b.test.js、check_tsc.test.js、check_nets・check_dist_nets（⑤ の期待の書き換えだけ）、fixtures。
+  - notes の要点は 4 つ。① 最初の手順の移しは、名前の一覧の差が空であることで確かめる。check_html は check_external を import しない（循環になる）。② ⑤ は意図した緩めで、期待が変わってよいテストは (i) 閉じた svg の外の style と (ii) noscript のスクリプトを止めたときの読み方（類 E）だけ。それ以外は後退。③ ⑧ の境目は次のとおり。本当のコメントの中は当てない。類 F の `<a title="<!--" onclick>` は当たるようになってよい。1 行のタグは 1 件。data-onclick は通る。④ ⑦ の基準の lib の集合は、テストの中でその都度取る。
+  - 〈…〉は T1c-1 の後に入れる 15 か所（土台・specVersion・dist の SHA-256・lib の集合の数・§6 の事前の確かめ・c8 の置き場・日付など）。
+- 仕様のメモ（T1c-1 の後、T1a-5b の DoR の前に T1_spec へ入れる）:
+  - M1 §1.4 の LINT-08 の行に Temporal が無い（v0.9.18 の追い 2 の漏れ。⑦ と AC-T1a-19 にはある）。
+  - M2 「許されたパスの目安」の check.mjs の 559 行が古い（5a の後で 588 行）。
+  - M3 ⑤ で期待が変わる既存のテストを名指しする。今は `<svg></svg><style>&frasl;` だけを書いているが、check_nets.test.js と check_dist_nets.test.js の「スクリプトが動かないときの noscript」の形も類 E に移るはず。
+  - M4 ⑧ の境目（本当のコメントの中は当てない、類 F の閉じない `<!--` の後は当たってよい）を AC-T1a-19 ⑧ の入力に足す。5b の後に guidelines §4.9 の類 F の文を直す。
+  - M5 最初の手順の import の向き（check_html ← check_external の循環を作らない）を §1.1 に書く。
+- 残り: T1c-1 が戻ったらコードレビュー。その後に 〈…〉 の値を取り、M1〜M5 を T1_spec に入れる。
