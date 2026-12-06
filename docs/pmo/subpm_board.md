@@ -28,6 +28,8 @@
 | 12/04 06:50 | lead-designer・lead-qa | PI-026（笑いのある件の割合の上限）の推奨とユーザー確認の要否（返事が必要、期限は P2-1 の DoR の前） | pm_inbox に推奨を書き、節目にメイン PM へ |
 
 ### 決めたこと・メモ
+- 12/06 13:35 **再開**（05:50〜13:30 は利用上限で止まっていた）。止まる前のコミット: 2db85f8（リードQA の T1c-1 の DoD 用の形の道具）・16fbf04（lead-qa.md）。テックリードの 05:50 の通しの実測: onclick の形は npm run check の全段を通った（exit 0）。meta refresh の形は、refresh を見る検査がどこにも無い（落ちたのは置いた位置・すぐ移ること・偶然のユニット 1 件だけ）。
+- 12/06 13:35 **D-071（0385141）**: T1a-5 を分ける。**T1a-5a ＝ ⓪ DEF-005 の直し＋① SEC-01 を T1c-1 の前**、**T1a-5b ＝ ②〜⑥ を T1c-1 の後・T1c-2 の前**（5b の DoD を T1c-2 の起動の条件に）。S-020 の例外は取り下げ（私の推奨は待たずに決まった。テックリードの案が字面に戻ったため）。⑧ の残りは T1c-1 の DoD でリードQA の道具（2db85f8）が機械で見る。AC-T1c-20 は 5a が先に済めば使わない。S-020 に順の更新を追記した。**D-072**: ユーザーの指示で、メイン PM が main を作業用ブランチ p1a-progress に push し PR #1 を作った。**エージェントの push の禁止はそのまま**。T1a-5a → T1c-1 → T1a-5b まで進めたら、メイン PM が同じブランチに push して PR を更新する（T1c-2 の起動の前で止める）。次: テックリードの T1_spec の分割と impl_T1a-5a.json の案 → リードQA の DoR（m-27〜30・Q-5 の解消を含む）→ メイン PM に起動の依頼。PMO に P1-34（T1a-5a）・T1a-5b のステップの追加と I-046 の閉じを頼む。
 - 12/06 05:47 **ダッシュボード 版 17** を同期（status.json 05:45:55、asset d64ace07…）。P1-33 完了の区切り。コミット: 18b23c9（リードQA: T1a-4 の DoD 通過〔DEF-005 付き〕、DEF-005 起票、v0.9.16 と追いの DoR〔T1a-5 は条件付き通過、T1c-1 は通過のまま〕）、cb9e7be（PMO 05:45:55）。T1c-1 の起動の前提で残るのは I-046（D-071）だけ。
 - 12/06 05:41 コミット: 08b1a0a（PMO の status.json 05:33:29。P1-33 を 95%、判断待ちを I-046）、7fd085d（テックリード 05:36: AC-T1c-20、§4.9 の範囲〔類が外すのは道具の網の穴の指摘だけ。製品のコードの類の形は指摘する〕、impl_T1c-1.json の SEC の注を直した）。01:41 のパッチは v0.9.16 に形を変えて入った（T1_spec の変更履歴 336 行）ので未了から外した。
 - 12/06 05:41 **テックリードの事実 3 つ**: ① .html の形は dist でも落ちない。② SEC-01 は AC-T1c-20 で塞げる（core の tsc に lib.dom・@types が無い、/// <reference 0 件、src/index.html の属性値に < が無い、noscript・svg・math が無い）。③ ⓪ と SEC-01 だけの小さなタスクは、ワークフロー 1.5〜2 時間・約 100 万トークンに、DoR・DoD・レビューが足される。**まだ推奨を上げない理由**: (a) 実測は関数の呼び出し（q1_probe.mjs: src の lintFile と dist の checkDistHtml）で、ビルド・E2E と url=./x を含む npm run check の通しではない → テックリードに通しを依頼。(b) 条件 2（T1a-5 と T1c-2 の前後）が「T2a の前」までなので、明示を依頼。AC-T1c-20 がメイン PM の規則（どちらかが通れば土台の前に直す）を置き換える案になるかどうかは、メイン PM の裁定を待つ。裁定までは impl_T1c-1.json の土台のハッシュを入れず、S-020 にも書き足さない。リードQA には、⑧ のうち AC-T1c-20 で見ない 5 つ（純粋な層の Function・.constructor(、添字のキーの遷移、ownerDocument の write、document.open(、navigation.navigate）を T1c-1 の DoD の grep の 1 項に入れるよう伝えた。テックリードには、T1_spec の変更履歴 337 行の「undefined」の時刻の直しも頼んだ。
@@ -279,7 +281,7 @@
 | wf\impl_T1a-4\confirm\repo\node_modules | C:\dev\g_boxing\node_modules | 12/06 04:34 | T1a-4 のワークフローの確認役 |
 | wf\impl_T1a-4\confirm\trees\node_modules | C:\dev\g_boxing\node_modules | 12/06 04:37 | T1a-4 のワークフローの確認役 |
 | snap_4416755_0538\node_modules | C:\dev\g_boxing\node_modules | 12/06 05:38 | リードQA（T1a-4 の DoD。4416755 の写し。本人の申告） |
-| tl_t1a5m\repo\node_modules | C:\dev\g_boxing\node_modules | 12/06 05:37 | テックリード（判断 1 の npm run check の通しの実測の写し。名前と中身から。本人の確認待ち） |
+| tl_t1a5m\repo\node_modules | C:\dev\g_boxing\node_modules | 12/06 05:37 | テックリード（判断 1 の npm run check の通しの実測の写し。本人の申告 12/06 05:50） |
 
 ## 6. 常駐エージェントの宛先（12/06 01:06 のメイン PM のセッションの再起動の後。01:09 に記入）
 
