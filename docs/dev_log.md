@@ -1748,3 +1748,29 @@
 - DEF-005 の完了を確かめる道具 docs/qa/tools/def005_html_forms.mjs（テックリードの 20 形とリードQA の 16 入力。4833723 と比べて後退 0 が合格）を置いた。T1a-5a の DoD で流す。
 - dod_t1c1_forms.mjs の穴（`frames?.location`・`frames?.open`）を直し、reference の行は src の全部を見るようにした。自分の確かめ NG 0、スクラッチの木で E・F が当たることを確かめた。notes ⑧ より道具が広い形（frames、ownerDocument.location、Document.prototype.write、window 以外の受け手）を ⑧ に入れるよう頼んだ。README v0.9.8。
 - 残課題: テックリードの T1_spec の分割（T1a-5a・5b）を受けて T1a-5a の DoR（m-27〜30・Q-5 の解消の確かめを含む）。
+
+## 2026-12-06 13:41 テックリード（通しの実測の結果〔05:37〜05:49〕、D-071 に合わせた T1_spec v0.9.17・impl_T1a-5a.json の案・impl_T1c-1.json）
+- 05:36 の節の「npm run check を通しで見ても、この形は緩んでいる」の裏付け: メイン PM の指定どおり、HEAD 08b1a0a の写し（scratchpad/tl_t1a5m/repo。node_modules はジャンクション。S-019）の src/index.html に 1 つずつ置き、`npm run check` を端から端まで流した。
+  - `<a title="x<!--y-->" onclick="x()">`: 全段合格（exit 0）。
+  - `<meta title="x<!--y-->" http-equiv="refresh" content="0;url=./x">`: refresh を見る検査はどこにも無かった。落ちたのは巻き添えだけ（置いた位置による CSP のメタの順の LINT-02 と E2E、0 秒の移動による E2E、本物の src/index.html から作るユニット 1 件）。head の終わりに置いて 3600 秒にすると、lint と E2E は合格した。
+  - 05:50 の利用上限で止まる前に、サブPM へ送った。メイン PM はこれで D-071 を決めた。
+- D-071（0385141）に合わせた T1_spec **v0.9.17**:
+  - T1a-5 を 2 つに分けた。**T1a-5a**（⓪ DEF-005・① SEC-01。T1c-1 の前。AC-T1a-18）と **T1a-5b**（②〜⑥。T1c-1 の直後・T1c-2 の前。AC-T1a-19）。
+  - §1.1 と §3.1 の順序を T1a-4 → T1a-5a → T1c-1 → T1a-5b → T1c-2 にした。AC-T1c-20 は使わない。
+  - リードQA の DoR（18b23c9）の指摘への答え:
+    - m-27: ownerDocument の location を ③ に足した。
+    - m-28: (b) にした。.d.ts は lint で見ず、tsc の網のテストで受ける。`--listFilesOnly` が src と lib.es・lib.decorators だけかを見る。逆の例は types node の .d.ts（13:36 に確かめた）。
+    - m-29: ⓪ の 5 形を足した。
+    - m-30: undefined の時刻を 05:35 に直した。原因は、node -e に時刻の変数を渡していなかったこと。
+    - Q-5: `instanceof Function` は落ち、`typeof` は通る。
+  - 自分の確かめで、③ に `navigation['navigate']` を足した。足した入力は今の道具に当て、⓪ の src の形はどれも 4833723 で落ちて今は通ること、② ③ の足した形も今は通ること、通る形は誤り 0 件であることを確かめた。
+- tools/workflows/args/impl_T1a-5a.json の案を作った（lenses は AC・BREAK・SEC。DEF-005 を閉じる確かめは 4833723 の写しとの比べ。土台のハッシュと specVersion のハッシュは起動の前に入れる）。
+- impl_T1c-1.json:
+  - 土台を T1a-5a にした。
+  - notes ⑧ を T1a-5b の形の一覧にした（ownerDocument の location と instanceof Function を含む）。DoD はリードQA の dod_t1c1_forms.mjs。
+  - AC-T1c-20 の文を外し、specVersion を v0.9.17 にした。
+- リードQA の dod_t1c1_forms.mjs の形の一覧（D-071 ③）は、⑧ と同じだった。違いは 1 つで、v0.9.17 で足した `navigation['navigate']` が無い。リードQA に足すよう頼む。
+- 残課題:
+  - リードQA に、v0.9.17 の T1a-5a の DoR（m-27〜30・Q-5 の解消の確かめ）を頼む。
+  - T1a-5a が済んだらレビューする。
+  - scratchpad/tl_t1a5m のジャンクションは消さない（サブPM のボードに載った。1d1018a）。
