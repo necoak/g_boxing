@@ -1,0 +1,6 @@
+16:40:27 開始 0065b1c
+16:40:56 bodyDmg 0.9 bodyStMax 1.0 R6 終了 exit=0
+16:41:23 bodyDmg 0.95 bodyStMax 1.0 R6 終了 exit=0
+16:41:39 bodyDmg 0.9 bodyStMax 1.0 R10 終了 exit=0
+16:42:52 bodyDmg 0.95 bodyStMax 1.0 R10 終了 exit=0
+16:42:52 ALL DONE

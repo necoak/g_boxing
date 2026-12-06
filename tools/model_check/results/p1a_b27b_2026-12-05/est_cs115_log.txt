@@ -1,0 +1,4 @@
+11:40:10 開始 ld23 target=5000 OVR={"spurtSt":1.15}
+11:41:44 R10 終了 exit=0
+11:42:34 R6 終了 exit=0
+11:42:34 ALL DONE

@@ -1966,3 +1966,11 @@
 ## 2026-12-06 18:13 テックリード（リードQA の下書きへの 3 点の受け）
 - リードQA（task_T1 の 18:12）は、⑤ の (ii)〔類 E に入る 4 形〕・import の向き・M1〜M5 に異論が無かった。DoD では、dist の形も土台と 5b の道具に当てて比べる。
 - §6 の注意を受けて、impl_T1a-5b.json の下書きの §6 の文を直した（1 行）。m-36〜39 で足す形は T1c-1 の notes ⑧ では禁じていないので、私の事前の確かめとリードQA の DoR で、T1c-1 の後の src をこの形でも探す。形は ownerDocument.open(・frames の添字・Document.prototype の添字・受け手の後の navigation.navigate・HTMLDocument.prototype.write で、x.navigation.navigate の誤検知の側も含む。
+
+## 2026-12-06 18:31 企画オーナー（lead-designer）— 引継書 v1.1（D-073 の区切り）
+- やったこと: サブPM の依頼（D-073）で、`docs/handover/agents/lead-designer.md` を P1-A の途中の区切りの形に書き直した（v1.1）。冒頭に README §6 を指す 1 行、§1 に S-007 の役割・T2_spec §0 の直してよい値・S-013／S-014／S-018／S-019／S-021・ID での宛先、§3 に GDD v1.2.1〜v1.2.5・ld24 と D-070 の QA の判定・PI-032・PI-033・番号の最新値（P-LD-07、P-LD-06 は予約、TL-9）、§4 に T2a 以降の順、§5 に P1-A の教訓。
+- スクラッチの試算の出力（D-070 の B-27b: ld23 のスパート、ST 消費の掃引、ld20 の全種類、ボディの値の手）を `tools/model_check/results/p1a_b27b_2026-12-05/` に写した（中身は変えず、`*.log` は .gitignore に当たるので `*_log.txt` に名前だけ変えた。README にコマンド・コミット・時刻）。GDD v1.2.5 §4.3 の注の ld20 の値（ボディ −0.2／−1.1、足を使え −3.3／−3.7pt）の出どころ。合否の正ではない。
+- `tools/model_check/README.md` に P1-A の組 ld20〜ld24、`autoChance 'jabNB'`、`cfg.noneFirst`、`CALIB_TAC`・`CALIB_NOREAD`、上のフォルダの節を足した（既定の出力は変わらない。説明だけ）。
+- テックリードに 1 点を問い合わせた: T2_spec の AC-T2a-07 の本文は「GDD v1.2.4・打ち返せの相手の v 1.8」のままで、§1.7 の「v1.2.5（＝ld24）で確認」と食い違う（v1.2.5 は v ×1.7・r の係数 1.2）。
+- 計算は回していない。
+- 残課題: AC-T2a-07 の版の答え（テックリード）、PI-033（D-070 ② のユーザーの返事）、T2a 以降は引継書 §4 のとおり。

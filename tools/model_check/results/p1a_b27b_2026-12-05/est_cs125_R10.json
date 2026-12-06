@@ -1,0 +1,115 @@
+{
+ "meta": {
+  "tool": "docs/qa/tools/repro_choice.mjs",
+  "params": "ld23",
+  "R": 10,
+  "part": "b25",
+  "ovr": {
+   "spurtSt": 1.25
+  },
+  "date": "2026-12-05T02:45:42.025Z",
+  "baseFights": 35499,
+  "choicesPerFight": 1.920392123721795,
+  "zeroChoiceRate": 0.04788867292036395
+ },
+ "b25": {
+  "clutch": {
+   "scenes": 5000,
+   "groups": [
+    {
+     "ids": [
+      "allin",
+      "guard",
+      "spurt"
+     ],
+     "n": 5000,
+     "means": {
+      "allin": 0.6522,
+      "guard": 0.6435,
+      "spurt": 0.5786
+     }
+    }
+   ],
+   "win": {
+    "value": 0.0736,
+    "ci95": [
+     0.058153380664281454,
+     0.08904661933571854
+    ],
+    "groupsUsed": 1,
+    "scenesUsed": 5000,
+    "allGroupsWeighted": 0.0736
+   },
+   "koAvoid": {
+    "value": 0.032,
+    "ci95": [
+     0.023104251173204735,
+     0.04089574882679527
+    ],
+    "groupsUsed": 1,
+    "scenesUsed": 5000,
+    "allGroupsWeighted": 0.032
+   },
+   "koWin": {
+    "value": 0.1072,
+    "ci95": [
+     0.09567284195624494,
+     0.11872715804375507
+    ],
+    "groupsUsed": 1,
+    "scenesUsed": 5000,
+    "allGroupsWeighted": 0.1072
+   }
+  }
+ },
+ "b26": {
+  "clutch": {
+   "guard": 0.525,
+   "allin": 0.295,
+   "spurt": 0.18
+  }
+ },
+ "b27b": {
+  "clutch": {
+   "scenes": 5000,
+   "noneDef": "noneFirst（4 本目の枝。場面は数に入り、効果だけ掛けない）",
+   "noneWin": 0.5977,
+   "noneLaterRate": 0.3556,
+   "options": {
+    "allin": {
+     "n": 5000,
+     "win": 0.6522,
+     "noneWin": 0.5977,
+     "diff": 0.0545,
+     "ci95": [
+      0.03947717860877925,
+      0.06952282139122075
+     ],
+     "laterChoiceRate": 0.449
+    },
+    "guard": {
+     "n": 5000,
+     "win": 0.6435,
+     "noneWin": 0.5977,
+     "diff": 0.0458,
+     "ci95": [
+      0.03029827306579034,
+      0.06130172693420966
+     ],
+     "laterChoiceRate": 0.289
+    },
+    "spurt": {
+     "n": 5000,
+     "win": 0.5786,
+     "noneWin": 0.5977,
+     "diff": -0.0191,
+     "ci95": [
+      -0.03356261244079116,
+      -0.0046373875592088405
+     ],
+     "laterChoiceRate": 0.3618
+    }
+   }
+  }
+ }
+}
