@@ -1962,3 +1962,7 @@
   - m-40: ⑧ のタグの読みは、⓪ と同じく、コメントを空白にした 2 つの読み方のそれぞれに当てて和にする。`<a title="<!--" onclick="x()">` は落ちる入力にする（LINT-09 が 1 件）。今の check_html.mjs の部品で確かめた（scratchpad/m40.mjs）。今の読み方では 1 件、T1a-3 までの読み方では 0 件。本当のコメントの中と `data-onclick` は 0 件。5b の後に、guidelines §4.9 の類 F の最初の例から、イベント属性の分を外す（javascript: の分は、そのときに測ってから決める）。
   - m-41: impl_T1a-5b.json の下書きに入れた。600 行に近いファイルには足さない。新しいテストは check_t1a5b.test.js に置く。check.mjs の ④ の行は、移しで減らした後に足す。
 - impl_T1a-5b.json の下書き（d9ebc97）の notes の ⑧ (b) を「当たってよい」から「落とす」に直し、m-41 の 1 文を足した（2 行）。
+
+## 2026-12-06 18:13 テックリード（リードQA の下書きへの 3 点の受け）
+- リードQA（task_T1 の 18:12）は、⑤ の (ii)〔類 E に入る 4 形〕・import の向き・M1〜M5 に異論が無かった。DoD では、dist の形も土台と 5b の道具に当てて比べる。
+- §6 の注意を受けて、impl_T1a-5b.json の下書きの §6 の文を直した（1 行）。m-36〜39 で足す形は T1c-1 の notes ⑧ では禁じていないので、私の事前の確かめとリードQA の DoR で、T1c-1 の後の src をこの形でも探す。形は ownerDocument.open(・frames の添字・Document.prototype の添字・受け手の後の navigation.navigate・HTMLDocument.prototype.write で、x.navigation.navigate の誤検知の側も含む。
