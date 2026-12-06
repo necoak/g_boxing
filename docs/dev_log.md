@@ -1868,6 +1868,9 @@
 - 実測: 基準の実行の lib は 57 ファイルで、本物の一覧と同じ。lib="esnext" の .d.ts では 30 ファイル、lib="es2023" では 4 ファイル増える。
 - 残課題: サブPM のコミット。リードQA の T1a-5a の DoD（v0.9.18 の和の文で見てもらう）。T1a-5b の DoR は T1c-1 の後。
 
+## 2026-12-06 15:59 リードQA（13:47 の記録の直し: 逆の例の @types/node はホームのフォルダのものだった）
+- 13:47 の T1a-5a の DoR の「@types/node の 61 ファイル」は、スクラッチの fixture から上へ探してホームの C:/Users/necoak/node_modules/@types/node に解決されていた。リポジトリのものに解決されることはテックリードの §2.5 の確かめに拠る。task_T1 に直しの行を足した。
+
 ## 2026-12-06 16:02 テックリード（T1_spec v0.9.18 の追い。⑧ を T1c-1 の側にも、類 F の実測）
 - ⑧（改行をまたぐタグのイベント属性）を 5b に入れたので、T1c-1 も src/index.html にイベント属性を書かない、と書いた。impl_T1c-1.json の ⑧ と、T1_spec §3.1 の順序に入れた。
 - 今の src の .html に `on…=` は 0 件だった（AC-T1a-19 ⑧ の §6）。
@@ -1882,3 +1885,12 @@
 - guidelines §5.2 に Temporal を書いた（追補 4 の追い 4）。記録 code_T1a-5a の §3.3 も直した。
 - AC-T1a-19 ⑦ に入力を足した。落ちる入力は core と calc の 2 つ、通る入力は文字列・プロパティ・src/ui の 3 つ。今の道具ではどれも 0 件だった（16:03）。
 - リードQA の案 2（src の .d.ts の reference の行を lint で見る）は採らない。⑦ の基準の集合は tsc の出力を見るので、パッケージの .d.ts から入る lib・types も止められるため。
+
+## 2026-12-06 16:14 リードQA（T1a-5a の DoD: 通過、DEF-005 は完了）
+- fcdf7a7 の git archive の写しで取った（fcdf7a7..1bc30d0 でコードの変更は無い）。記録は task_T1 の「T1a-5a の DoD」（16:13）。
+- 通しの `SOURCE_DATE_EPOCH=86400 npm run check` は合格（ユニット 636・E2E 60）。dist の SHA-256 は T1a-4 と同じ（89ce876f…）。
+- AC-T1a-18 の入力 31 件は NG 0（件数は v0.9.18 の決まりで見た）。def005_html_forms.mjs は 4833723 と比べて後退 0。通しの形 c2・c5 は `npm run lint` が exit 1（誤りはそれぞれ 1 件）で、書き戻しを SHA-256 で確かめた。
+- ① の網を写しで 10 通りに壊した（tsconfig の lib・types、src/types/globals.d.ts の reference、fixture の reference を外す）。期待どおり落ち、esnext だけが通る（既知の SEC-01。T1a-5b ⑦）。直しを 1 つずつ外す 7 通りも、どれもテストが落ちた。
+- 追い: T1a-4 は LINT-05 も 1 形（style の属性値の中に閉じたコメント）で後退していた。1 行に 2 つのタグの件数（2 → 1）も後退していた。どちらも 5a で直ったので、DEF-005 に足して完了にした（defects v1.6）。登録簿は v0.9.10（QR-038・QR-025）。
+- T1c-1 の import の突き合わせは NG 0。b49f436 の impl_T1c-1.json の差分は import と N に触れないので、T1c-1 の DoR は通過のまま。
+- 残課題: T1c-1 の DoD までに dod_t1c1_forms.mjs に 2 つ足す。① D-071 の追記 (4) の「core の tsc の lib の集合が 57 から増えていない」。② テックリードの 16:02 の notes ⑧ の「src/index.html にイベント属性を書かない」（タグの読みで on… の属性）。
