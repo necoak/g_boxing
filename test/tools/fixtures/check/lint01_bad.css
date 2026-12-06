@@ -1,0 +1,3 @@
+/* LINT-01 の違反（CSS） */
+.a { background: url(https://evil.example/a.png); }
+@import '//cdn.example.com/x.css';

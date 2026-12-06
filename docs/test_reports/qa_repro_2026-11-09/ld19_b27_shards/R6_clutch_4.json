@@ -1,0 +1,101 @@
+{
+ "meta": {
+  "tool": "docs/qa/tools/repro_choice.mjs",
+  "params": "ld19",
+  "R": 6,
+  "part": "b27",
+  "ovr": {},
+  "date": "2026-11-08T21:58:54.270Z",
+  "baseFightsScanned": 4114,
+  "K": 200
+ },
+ "b27": {
+  "clutch": {
+   "scenes": 125,
+   "presented": {
+    "allin": 125,
+    "guard": 125,
+    "spurt": 125
+   },
+   "shard": "4/8",
+   "raw": {
+    "best": {
+     "win": {
+      "allin": 73,
+      "guard": 32,
+      "spurt": 20
+     },
+     "koAvoid": {
+      "guard": 101.66666666666666,
+      "allin": 7.166666666666666,
+      "spurt": 16.166666666666668
+     },
+     "koWin": {
+      "allin": 122.33333333333333,
+      "guard": 2.3333333333333335,
+      "spurt": 0.3333333333333333
+     }
+    },
+    "presented": {
+     "allin": 125,
+     "guard": 125,
+     "spurt": 125
+    }
+   },
+   "win": {
+    "allin": {
+     "best": 73,
+     "share": 0.584,
+     "judged": false
+    },
+    "guard": {
+     "best": 32,
+     "share": 0.256,
+     "judged": false
+    },
+    "spurt": {
+     "best": 20,
+     "share": 0.16,
+     "judged": false
+    },
+    "maxJudgedShare": null
+   },
+   "koAvoid": {
+    "allin": {
+     "best": 7.166666666666666,
+     "share": 0.057333333333333326,
+     "judged": false
+    },
+    "guard": {
+     "best": 101.66666666666666,
+     "share": 0.8133333333333332,
+     "judged": false
+    },
+    "spurt": {
+     "best": 16.166666666666668,
+     "share": 0.12933333333333336,
+     "judged": false
+    },
+    "maxJudgedShare": null
+   },
+   "koWin": {
+    "allin": {
+     "best": 122.33333333333333,
+     "share": 0.9786666666666666,
+     "judged": false
+    },
+    "guard": {
+     "best": 2.3333333333333335,
+     "share": 0.018666666666666668,
+     "judged": false
+    },
+    "spurt": {
+     "best": 0.3333333333333333,
+     "share": 0.0026666666666666666,
+     "judged": false
+    },
+    "maxJudgedShare": null
+   }
+  }
+ }
+}

@@ -1,0 +1,513 @@
+<meta name="dash-one-writer">
+<style>
+  .pm-wrap { max-width: 1120px; margin-inline: auto; display: flex; flex-direction: column; gap: var(--cds-gap-lg); font-family: var(--font-anthropic-sans); color: var(--color-fg); }
+  .pm-head { display: flex; flex-direction: column; gap: var(--cds-gap-xs); }
+  .pm-title { margin: 0; font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-title); text-wrap: balance; }
+  .pm-headline { margin: 0; font-size: var(--cds-font-size-heading); line-height: 1.5; max-width: 60ch; }
+  .pm-updated { margin: 0; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); font-variant-numeric: tabular-nums; }
+
+  .pm-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); gap: var(--cds-gap-md); }
+  .pm-tile, .pm-card { background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-lg); min-width: 0; }
+  .pm-tile { display: flex; flex-direction: column; gap: var(--cds-gap-xs); }
+  .pm-tile-label { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); letter-spacing: .04em; }
+  .pm-tile-num { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-title); line-height: 1.1; font-variant-numeric: tabular-nums; }
+  .pm-unit { font-size: var(--cds-font-size-heading); margin-left: .15em; color: var(--color-fg-muted); }
+  .pm-tile-sub { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); font-variant-numeric: tabular-nums; }
+  .pm-tile-sub b { color: var(--color-fg); font-weight: 600; }
+  .pm-now-id { font-size: var(--cds-font-size-caption); font-variant-numeric: tabular-nums; color: var(--color-fg-muted); }
+  .pm-now-name { font-size: var(--cds-font-size-heading); font-weight: var(--cds-font-weight-medium); line-height: 1.35; }
+
+  .pm-bar { height: 6px; border-radius: 3px; background: var(--cds-chart-grid); overflow: hidden; }
+  .pm-bar > i { display: block; height: 100%; border-radius: 3px; }
+
+  .pm-card h2 { margin: 0 0 var(--cds-gap-xs); font-size: var(--cds-font-size-heading); font-weight: var(--cds-font-weight-medium); }
+  .pm-note { margin: 0 0 var(--cds-gap-md); font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); line-height: 1.6; }
+  .pm-split { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); gap: var(--cds-gap-md); }
+  .pm-split p { margin: 0; line-height: 1.6; }
+  .pm-split h2 { margin-bottom: var(--cds-gap-xs); }
+
+  .pm-phases { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr)); gap: var(--cds-gap-sm); margin-bottom: var(--cds-gap-lg); min-height: 5.5rem; }
+  .pm-phase { border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-sm) var(--cds-pad-md); display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+  .pm-phase.is-current { border-color: currentColor; box-shadow: inset 0 0 0 1px currentColor; }
+  .pm-phase-top { display: flex; align-items: baseline; gap: 6px; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+  .pm-phase-top b { color: var(--color-fg); font-weight: 600; font-variant-numeric: tabular-nums; }
+  .pm-phase-name { font-size: var(--cds-font-size-body); font-weight: var(--cds-font-weight-medium); color: var(--color-fg); line-height: 1.35; }
+  .pm-phase-foot { display: flex; justify-content: space-between; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); font-variant-numeric: tabular-nums; }
+
+  .pm-groups { display: flex; flex-direction: column; gap: var(--cds-gap-lg); min-height: 12rem; }
+  .pm-group h3 { margin: 0 0 var(--cds-gap-sm); font-size: var(--cds-font-size-body); font-weight: var(--cds-font-weight-medium); display: flex; gap: 8px; align-items: baseline; }
+  .pm-group h3 span { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); font-weight: 400; font-variant-numeric: tabular-nums; }
+  .pm-steplist { list-style: none; margin: 0; padding: 0; }
+  .pm-step { position: relative; display: grid; grid-template-columns: 20px 1fr auto; gap: 10px; padding: 8px 8px 8px 4px; border-radius: var(--cds-radius); }
+  .pm-step::before { content: ""; position: absolute; left: 13px; top: 26px; bottom: -8px; width: 2px; background: var(--color-border-line); }
+  .pm-step:last-child::before { display: none; }
+  .pm-step.is-current { background: var(--cds-surface-popover); outline: 1px solid var(--color-border-line); }
+  .pm-dot { width: 14px; height: 14px; margin: 3px 0 0 3px; border-radius: 50%; border: 2px solid currentColor; box-sizing: border-box; position: relative; z-index: 1; background: var(--color-panel); }
+  .pm-step.st-done .pm-dot { background: currentColor; }
+  .pm-step.st-done { color: var(--color-ok); }
+  .pm-step.st-todo { color: var(--color-fg-muted); }
+  .pm-step.st-blocked { color: var(--color-bad); }
+  .pm-step.st-skipped { color: var(--color-fg-muted); opacity: .6; }
+  .pm-step-main { min-width: 0; color: var(--color-fg); display: flex; flex-direction: column; gap: 3px; }
+  .pm-step-top { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: baseline; }
+  .pm-step-id { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); font-variant-numeric: tabular-nums; }
+  .pm-step-name { font-weight: var(--cds-font-weight-medium); line-height: 1.4; }
+  .pm-step.st-todo .pm-step-name { font-weight: 400; color: var(--color-fg-muted); }
+  .pm-here { font-size: var(--cds-font-size-caption); padding: 0 8px; border-radius: 999px; border: 1px solid currentColor; }
+  .pm-step-meta { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); line-height: 1.5; overflow-wrap: anywhere; }
+  .pm-step-state { font-size: var(--cds-font-size-caption); white-space: nowrap; padding-top: 2px; }
+  .pm-step .pm-bar { max-width: 16rem; margin-top: 4px; }
+
+  .pm-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr)); gap: var(--cds-gap-md); align-items: start; }
+  .pm-tablebox { overflow: auto; max-height: 30rem; }
+  .pm-table { width: 100%; border-collapse: collapse; font-size: var(--cds-font-size-caption); }
+  .pm-table th { position: sticky; top: 0; background: var(--color-panel); text-align: left; font-weight: var(--cds-font-weight-medium); color: var(--color-fg-muted); padding: 6px 8px; border-bottom: 1px solid var(--color-border-line); white-space: nowrap; }
+  .pm-table td { padding: 8px; border-bottom: 1px solid var(--color-border-line); vertical-align: top; line-height: 1.5; }
+  .pm-table td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .pm-table td.mono { font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--color-fg-muted); }
+  .pm-table tr.is-closed td { color: var(--color-fg-muted); }
+  .pm-table tr.is-closed td.title { text-decoration: line-through; text-decoration-color: var(--color-border-line); }
+  .pm-pill { display: inline-block; padding: 0 8px; border-radius: 999px; border: 1px solid currentColor; white-space: nowrap; line-height: 1.6; }
+  .sev-high { color: var(--color-bad); }
+  .sev-medium { color: var(--color-warn); }
+  .sev-low { color: var(--color-fg-muted); }
+  .gst-passed { color: var(--color-ok); }
+  .gst-failed { color: var(--color-bad); }
+  .gst-pending { color: var(--color-fg-muted); }
+  .pm-hide-narrow { }
+  @media (max-width: 560px) { .pm-hide-narrow { display: none; } }
+
+  .pm-activity { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; min-height: 6rem; }
+  .pm-activity li { display: grid; grid-template-columns: 5.5rem 1fr; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--color-border-line); font-size: var(--cds-font-size-caption); line-height: 1.55; }
+  .pm-activity li:last-child { border-bottom: 0; }
+  .pm-act-at { color: var(--color-fg-muted); font-variant-numeric: tabular-nums; }
+  .pm-act-actor { display: inline-block; margin-right: 6px; padding: 0 6px; border-radius: 4px; border: 1px solid var(--color-border-line); color: var(--color-fg-muted); }
+  .pm-failed { display: flex; align-items: center; justify-content: center; gap: 6px; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); min-height: 3rem; }
+  .pm-failed::before { content: ""; width: .375rem; height: .375rem; border-radius: 50%; background: var(--color-bad); }
+  [data-dash-source-state=empty] { color: transparent; }
+  [data-dash-source-state=refreshing] { opacity: .5; transition: opacity var(--cds-dur-slow); }
+  @media (prefers-reduced-motion: no-preference) {
+    .pm-step.st-doing .pm-dot { animation: pm-pulse 1.6s var(--cds-ease-out) infinite; }
+    @keyframes pm-pulse { 0% { box-shadow: 0 0 0 0 currentColor; } 70% { box-shadow: 0 0 0 7px transparent; } 100% { box-shadow: 0 0 0 0 transparent; } }
+  }
+</style>
+
+<div class="pm-wrap">
+  <header class="pm-head" id="top">
+    <h1 class="pm-title">g_boxing 進捗ボード</h1>
+    <p class="pm-headline"><span class="dash-skeleton" data-draw="headline" data-source="meta" data-field="headline">—</span></p>
+    <p class="pm-updated">最終更新 <span data-draw="updated-at" data-source="meta" data-field="updatedAt">—</span>・更新者 <span data-draw="updated-by" data-source="meta" data-field="updatedBy">—</span></p>
+  </header>
+
+  <section class="pm-tiles" id="summary" aria-label="サマリ">
+    <div class="pm-tile" id="tile-progress">
+      <div class="pm-tile-label">全体の進み具合</div>
+      <div class="pm-tile-num"><span data-draw="overall-pct" data-source="overall" data-field="progress">—</span><span class="pm-unit">%</span></div>
+      <div class="pm-bar" data-draw="overall-bar" data-source="overall"></div>
+      <div class="pm-tile-sub">完了 <b data-draw="overall-done" data-source="overall" data-field="done">—</b> / 全 <b data-draw="overall-total" data-source="overall" data-field="total">—</b> ステップ</div>
+    </div>
+    <div class="pm-tile" id="tile-now">
+      <div class="pm-tile-label">いまのステップ</div>
+      <div class="pm-now-id"><span data-draw="cur-id" data-source="current" data-field="id">—</span>・<span data-draw="cur-phase" data-source="current" data-field="phaseName">—</span></div>
+      <div class="pm-now-name" data-draw="cur-name" data-source="current" data-field="name">—</div>
+      <div class="pm-tile-sub">担当 <b data-draw="cur-owner" data-source="current" data-field="owner">—</b>・進み <b data-draw="cur-progress" data-source="current" data-field="progress">—</b>%</div>
+    </div>
+    <div class="pm-tile" id="tile-issues">
+      <div class="pm-tile-label">未解決の課題・リスク</div>
+      <div class="pm-tile-num" data-draw="iss-open" data-source="issue_counts" data-field="open">—</div>
+      <div class="pm-tile-sub">重大 <b data-draw="iss-high" data-source="issue_counts" data-field="high">—</b>・中 <b data-draw="iss-medium" data-source="issue_counts" data-field="medium">—</b>・軽 <b data-draw="iss-low" data-source="issue_counts" data-field="low">—</b></div>
+    </div>
+    <div class="pm-tile" id="tile-gate">
+      <div class="pm-tile-label">次の品質ゲート</div>
+      <div class="pm-tile-num" data-draw="gate-id" data-source="next_gate" data-field="id">—</div>
+      <div class="pm-tile-sub"><span data-draw="gate-name" data-source="next_gate" data-field="name">—</span>（<span data-draw="gate-status" data-source="next_gate" data-field="status">—</span>）</div>
+    </div>
+  </section>
+
+  <section class="pm-card pm-split" id="next">
+    <div>
+      <h2>次にやること</h2>
+      <p data-draw="next-action" data-source="meta" data-field="nextAction">—</p>
+    </div>
+    <div>
+      <h2>あなたの判断待ち</h2>
+      <p data-draw="waiting" data-source="meta" data-field="waitingOnUser">—</p>
+    </div>
+  </section>
+
+  <section class="pm-card" id="roadmap">
+    <h2>全体工程</h2>
+    <p class="pm-note">企画・設計 → コア＋1キャリア → 人生イベント・タイトル → 世代継承・殿堂 → リリース。各フェーズは品質ゲート（敵対的検証）を通って閉じます。枠で囲んだフェーズと行が、いま進めているところです。</p>
+    <div class="pm-phases" id="phase-track" data-draw="phases" data-source="phases current"></div>
+    <div class="pm-groups" id="step-list" data-draw="steps" data-source="steps meta"></div>
+  </section>
+
+  <div class="pm-grid">
+    <section class="pm-card" id="issues">
+      <h2>課題・リスク</h2>
+      <p class="pm-note">未解決を上に、重大度の高い順に並べています。</p>
+      <div class="pm-tablebox">
+        <table class="pm-table" data-source="issue_table" data-row-key="id">
+          <thead><tr>
+            <th data-field="id">ID</th>
+            <th data-field="severity">重大度</th>
+            <th data-field="kind" class="pm-hide-narrow">種別</th>
+            <th data-field="title">内容</th>
+            <th data-field="owner" class="pm-hide-narrow">担当</th>
+            <th data-field="status">状態</th>
+            <th data-field="action" class="pm-hide-narrow">対応</th>
+          </tr></thead>
+          <tbody data-draw="issues-body"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="pm-card" id="gates">
+      <h2>品質ゲート</h2>
+      <p class="pm-note">敵対的検証で確定した指摘の件数です。重大がゼロで通過します。</p>
+      <div class="pm-tablebox">
+        <table class="pm-table" data-source="gate_table" data-row-key="id">
+          <thead><tr>
+            <th data-field="id">ゲート</th>
+            <th data-field="name">対象</th>
+            <th data-field="status">状態</th>
+            <th data-field="high">重大</th>
+            <th data-field="medium">中</th>
+            <th data-field="low">軽</th>
+          </tr></thead>
+          <tbody data-draw="gates-body"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <section class="pm-card" id="activity">
+    <h2>最近の動き</h2>
+    <ol class="pm-activity" data-draw="activity" data-source="activity"></ol>
+  </section>
+</div>
+
+<script>
+  dash.loader('meta', { description: 'status.json の meta を1行にする', fn: ({ answer }) => [answer.meta] });
+  dash.loader('steps', { description: 'status.json の steps 配列を行にする', fn: ({ answer }) => answer.steps });
+  dash.loader('issues', { description: 'status.json の issues 配列を行にする', fn: ({ answer }) => answer.issues });
+  dash.loader('gates', { description: 'status.json の gates 配列を行にする', fn: ({ answer }) => answer.gates });
+  dash.loader('activity', { description: 'status.json の activity 配列を行にする', fn: ({ answer }) => answer.activity });
+
+  dash.calc('overall', {
+    inputs: ['steps'],
+    title: '全体の進み具合',
+    description: '見送り以外の全ステップの進み（0〜100）の平均と、完了ステップ数',
+    fn: (steps) => {
+      const live = steps.filter((s) => s.status !== 'skipped');
+      const sum = live.reduce((a, s) => a + Number(s.progress || 0), 0);
+      return [{ progress: live.length ? Math.round(sum / live.length) : 0, done: live.filter((s) => s.status === 'done').length, total: live.length }];
+    },
+  });
+
+  dash.calc('phases', {
+    inputs: ['steps'],
+    title: 'フェーズ別の進み具合',
+    description: 'フェーズごとのステップの進みの平均と完了数',
+    fn: (steps) => {
+      const order = [];
+      const by = {};
+      steps.slice().sort((a, b) => a.order - b.order).forEach((s) => {
+        if (s.status === 'skipped') return;
+        if (!by[s.phase]) { by[s.phase] = { phase: s.phase, phaseName: s.phaseName, sum: 0, n: 0, done: 0, active: 0 }; order.push(s.phase); }
+        const p = by[s.phase];
+        p.sum += Number(s.progress || 0); p.n += 1;
+        if (s.status === 'done') p.done += 1;
+        if (s.status === 'doing' || s.status === 'blocked') p.active += 1;
+      });
+      return order.map((k) => {
+        const p = by[k];
+        return { phase: p.phase, phaseName: p.phaseName, progress: Math.round(p.sum / p.n), done: p.done, total: p.n, state: p.done === p.n ? 'done' : (p.active || p.done) ? 'doing' : 'todo' };
+      });
+    },
+  });
+
+  dash.calc('current', {
+    inputs: ['meta', 'steps'],
+    title: 'いまのステップ',
+    description: 'meta の currentStepId に一致するステップ',
+    fn: (meta, steps) => {
+      const id = meta[0] ? meta[0].currentStepId : '';
+      const s = steps.find((x) => x.id === id);
+      return s ? [{ id: s.id, name: s.name, phase: s.phase, phaseName: s.phaseName, owner: s.owner, progress: s.progress }] : [];
+    },
+  });
+
+  dash.calc('issue_counts', {
+    inputs: ['issues'],
+    title: '未解決の課題数',
+    description: '状態が未着手か対応中の課題・リスクの件数（重大度別）',
+    fn: (issues) => {
+      const open = issues.filter((i) => i.status === 'open' || i.status === 'doing');
+      const n = (sev) => open.filter((i) => i.severity === sev).length;
+      return [{ open: open.length, high: n('high'), medium: n('medium'), low: n('low') }];
+    },
+  });
+
+  dash.calc('issue_table', {
+    inputs: ['issues'],
+    title: '課題・リスク一覧',
+    description: '課題を表示用の日本語ラベルにし、未解決→重大度→ID の順に並べたもの',
+    fn: (issues) => {
+      const sev = { high: '重大', medium: '中', low: '軽' };
+      const st = { open: '未着手', doing: '対応中', done: '完了', hold: '保留' };
+      const sevRank = { high: 0, medium: 1, low: 2 };
+      const stRank = { doing: 0, open: 0, hold: 1, done: 2 };
+      return issues.slice().sort((a, b) =>
+        ((stRank[a.status] ?? 3) - (stRank[b.status] ?? 3)) || ((sevRank[a.severity] ?? 3) - (sevRank[b.severity] ?? 3)) || String(a.id).localeCompare(String(b.id))
+      ).map((i) => ({ id: i.id, severity: sev[i.severity] || i.severity, kind: i.kind, title: i.title, owner: i.owner, status: st[i.status] || i.status, action: i.action, sevKey: i.severity, statusKey: i.status }));
+    },
+  });
+
+  dash.calc('gate_table', {
+    inputs: ['gates'],
+    title: '品質ゲート一覧',
+    description: '各ゲートの状態を日本語ラベルにしたもの（件数は確定指摘）',
+    fn: (gates) => {
+      const st = { pending: '未実施', running: '実施中', passed: '通過', failed: '不通過' };
+      return gates.map((g) => ({ id: g.id, name: g.name, status: st[g.status] || g.status, high: g.high, medium: g.medium, low: g.low, statusKey: g.status }));
+    },
+  });
+
+  dash.calc('next_gate', {
+    inputs: ['gates'],
+    title: '次の品質ゲート',
+    description: 'まだ通過していない最初のゲート',
+    fn: (gates) => {
+      const st = { pending: '未実施', running: '実施中', passed: '通過', failed: '不通過' };
+      const g = gates.find((x) => x.status !== 'passed');
+      return g ? [{ id: g.id, name: g.name, status: st[g.status] || g.status }] : [];
+    },
+  });
+</script>
+
+<script>
+  const fmtAt = (iso) => {
+    const d = new Date(iso);
+    if (isNaN(d.getTime())) return String(iso || '');
+    return new Intl.DateTimeFormat('ja-JP', { timeZone: 'Asia/Tokyo', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false }).format(d);
+  };
+  const firstRow = (id) => {
+    const d = dash.data(id);
+    return { d, row: d.status === 'ok' && Array.isArray(d.data) && d.data.length ? d.data[0] : null };
+  };
+  const textDraw = (id, field, fmt) => (el) => {
+    const { d, row } = firstRow(id);
+    el.classList.toggle('dash-skeleton', d.status === 'loading');
+    const v = row ? row[field] : undefined;
+    el.textContent = v === undefined || v === null || v === '' ? '—' : fmt ? fmt(v) : String(v);
+  };
+  const accent = () => (dash.colors && dash.colors[0]) || 'currentColor';
+  const bar = (pct, done) => {
+    const i = document.createElement('i');
+    i.style.width = Math.max(0, Math.min(100, Number(pct) || 0)) + '%';
+    i.style.background = done ? 'var(--color-ok)' : accent();
+    return i;
+  };
+  const failedLine = (el, d) => {
+    if (d.status !== 'error') return false;
+    const p = document.createElement('div');
+    p.className = 'pm-failed';
+    p.textContent = 'Failed to load';
+    el.replaceChildren(p);
+    return true;
+  };
+
+  dash.draw('headline', textDraw('meta', 'headline'));
+  dash.draw('updated-at', textDraw('meta', 'updatedAt', fmtAt));
+  dash.draw('updated-by', textDraw('meta', 'updatedBy'));
+  dash.draw('next-action', textDraw('meta', 'nextAction'));
+  dash.draw('waiting', textDraw('meta', 'waitingOnUser'));
+  dash.draw('overall-pct', textDraw('overall', 'progress'));
+  dash.draw('overall-done', textDraw('overall', 'done'));
+  dash.draw('overall-total', textDraw('overall', 'total'));
+  dash.draw('cur-id', textDraw('current', 'id'));
+  dash.draw('cur-phase', textDraw('current', 'phaseName'));
+  dash.draw('cur-name', textDraw('current', 'name'));
+  dash.draw('cur-owner', textDraw('current', 'owner'));
+  dash.draw('cur-progress', textDraw('current', 'progress'));
+  dash.draw('iss-open', textDraw('issue_counts', 'open'));
+  dash.draw('iss-high', textDraw('issue_counts', 'high'));
+  dash.draw('iss-medium', textDraw('issue_counts', 'medium'));
+  dash.draw('iss-low', textDraw('issue_counts', 'low'));
+  dash.draw('gate-id', textDraw('next_gate', 'id'));
+  dash.draw('gate-name', textDraw('next_gate', 'name'));
+  dash.draw('gate-status', textDraw('next_gate', 'status'));
+
+  dash.draw('overall-bar', (el) => {
+    const { row } = firstRow('overall');
+    el.replaceChildren(...(row ? [bar(row.progress, row.progress >= 100)] : []));
+  });
+
+  dash.draw('phases', (el) => {
+    const d = dash.data('phases');
+    if (failedLine(el, d)) return;
+    el.classList.toggle('dash-skeleton', d.status === 'loading');
+    const cur = firstRow('current').row;
+    const rows = d.status === 'ok' ? d.data : [];
+    el.replaceChildren(...rows.map((p) => {
+      const box = document.createElement('div');
+      box.className = 'pm-phase' + (cur && cur.phase === p.phase ? ' is-current' : '');
+      if (cur && cur.phase === p.phase) box.style.color = accent();
+      const top = document.createElement('div');
+      top.className = 'pm-phase-top';
+      const id = document.createElement('b');
+      id.textContent = p.phase;
+      const state = document.createElement('span');
+      state.textContent = p.state === 'done' ? '完了' : p.state === 'doing' ? '進行中' : '未着手';
+      top.append(id, state);
+      const name = document.createElement('div');
+      name.className = 'pm-phase-name';
+      name.textContent = p.phaseName;
+      const b = document.createElement('div');
+      b.className = 'pm-bar';
+      b.append(bar(p.progress, p.state === 'done'));
+      const foot = document.createElement('div');
+      foot.className = 'pm-phase-foot';
+      const a = document.createElement('span');
+      a.textContent = p.done + ' / ' + p.total + ' 完了';
+      const c = document.createElement('span');
+      c.textContent = p.progress + '%';
+      foot.append(a, c);
+      box.append(top, name, b, foot);
+      return box;
+    }));
+  });
+
+  dash.draw('steps', (el) => {
+    const d = dash.data('steps');
+    if (failedLine(el, d)) return;
+    el.classList.toggle('dash-skeleton', d.status === 'loading');
+    const meta = firstRow('meta').row;
+    const curId = meta ? meta.currentStepId : '';
+    const rows = d.status === 'ok' ? d.data.slice().sort((a, b) => a.order - b.order) : [];
+    const stLabel = { done: '完了', doing: '進行中', todo: '未着手', blocked: '停止中', skipped: '見送り' };
+    const groups = [];
+    rows.forEach((s) => {
+      let g = groups[groups.length - 1];
+      if (!g || g.phase !== s.phase) { g = { phase: s.phase, phaseName: s.phaseName, items: [] }; groups.push(g); }
+      g.items.push(s);
+    });
+    el.replaceChildren(...groups.map((g) => {
+      const wrap = document.createElement('div');
+      wrap.className = 'pm-group';
+      const h = document.createElement('h3');
+      h.textContent = g.phase + ' ' + g.phaseName + ' ';
+      const cnt = document.createElement('span');
+      cnt.textContent = g.items.filter((s) => s.status === 'done').length + ' / ' + g.items.length;
+      h.append(cnt);
+      const ol = document.createElement('ol');
+      ol.className = 'pm-steplist';
+      g.items.forEach((s) => {
+        const li = document.createElement('li');
+        li.className = 'pm-step st-' + s.status + (s.id === curId ? ' is-current' : '');
+        if (s.status === 'doing') li.style.color = accent();
+        const dot = document.createElement('span');
+        dot.className = 'pm-dot';
+        dot.setAttribute('aria-hidden', 'true');
+        const main = document.createElement('div');
+        main.className = 'pm-step-main';
+        const top = document.createElement('div');
+        top.className = 'pm-step-top';
+        const sid = document.createElement('span');
+        sid.className = 'pm-step-id';
+        sid.textContent = s.id;
+        const nm = document.createElement('span');
+        nm.className = 'pm-step-name';
+        nm.textContent = s.name;
+        top.append(sid, nm);
+        if (s.id === curId) {
+          const here = document.createElement('span');
+          here.className = 'pm-here';
+          here.style.color = accent();
+          here.textContent = 'いまここ';
+          top.append(here);
+        }
+        const metaLine = document.createElement('div');
+        metaLine.className = 'pm-step-meta';
+        const bits = ['担当 ' + (s.owner || '—')];
+        if (s.doneAt) bits.push('完了 ' + fmtAt(s.doneAt));
+        else if (s.startedAt) bits.push('開始 ' + fmtAt(s.startedAt));
+        if (s.deliverable) bits.push(s.deliverable);
+        if (s.note) bits.push(s.note);
+        metaLine.textContent = bits.join('・');
+        main.append(top, metaLine);
+        if (s.status === 'doing' || s.status === 'blocked') {
+          const b = document.createElement('div');
+          b.className = 'pm-bar';
+          b.append(bar(s.progress, false));
+          main.append(b);
+        }
+        const state = document.createElement('span');
+        state.className = 'pm-step-state';
+        state.textContent = (stLabel[s.status] || s.status) + (s.status === 'doing' ? ' ' + s.progress + '%' : '');
+        li.append(dot, main, state);
+        ol.append(li);
+      });
+      wrap.append(h, ol);
+      return wrap;
+    }));
+  });
+
+  dash.draw('issues-body', (tb) => {
+    const d = dash.data('issue_table');
+    const rows = d.status === 'ok' ? d.data : [];
+    tb.replaceChildren(...rows.map((r) => {
+      const tr = document.createElement('tr');
+      if (r.statusKey === 'done' || r.statusKey === 'hold') tr.className = 'is-closed';
+      const td = (text, cls) => { const c = document.createElement('td'); if (cls) c.className = cls; c.textContent = text == null ? '' : String(text); return c; };
+      const pill = (text, cls, extra) => { const c = document.createElement('td'); if (extra) c.className = extra; const s = document.createElement('span'); s.className = 'pm-pill ' + cls; s.textContent = text; c.append(s); return c; };
+      tr.append(
+        td(r.id, 'mono'),
+        pill(r.severity, 'sev-' + r.sevKey),
+        td(r.kind, 'pm-hide-narrow'),
+        td(r.title, 'title'),
+        td(r.owner, 'pm-hide-narrow'),
+        td(r.status),
+        td(r.action, 'pm-hide-narrow'),
+      );
+      return tr;
+    }));
+  });
+
+  dash.draw('gates-body', (tb) => {
+    const d = dash.data('gate_table');
+    const rows = d.status === 'ok' ? d.data : [];
+    tb.replaceChildren(...rows.map((r) => {
+      const tr = document.createElement('tr');
+      const td = (text, cls) => { const c = document.createElement('td'); if (cls) c.className = cls; c.textContent = text == null ? '' : String(text); return c; };
+      const st = document.createElement('td');
+      const s = document.createElement('span');
+      s.className = 'pm-pill gst-' + r.statusKey;
+      if (r.statusKey === 'running') s.style.color = accent();
+      s.textContent = r.status;
+      st.append(s);
+      tr.append(td(r.id, 'mono'), td(r.name), st, td(r.high, 'num'), td(r.medium, 'num'), td(r.low, 'num'));
+      return tr;
+    }));
+  });
+
+  dash.draw('activity', (el) => {
+    const d = dash.data('activity');
+    if (failedLine(el, d)) return;
+    const rows = d.status === 'ok' ? d.data.slice(0, 15) : [];
+    el.replaceChildren(...rows.map((a) => {
+      const li = document.createElement('li');
+      const at = document.createElement('span');
+      at.className = 'pm-act-at';
+      at.textContent = fmtAt(a.at);
+      const body = document.createElement('span');
+      const who = document.createElement('span');
+      who.className = 'pm-act-actor';
+      who.textContent = a.actor;
+      body.append(who, document.createTextNode(a.text));
+      li.append(at, body);
+      return li;
+    }));
+  });
+</script>

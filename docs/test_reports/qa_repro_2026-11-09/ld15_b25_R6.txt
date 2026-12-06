@@ -1,0 +1,12 @@
+== B-25 ld15 R=6 試合 21052（選択 1.58 回/試合、0 回 2.8%）
+pinch: 場面 9312 | 勝率 8.6pt [7.4, 9.8]（組 1・場面 9303／全組の重み付き 8.6） | KO負けの回避 7.0pt [6.1, 7.9]（組 1・場面 9303／全組の重み付き 7.0） | KO勝ち 6.6pt [5.7, 7.4]（組 1・場面 9303／全組の重み付き 6.6）
+   組 clinch+footwork+hitback 場面 9303: clinch 40.0 hitback 36.5 footwork 31.4
+   組 breathe+clinch+hitback 場面 9: breathe 22.2 clinch 11.1 hitback 11.1
+   B-26: clinch 99.9% breathe 0.1%
+chance: 場面 6145 | 勝率 2.4pt [1.3, 3.6]（組 2・場面 6145／全組の重み付き 2.4） | KO負けの回避 0.7pt [-0.1, 1.6]（組 2・場面 6145／全組の重み付き 0.7） | KO勝ち 3.4pt [2.2, 4.6]（組 2・場面 6145／全組の重み付き 3.4）
+   組 body+jabpoint+rush 場面 4915: jabpoint 78.4 rush 77.2 body 76.8
+   組 bait+body+rush 場面 1230: rush 77.2 bait 74.7 body 71.4
+   B-26: body 99.6% jabpoint 0.4%
+clutch: 場面 5000 | 勝率 2.3pt [0.6, 3.9]（組 1・場面 5000／全組の重み付き 2.3） | KO負けの回避 3.6pt [2.8, 4.4]（組 1・場面 5000／全組の重み付き 3.6） | KO勝ち 1.0pt [0.1, 2.0]（組 1・場面 5000／全組の重み付き 1.0）
+   組 guard+save+spurt 場面 5000: guard 61.8 save 60.2 spurt 59.5
+   B-26: spurt 49.2% guard 47.9% save 2.9%

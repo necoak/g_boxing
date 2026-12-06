@@ -1,0 +1,4 @@
+== B-27 ld18 R=10 pinch: 場面 250、K=200
+   win: clinch 37.2%（提示 250） footwork 7.0%（提示 249） hitback 55.4%（提示 250） breathe 100.0%（提示 1・報告だけ） | 最大 55.4%
+   koAvoid: clinch 60.8%（提示 250） footwork 21.7%（提示 249） hitback 17.6%（提示 250） breathe 0.0%（提示 1・報告だけ） | 最大 60.8%
+   koWin: clinch 8.0%（提示 250） footwork 3.8%（提示 249） hitback 87.8%（提示 250） breathe 100.0%（提示 1・報告だけ） | 最大 87.8%

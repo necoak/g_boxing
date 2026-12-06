@@ -1,0 +1,161 @@
+{
+ "name": "ld18n",
+ "params": {
+  "name": "ld18n",
+  "kappaNum": 12,
+  "dmgScale": 0.535,
+  "hitB": {
+   "JAB": 0.45,
+   "COMBO": 0.33,
+   "POWER": 0.3
+  },
+  "nPunch": {
+   "JAB": 2,
+   "COMBO": 3,
+   "POWER": 1
+  },
+  "db": {
+   "JAB": 0.8,
+   "COMBO": 1,
+   "POWER": 3,
+   "COUNTER": 3.2
+  },
+  "stCost": {
+   "JAB": 1,
+   "COMBO": 2.6,
+   "POWER": 3.2,
+   "COUNTER": 0.6,
+   "GUARD": 0
+  },
+  "stRegen": [
+   0.33,
+   0.008
+  ],
+  "stHitK": 0.3,
+  "pc": [
+   0.27,
+   0.004,
+   0.003
+  ],
+  "cleanBase": [
+   0.03,
+   0.0006
+  ],
+  "cleanMul": {
+   "JAB": 2,
+   "COMBO": 2,
+   "POWER": 3.5,
+   "COUNTER": 3.5
+  },
+  "downB": 0.5,
+  "downX": 0.2,
+  "downBthr": [
+   1,
+   0.02
+  ],
+  "downXthr": [
+   3,
+   0.03
+  ],
+  "downCap": 0.8,
+  "vBase": 1.25,
+  "up": [
+   0.4,
+   0.75,
+   0.004,
+   0.15
+  ],
+  "mDecay": 0.95,
+  "mGain": 10,
+  "mCap": 40,
+  "mDown": 15,
+  "flowK": 1.2,
+  "refH": 0.15,
+  "refDmg": 0.04,
+  "refP": 0.15,
+  "choiceThr": 40,
+  "rearm": 25,
+  "choiceGap": 20,
+  "clutchBand": 25,
+  "judgeSd": 3,
+  "judge108": 18,
+  "judge109": 6,
+  "GAP_hpRec": [
+   0.01,
+   0.0002
+  ],
+  "GAP_stRec": [
+   0.2,
+   0.002
+  ],
+  "GAP_noRollP": 1,
+  "FIX_omakaseNoRollP": null,
+  "slgAcc": 0,
+  "outEva": 8,
+  "pcPow": 0.7,
+  "mS": 0.7,
+  "mR": 1.35,
+  "spurtSt": 1.15,
+  "stCostRel": true,
+  "stCostRef": 208,
+  "pcTecX": 0.002,
+  "kPow": 1.5,
+  "kClean": 1.25,
+  "pSt": 0.95,
+  "bBody": 1.85,
+  "choiceSet": "v11",
+  "pinchThr": 30,
+  "pinchRearm": 15,
+  "choiceDurMul": 2,
+  "v11": {
+   "pinchV2": true,
+   "p2ClinchScore": 0,
+   "guardScore": 0,
+   "spurtScore": 0,
+   "guardHit": 0.85,
+   "guardAtk": 0.4,
+   "saveFinal": 1.7,
+   "p2HbScore": 0,
+   "jabScore": 0,
+   "p2ClinchAtk": 0.45,
+   "spurtAtk": 1.5,
+   "p2ClinchV": 0.7,
+   "p2ClinchThisRound": true,
+   "p2ClinchHit": 0.5,
+   "p2HbOppV": 2.1,
+   "p2HbPow": 2.8,
+   "p2HbSelfV": 1.3,
+   "p2FootSt": 1.8,
+   "p2FootEva": 8,
+   "autoV2": true
+  },
+  "noChoiceTactic": true
+ },
+ "b10a": {
+  "P": 0.5383,
+  "O": 0.534,
+  "C": 0.5057,
+  "B": 0.5395,
+  "K": 0.4505,
+  "N": 0.4995
+ },
+ "b10c": {
+  "0": 0.4965,
+  "1": 0.7096,
+  "-1": 0.276
+ },
+ "b10b": {
+  "meanSpread": 0.4848,
+  "bestCount": {
+   "C": 24,
+   "B": 20,
+   "O": 30,
+   "P": 41,
+   "K": 10
+  }
+ },
+ "b11": {
+  "lv0": 0.516,
+  "lv1": 0.6084
+ }
+}

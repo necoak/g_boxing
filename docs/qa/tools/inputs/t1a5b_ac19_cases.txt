@@ -1,0 +1,108 @@
+# リードQA の T1a-5b の DoR: AC-T1a-19（T1_spec v0.9.18〔b49f436・0624f0b・6a9e433〕）の入力を手で写した。期待は T1a-5b の後のもの。
+# 今の道具（fcdf7a7）では、落ちる入力は ⑤ の 1 つを除いて通り（NG）、通る入力は ⑤ の 2 つを除いて誤り 0 件（OK）のはず。
+### src | ② const F = Function | src/core/x.js | LINT-08 | hit
+export const F = Function;
+### src | ② Function.call | src/core/x.js | LINT-08 | hit
+export const a = () => Function.call(null, 's');
+### src | ② Reflect.construct(Function | src/core/x.js | LINT-08 | hit
+export const a = () => Reflect.construct(Function, ['s']);
+### src | ② instanceof Function | src/core/x.js | LINT-08 | hit
+export const h = (x) => x instanceof Function;
+### src | ② f.constructor('s') | src/core/x.js | LINT-08 | hit
+export const g = (f) => f.constructor('s');
+### src | ② f.constructor?.('s') | src/core/x.js | LINT-08 | hit
+export const g = (f) => f.constructor?.('s');
+### src | ② new this.constructor(1) | src/core/x.js | LINT-08 | hit
+export class A { clone() { return new this.constructor(1); } }
+### src | ③ location['assign'] | src/ui/x.js | LINT-01 | hit
+export const f = (u) => location['assign'](u);
+### src | ③ location?.['replace'] | src/ui/x.js | LINT-01 | hit
+export const f = (u) => location?.['replace'](u);
+### src | ③ window['open'] | src/ui/x.js | LINT-01 | hit
+export const f = (u) => window['open'](u);
+### src | ③ self['location'].href | src/ui/x.js | LINT-01 | hit
+export const f = (u) => { self['location'].href = u; };
+### src | ③ frames.location = u | src/ui/x.js | LINT-01 | hit
+export const f = (u) => { frames.location = u; };
+### src | ③ frames.open(u) | src/ui/x.js | LINT-01 | hit
+export const f = (u) => frames.open(u);
+### src | ③ el.ownerDocument.location = u | src/ui/x.js | LINT-01 | hit
+export const f = (el, u) => { el.ownerDocument.location = u; };
+### src | ③ el.ownerDocument['location'] = u | src/ui/x.js | LINT-01 | hit
+export const f = (el, u) => { el.ownerDocument['location'] = u; };
+### src | ③ document.open(u, '', '') | src/ui/x.js | LINT-01 | hit
+export const f = (u) => document.open(u, '', '');
+### src | ③ document.open() | src/ui/x.js | LINT-01 | hit
+export const f = () => document.open();
+### src | ③ navigation.navigate(u) | src/ui/x.js | LINT-01 | hit
+export const f = (u) => navigation.navigate(u);
+### src | ③ navigation?.navigate(u) | src/ui/x.js | LINT-01 | hit
+export const f = (u) => navigation?.navigate(u);
+### src | ③ navigation['navigate'](u) | src/ui/x.js | LINT-01 | hit
+export const f = (u) => navigation['navigate'](u);
+### src | ④ el.ownerDocument.write(s) | src/ui/x.js | LINT-09 | hit
+export const f = (el, s) => el.ownerDocument.write(s);
+### src | ④ el.ownerDocument?.write(s) | src/ui/x.js | LINT-09 | hit
+export const f = (el, s) => el.ownerDocument?.write(s);
+### src | ④ el.ownerDocument['write'](s) | src/ui/x.js | LINT-09 | hit
+export const f = (el, s) => el.ownerDocument['write'](s);
+### src | ④ Document.prototype.write.call | src/ui/x.js | LINT-09 | hit
+export const f = (s) => Document.prototype.write.call(document, s);
+### dist-html | ⑤ svg の中の style の &frasl; | dist | LINT-01#1 | hit
+<svg><style>a::after{content:"&frasl;"}</style></svg>
+### src | ⑦ core の Temporal.Now.instant() | src/core/x.js | LINT-08#1 | hit
+export const t = () => Temporal.Now.instant();
+### src | ⑦ calc の Temporal.Now.plainDateISO() | src/platform/x.calc.js | LINT-08#1 | hit
+export const d = () => Temporal.Now.plainDateISO();
+### src | ⑧ 改行をまたぐ a の onclick | src/x.html | =LINT-09:インラインのイベント属性 | hit
+<a
+title="x"
+onclick="x()">a</a>
+### src | ⑧ 改行をまたぐ a の onmouseover | src/x.html | =LINT-09:インラインのイベント属性 | hit
+<a title="x"
+  onmouseover="x()">a</a>
+### src | ② 通る: クラスの constructor の宣言 | src/core/x.js | * | pass
+export class A { constructor(x) { this.x = x; } }
+### src | ② 通る: o.constructor === Object | src/core/x.js | * | pass
+export const r = (o) => o.constructor === Object;
+### src | ② 通る: o.constructor.name | src/core/x.js | * | pass
+export const n = (o) => o.constructor.name;
+### src | ② 通る: typeof x === 'function' | src/core/x.js | * | pass
+export const t = (x) => typeof x === 'function';
+### src | ③ 通る: indexedDB.open | src/ui/x.js | * | pass
+export const a = () => indexedDB.open('db', 1);
+### src | ③ 通る: kv['open'] | src/ui/x.js | * | pass
+export const b = (kv) => kv['open'];
+### src | ③ 通る: d.open = true | src/ui/x.js | * | pass
+export const c = (d) => { d.open = true; };
+### src | ③ 通る: router.navigate(u) | src/ui/x.js | * | pass
+export const e = (router, u) => router.navigate(u);
+### src | ③ 通る: doc.title | src/ui/x.js | * | pass
+export const i = (doc) => doc.title;
+### src | ④ 通る: kv.write | src/ui/x.js | * | pass
+export const f = (kv, k, v) => kv.write(k, v);
+### src | ④ 通る: store['write'] | src/ui/x.js | * | pass
+export const g = (store, x) => store['write'](x);
+### dist-both | ⑤ 通る: noscript・svg の後の script の a&&b | dist | LINT-01#0 | pass
+<noscript><p>x</p></noscript><svg></svg>
+@@SCRIPT@@
+var zz=a&&b;var xx=c&d;
+### dist-html | ⑤ 通る: 閉じた svg の外の style の &frasl; | dist | LINT-01#0 | pass
+<svg></svg><style>a::after{content:"&frasl;"}</style>
+### src | ⑥ 通る: 'eval を使わない' | src/core/x.js | * | pass
+export const s = 'eval を使わない';
+### src | ⑥ 通る: 'Function を使わない' | src/core/x.js | * | pass
+export const s = 'Function を使わない';
+### src | ⑦ 通る: core の文字列 'Temporal' | src/core/x.js | * | pass
+export const s = 'Temporal';
+### src | ⑦ 通る: core の o.Temporal | src/core/x.js | * | pass
+export const g = (o) => o.Temporal;
+### src | ⑦ 通る: ui の Temporal.Now.instant() | src/ui/x.js | * | pass
+export const t = () => Temporal.Now.instant();
+### src | ⑧ 通る: 改行をまたぐ a の href="#top" | src/x.html | * | pass
+<a
+href="#top"
+title="x">a</a>
+### src | ⑧ 1 行の a onclick は 1 件 | src/x.html | LINT-09#1 | hit
+<a onclick="x()">a</a>
+@@@END

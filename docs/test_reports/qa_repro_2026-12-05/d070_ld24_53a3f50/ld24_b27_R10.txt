@@ -1,0 +1,12 @@
+== B-27 ld24 R=10 pinch: 場面 1000、K=200（16 分割を合算）
+   win: clinch 45.1%（提示 1000） footwork 6.6%（提示 996） hitback 47.9%（提示 1000） breathe 100.0%（提示 4・報告だけ） | 最大 47.9%
+   koAvoid: clinch 59.5%（提示 1000） footwork 25.0%（提示 996） hitback 15.5%（提示 1000） breathe 12.5%（提示 4・報告だけ） | 最大 59.5%
+   koWin: clinch 9.6%（提示 1000） footwork 8.1%（提示 996） hitback 81.9%（提示 1000） breathe 100.0%（提示 4・報告だけ） | 最大 81.9%
+== B-27 ld24 R=10 chance: 場面 1000、K=200（16 分割を合算）
+   win: body 12.4%（提示 1000） jabpoint 56.2%（提示 787） rush 34.2%（提示 1000） bait 43.2%（提示 213） | 最大 56.2%
+   koAvoid: body 34.1%（提示 1000） jabpoint 32.9%（提示 787） rush 27.8%（提示 1000） bait 57.5%（提示 213） | 最大 57.5%
+   koWin: body 3.8%（提示 1000） jabpoint 26.0%（提示 787） rush 65.1%（提示 1000） bait 50.2%（提示 213） | 最大 65.1%
+== B-27 ld24 R=10 clutch: 場面 1000、K=200（16 分割を合算）
+   win: allin 37.5%（提示 1000） guard 55.1%（提示 1000） spurt 7.3%（提示 1000） | 最大 55.1%
+   koAvoid: allin 8.3%（提示 1000） guard 82.2%（提示 1000） spurt 9.4%（提示 1000） | 最大 82.2%
+   koWin: allin 97.8%（提示 1000） guard 1.9%（提示 1000） spurt 0.4%（提示 1000） | 最大 97.8%

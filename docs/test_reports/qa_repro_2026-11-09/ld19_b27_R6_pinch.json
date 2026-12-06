@@ -1,0 +1,95 @@
+{
+ "meta": {
+  "tool": "docs/qa/tools/repro_choice.mjs",
+  "params": "ld19",
+  "R": 6,
+  "part": "b27merge",
+  "ovr": {},
+  "date": "2026-11-08T22:09:09.179Z",
+  "mergedFrom": [
+   "C:/dev/g_boxing/docs/test_reports/qa_repro_2026-11-09/ld19_b27_shards/R6_pinch_0.json",
+   "C:/dev/g_boxing/docs/test_reports/qa_repro_2026-11-09/ld19_b27_shards/R6_pinch_1.json",
+   "C:/dev/g_boxing/docs/test_reports/qa_repro_2026-11-09/ld19_b27_shards/R6_pinch_2.json",
+   "C:/dev/g_boxing/docs/test_reports/qa_repro_2026-11-09/ld19_b27_shards/R6_pinch_3.json",
+   "C:/dev/g_boxing/docs/test_reports/qa_repro_2026-11-09/ld19_b27_shards/R6_pinch_4.json",
+   "C:/dev/g_boxing/docs/test_reports/qa_repro_2026-11-09/ld19_b27_shards/R6_pinch_5.json",
+   "C:/dev/g_boxing/docs/test_reports/qa_repro_2026-11-09/ld19_b27_shards/R6_pinch_6.json",
+   "C:/dev/g_boxing/docs/test_reports/qa_repro_2026-11-09/ld19_b27_shards/R6_pinch_7.json"
+  ],
+  "K": 200
+ },
+ "b27": {
+  "pinch": {
+   "scenes": 1000,
+   "presented": {
+    "clinch": 1000,
+    "footwork": 1000,
+    "hitback": 1000
+   },
+   "shards": [
+    "0/8",
+    "1/8",
+    "2/8",
+    "3/8",
+    "4/8",
+    "5/8",
+    "6/8",
+    "7/8"
+   ],
+   "win": {
+    "clinch": {
+     "best": 335.5,
+     "share": 0.3355,
+     "judged": true
+    },
+    "footwork": {
+     "best": 39,
+     "share": 0.039,
+     "judged": true
+    },
+    "hitback": {
+     "best": 625.5,
+     "share": 0.6255,
+     "judged": true
+    },
+    "maxJudgedShare": 0.6255
+   },
+   "koAvoid": {
+    "clinch": {
+     "best": 612.8333333333334,
+     "share": 0.6128333333333333,
+     "judged": true
+    },
+    "footwork": {
+     "best": 222.83333333333331,
+     "share": 0.22283333333333333,
+     "judged": true
+    },
+    "hitback": {
+     "best": 164.33333333333334,
+     "share": 0.16433333333333333,
+     "judged": true
+    },
+    "maxJudgedShare": 0.6128333333333333
+   },
+   "koWin": {
+    "clinch": {
+     "best": 25,
+     "share": 0.025,
+     "judged": true
+    },
+    "footwork": {
+     "best": 21.5,
+     "share": 0.0215,
+     "judged": true
+    },
+    "hitback": {
+     "best": 953.5,
+     "share": 0.9535,
+     "judged": true
+    },
+    "maxJudgedShare": 0.9535
+   }
+  }
+ }
+}

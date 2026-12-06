@@ -1,0 +1,14 @@
+node_modules/
+test-results/
+playwright-report/
+.DS_Store
+*.log
+
+# Playwright MCP のログ（ツールの作業跡）
+.playwright-mcp/
+
+# ビルド・テスト・道具の出力（T1_spec §0・AC-T1a-12、D-064。node_modules/・test-results/・playwright-report/ は上にある）
+dist/
+coverage/
+.devcert/
+out/

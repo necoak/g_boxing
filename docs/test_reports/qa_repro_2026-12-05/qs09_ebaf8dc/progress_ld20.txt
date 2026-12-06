@@ -1,0 +1,4 @@
+04:28:37 start PAR=8 SETS=ld20
+04:47:27 done ld20 R10 rc=0
+04:52:34 done ld20 R6 rc=0
+04:52:34 ALL DONE

@@ -1,0 +1,95 @@
+{
+ "meta": {
+  "tool": "docs/qa/tools/repro_choice.mjs",
+  "params": "ld19",
+  "R": 10,
+  "part": "b27merge",
+  "ovr": {},
+  "date": "2026-11-08T22:03:04.781Z",
+  "mergedFrom": [
+   "C:/dev/g_boxing/docs/test_reports/qa_repro_2026-11-09/ld19_b27_shards/R10_clutch_0.json",
+   "C:/dev/g_boxing/docs/test_reports/qa_repro_2026-11-09/ld19_b27_shards/R10_clutch_1.json",
+   "C:/dev/g_boxing/docs/test_reports/qa_repro_2026-11-09/ld19_b27_shards/R10_clutch_2.json",
+   "C:/dev/g_boxing/docs/test_reports/qa_repro_2026-11-09/ld19_b27_shards/R10_clutch_3.json",
+   "C:/dev/g_boxing/docs/test_reports/qa_repro_2026-11-09/ld19_b27_shards/R10_clutch_4.json",
+   "C:/dev/g_boxing/docs/test_reports/qa_repro_2026-11-09/ld19_b27_shards/R10_clutch_5.json",
+   "C:/dev/g_boxing/docs/test_reports/qa_repro_2026-11-09/ld19_b27_shards/R10_clutch_6.json",
+   "C:/dev/g_boxing/docs/test_reports/qa_repro_2026-11-09/ld19_b27_shards/R10_clutch_7.json"
+  ],
+  "K": 200
+ },
+ "b27": {
+  "clutch": {
+   "scenes": 1000,
+   "presented": {
+    "allin": 1000,
+    "guard": 1000,
+    "spurt": 1000
+   },
+   "shards": [
+    "0/8",
+    "1/8",
+    "2/8",
+    "3/8",
+    "4/8",
+    "5/8",
+    "6/8",
+    "7/8"
+   ],
+   "win": {
+    "allin": {
+     "best": 418.3333333333333,
+     "share": 0.41833333333333333,
+     "judged": true
+    },
+    "guard": {
+     "best": 405.8333333333333,
+     "share": 0.4058333333333333,
+     "judged": true
+    },
+    "spurt": {
+     "best": 175.83333333333334,
+     "share": 0.17583333333333334,
+     "judged": true
+    },
+    "maxJudgedShare": 0.41833333333333333
+   },
+   "koAvoid": {
+    "allin": {
+     "best": 85.16666666666666,
+     "share": 0.08516666666666665,
+     "judged": true
+    },
+    "guard": {
+     "best": 826.1666666666666,
+     "share": 0.8261666666666666,
+     "judged": true
+    },
+    "spurt": {
+     "best": 88.66666666666666,
+     "share": 0.08866666666666666,
+     "judged": true
+    },
+    "maxJudgedShare": 0.8261666666666666
+   },
+   "koWin": {
+    "allin": {
+     "best": 967.5,
+     "share": 0.9675,
+     "judged": true
+    },
+    "guard": {
+     "best": 25,
+     "share": 0.025,
+     "judged": true
+    },
+    "spurt": {
+     "best": 7.5,
+     "share": 0.0075,
+     "judged": true
+    },
+    "maxJudgedShare": 0.9675
+   }
+  }
+ }
+}

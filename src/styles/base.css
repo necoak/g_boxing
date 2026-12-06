@@ -1,0 +1,103 @@
+/* リセット・タッチの設定・セーフエリア・100dvh（03 §5.6(2)・§5.4）。 */
+
+/* 仮の色（04 §2 の --bg-0・--text-1・--text-2）。T4 で tokens.css に移す。 */
+:root {
+  --bg-0: #0d1016;
+  --text-1: #f2f4f8;
+  --text-2: #b4bccb;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+  overscroll-behavior: none;
+  background: var(--bg-0);
+  color: var(--text-1);
+}
+
+/* ダブルタップの拡大を止める（ピンチの拡大は残す）。 */
+html {
+  touch-action: manipulation;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+/* 長押しのメニューと文字の選択を抑える（03 §5.4。名前の入力欄は除く）。フォントはシステムのものだけ。 */
+body {
+  font-family: system-ui, -apple-system, 'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'Yu Gothic UI', 'Meiryo',
+    'Noto Sans JP', sans-serif;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+input,
+select,
+textarea {
+  font-size: 16px; /* iOS のフォーカス時の自動拡大を防ぐ */
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+#app {
+  position: fixed;
+  inset: 0;
+  height: 100dvh;
+  height: var(--app-h, 100dvh);
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.scroll {
+  flex: 1;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+.bottom-bar {
+  padding-bottom: max(8px, env(safe-area-inset-bottom));
+}
+
+/* ここだけ全ジェスチャーを自前で扱う。 */
+canvas,
+.crop-area,
+.mitt-pad {
+  touch-action: none;
+}
+
+/* タイトルの仮画面（T1a。T4 で作り直す）。幅は min(100%, 480px) で組み、横にはみ出さない。 */
+.title-screen {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: min(100%, 480px);
+  margin: 0 auto;
+  padding: 24px 16px;
+  text-align: center;
+}
+
+.title-name {
+  margin: 0;
+  font-size: 28px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.title-version {
+  margin: 12px 0 0;
+  font-size: 14px;
+  color: var(--text-2);
+}

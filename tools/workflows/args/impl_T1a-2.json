@@ -1,0 +1,32 @@
+{
+  "_comment": "tools/workflows/impl_task.js の起動の args（T1a-2）。サブPM が用意し、メイン PM が起動する。workDir は起動のときにそのセッションのスクラッチを足す（07 §3）。allowedPaths・notes・lensNotes はテックリードの T1a-1 のレビュー（docs/tech/reviews/code_T1a-1_2026-12-05.md、2026-12-05 04:45）から。specVersion はテックリードの T1_spec v0.9.6（レビューの §5 の仕様の文の直し）のコミットのハッシュを入れてから起動する。S-009 の 2 本目",
+  "task": "T1a-2",
+  "taskName": "静的検査（開発の道具の後半）",
+  "spec": "docs/tech/tasks/T1_spec.md の §0 と §1（T1a-2 の分: AC-T1a-04〔tools/check.mjs のソースの規則 LINT-01〔ソースの分〕・05〜14、§1.4〕と、T1a-1 の分を含めた npm run lint 全体が緑のまま。T1a-1 の受け入れ基準 AC-T1a-01〜03・05〜13 を壊さない）。あわせて、T1a-1 のレビュー（docs/tech/reviews/code_T1a-1_2026-12-05.md）の §3 の TL-01 と、§4 の「T1a-2」の行を直す",
+  "specVersion": "v0.9.6（a9f36ab。T1a-1 のコードレビュー〔docs/tech/reviews/code_T1a-1_2026-12-05.md〕の決定を反映した版。v0.9.5〔0b2fb2c〕のリードQA の DoR は通過〔docs/qa/reviews/task_T1_2026-12-04.md、解消の確認 4e143e6〕。v0.9.6 の受け入れ基準の読み方の変更〔AC-T1a-02・03・07・11 の注〕は、リードQA が T1a-2 の DoD で確かめる）",
+  "allowedPaths": [
+    "tools/check.mjs（新規）",
+    "tools/check_dist.mjs（新規。build.mjs から dist の検査と、禁止の一覧の定数を移す）",
+    "tools/entry.mjs（新規。canonicalPath・entryState を 1 本にする）",
+    "tools/build.mjs（分ける・<!-- の扱い・--dev の出力先）",
+    "tools/gate.mjs（TL-01 と entry.mjs への置き換え。分けない）",
+    "tools/coverage.mjs（entry.mjs への置き換えだけ）",
+    "tools/serve.mjs（entry.mjs への置き換えだけ）",
+    "test/tools/check.test.js（新規）",
+    "test/tools/fixtures/check/（新規。違反を含む小さな入力）",
+    "test/tools/ の既存のテスト（import 先の直しと、テストの追加）",
+    "package.json（scripts の lint に check.mjs を足すことだけ）",
+    "T1a-1 のファイル（src/・tools/・test/・playwright.config.mjs）: 新しい規則に当たったときの直しだけ"
+  ],
+  "notes": "T1a-1（6bdf981。返り値は docs/pm/archive/wf_965e2c9d-a37/result.json の declaration・deviations）の上に作る。\n欠陥 DEF-001（TL-01、S3）と DEF-002（SPEC-08 の build.mjs の大きさ、S4）を直す（docs/qa/defects.md v1.1。リードQA が T1a-2 の DoD で確かめる）。DEF-001 は再現テスト（偽の git。外のリポジトリを GIT_DIR・GIT_WORK_TREE で指したまま check を呼ぶ）を先に書き、落ちることを確かめてから直す。\nT1a-1 のレビュー（docs/tech/reviews/code_T1a-1_2026-12-05.md）の §3 の TL-01（gate.mjs で、プロジェクトの根が git の作業ツリーの外にあると ② が理由を出さずに quick になる。直してテストを足す）と、§4 の「T1a-2」の行も直す:\n①`<!--` は置換しない。esbuild の出力に `<!--` があれば BuildError にする。`</script` の置換は残す。②dist の script の本文に NUL か `<!--` があれば LINT-02 で誤りにする。③LINT-01 の一覧を広げる（SEC-01・03）。一覧は guidelines §4.1 N2（v1.5）を正とする。dist とソースで 1 つの定数を共有する。④`--dev` の既定の出力先を `out/dev/` にする（SEC-07）。⑤playwright.config.mjs は default export の唯一の例外（SPEC-09。例外は定数 1 か所）。⑥SPEC-08 の分け方: 分けた先は tools/*.mjs の直下に置く（§1.4 の範囲・.gitattributes・tsconfig は変えない）。build.mjs は 600 行以下を目標にする。gate.mjs は分けない。\n規則ごとの対象: 製品のコードの規則（LINT-01〔ソース〕・05・06・08・09・10・12・13）は src/** の外に当てない（範囲の上限。LINT-08・12・13 などは T1_spec §1.4 の各行に書いた、より狭い範囲のまま。LINT-08 を src 全体に当てると main.js の document と boot.js の performance で初回から赤になる）。規約の規則（LINT-11・14）は対象の範囲の全部と playwright.config.mjs。T1a-1 のファイルが新しい規則に当たったら、ファイルを直す。規則を緩めるときは申告する（deviations）。\n分けた後も、dist の SHA-256 は分ける前と同じ（同じ HEAD どうしで比べる。実行中にサブPM が docs をコミットすることがあり、buildTime は最後のコミットの時刻）。\n検査は正規表現か esbuild の構文の情報で行い、依存を足さない（ADR-0008、T1_spec §1.4）。誤検知を避けるため、コメントと文字列の中を除いてから見る規則（LINT-08・10 など）と、文字列の中も見る規則（LINT-01 の URL と 'stun:' など）を分ける（T1_spec §1.4）。ソースの LINT-01 は、コメントだけを除いてから見る。各規則に、違反を含む小さな入力（fixtures/check）と違反なしの入力のテストを置く（AC-T1a-04）。test/tools/fixtures/** には *.test.js の名前のファイルを置かない。lint と tsconfig.node の対象外は T1_spec §1.4 の一覧（tools/model_check・workflows・pmo・handover と、lint のテスト用にわざと違反させた入力）。\n作らないもの: T1b（決定性の土台）・T1c（ブラウザの基盤）の分。buildTime の直し・define の型の宣言・E2E の WebRTC の網は T1c-1、serve の --root の制限は T1c-2（レビュー §4）。",
+  "date": "2026-12-05",
+  "e2eLens": "AC",
+  "portBase": 5200,
+  "lensNotes": {
+    "AC": "AC-T1a-04 に加えて、T1a-1 の AC-T1a-01〜03・05〜13 が壊れていないこと。レビュー §4 の「T1a-2」の直しも受け入れ基準として見る（`<!--` で BuildError、NUL と `<!--` で LINT-02、`--dev` は out/dev に書いて dist に触れない、TL-01 で ok:false）。",
+    "BREAK": "規則の行を 1 つずつ消して、テストが落ちるかを見る（T1a-1 の BREAK-04・05・06・11 と同じ型の穴を作らない）。N2 の一覧の項目ごとに違反の入力がある。誤検知の側も見る: 今の src・dist・tools・test が新しい規則で落ちない。`indexedDB.open(`、比較の `'https:'`、名前空間の 3 つの URL は通る。",
+    "SEC": "LINT-01 のすり抜けを探す（WebRTC の接頭辞、stuns・turns、location への代入・open(・meta refresh、バックスラッシュ（\\）を使う URL と `//` の無い URL、ドットの無いホスト）。`--dev` の成果が dist に入る道が残っていないか。",
+    "DET": "分ける前と後で dist の SHA が同じか（CRLF の clone でも）。entry.mjs にまとめた後も、ジャンクション経由で 4 本が動き、判定できないときは終了コード 1 になるか。",
+    "SPEC": "分けた先と行数、規則ごとの対象の範囲、default export の例外が定数 1 か所にあるか。"
+  }
+}
