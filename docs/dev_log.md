@@ -1898,3 +1898,9 @@
 ## 2026-12-06 16:19 PMO（status.json 16:19:14）
 - status.json を 16:19:14 の版に: P1-34（T1a-5a）を完了（doneAt 16:15:52、DoD は 608acf8。レビュー b49f436、コミット fcdf7a7）、current を P1-25（T1c-1、0%、startedAt 16:15:52）に。DEF-005 の完了を P1-34・P1-33 の note に（欠陥なので課題は動かない）。D-071 の 16:05 の追記（1bc30d0: AC-T1c-20 は使わない、T1c-1 の DoD に lib の集合 57 の確かめを必須、SEC-01・BREAK-05 は T1a-5b ⑦・⑧）を P1-25・P1-35 の note に。P1-25 の note に起動の前の 3 つの答え待ちを書いた。
 - activity に 5 件（fcdf7a7、b49f436、1bc30d0、0624f0b・6a9e433、608acf8）。check_status は OK（完了 19、全体 28.4%、P1-A 30.0%、H/M/L = 5/11/2）。pmo.md の版の行と §3 を更新。ダッシュボード v19 の同期はサブPM。
+
+## 2026-12-06 16:20 テックリード（impl_T1c-1.json の確定の前の 2 点）
+- サブPM の問い 1（⑧ に Temporal が要るか）: 要る。T1a-5b ⑦ で LINT-08 の純粋な層の語に Temporal が入るので、D-071 の仕組み（5b で塞ぐ形を T1c-1 で書かない）に従い、notes ⑧ の「これら」の一覧に足した。今は tsc の lib（ES2022）に名前が無いので止まるが、.d.ts に lib を足す reference を書くと通る（SEC-01）。src/config/build_info.js の buildTime は、`__BUILD_TIME__` を typeof で確かめて読むだけ（AC-T1c-16）で、Date・Temporal で作り直さない・整形しない（整形が要るなら tools/build.mjs で作った値を define に入れる）と書いた。Date は今の LINT-08 で config でも落ちるので、ぶつからない。
+- 問い 2（古い番号）: notes ⑧ の頭を T1_spec v0.9.18 に、spec を「AC-T1a-01〜18。AC-T1a-19 は T1c-1 の後の T1a-5b」に、AC の観点を「AC-T1a-01〜18」に直した（3 行。JSON の読み直しは通る）。土台・specVersion・日付はサブPM が入れる。
+- リードQA に、dod_t1c1_forms.mjs の一覧に純粋な層の Temporal を写すよう頼んだ。
+- 残り: リードQA の 2 つの返事（⑧ のイベント属性の形を道具で見るか、類 F の足し）。T1c-1 が戻ったらコードレビュー。
