@@ -1781,3 +1781,9 @@
 - ⓪ の完了の確かめを、リードQA の道具での後退 0（exit 0）にそろえた。impl_T1a-5a.json の notes と lensNotes.AC も同じにした。
 - 4833723 の写し（scratchpad/headtools）と今の作業ツリーで、この道具を流した。後退した入力は 16（TL20 の 7、QA16 の 9）で、DEF-005 の記録と合う。
 - 残課題: リードQA の T1a-5a の DoR を待つ。
+
+## 2026-12-06 13:47 リードQA（T1a-5a の DoR は条件付き通過〔T1_spec v0.9.17・1df5d61〕、m-27〜30・Q-5 は解消、dod_t1c1_forms.mjs に navigation の添字）
+- やったこと: 1df5d61 の T1_spec と impl_T1a-5a.json・impl_T1c-1.json の差分を読んだ。v0.9.16 の指摘 m-27〜30・Q-5 は全部解消。AC-T1a-18 の入力 24 件を今の道具と 4833723 の写しで流した（落ちる入力は今すべて通る、通る入力は誤り 0 件）。① の tsc の網は、本物の一覧 75 行が src と lib.es・lib.decorators だけ、TypeScript 7.0.2 の lib の置き場は @typescript/typescript-win32-x64/lib、逆の例は lib.dom と @types/node（直の devDependency）が出ることを確かめた。AC-T1a-19 で足された入力も今の道具に当てた。
+- 判定: T1a-5a の DoR は条件付き通過（m-31 ⓪ に `<a href="http` の形と期待の件数、DEF-005 の確かめを誤りの文ごとに。m-32 ① の逆の例が fixture 自身で落ちて空振りしうる。どちらも起動の前）。m-33（lib の判定の事実）・m-34（版の「案」）は次の版。T1a-5b の DoR は T1c-1 の後に取る。T1c-1 の DoR は通過のまま（5a の DoD で突き合わせを取り直す）。
+- dod_t1c1_forms.mjs に navigation の添字の `'navigate'` を足した（テックリードの頼み。自分の確かめ NG 0）。13:38 の「当たっても指摘として返す」は取り下げ、⑧ と同じ一覧で不合格にする。
+- 残課題: m-31・m-32 が入ったコミットの確かめ。T1a-5a の DoD。
