@@ -3,6 +3,9 @@
 //
 // 使い方: node docs/qa/tools/def005_html_forms.mjs <4833723 の写しの根> <比べる写しの根>
 //   入力ごとに、LINT-09 と LINT-01 の誤りの文を古い写しと新しい写しで比べ、古い方にだけある文があれば「後退」。
+//   写しは tools/ の .mjs だけでよい（`git show 4833723:tools/<名前>` で 12 個を書き出す）。ただし tools/check_graph.mjs が
+//   esbuild を import するので、写しの根から node_modules の esbuild が引ける所に置く（リポジトリの下に置くか、写しの根に
+//   リポジトリの node_modules を指すジャンクションを作る。ジャンクションは消さない〔S-019〕）。引けないと ERR_MODULE_NOT_FOUND。
 //   合格: 後退 0（増えたものは許す。T1a-4 で style・text/plain の script・textarea・title の中の "<!--" が後ろを隠さなくなった分）。
 //
 // 入力は 2 組（どちらも 2026-12-06 の T1a-4 の DoD で使ったものの写し。数はそのときの再現）:
@@ -16,7 +19,13 @@ import { pathToFileURL } from 'node:url';
 
 const [oldRoot, newRoot] = process.argv.slice(2);
 if (!oldRoot || !newRoot) throw new Error('古い写しの根と新しい写しの根を渡す');
-const L = async (r) => (await import(pathToFileURL(path.join(r, 'tools', 'check.mjs')).href)).lintFile;
+const L = async (r) => {
+  try {
+    return (await import(pathToFileURL(path.join(r, 'tools', 'check.mjs')).href)).lintFile;
+  } catch (e) {
+    throw new Error(`${r} の tools/check.mjs を読めない（esbuild が引けない所に写しを置いていないか。使い方の注を見る）: ${e && e.message}`);
+  }
+};
 const oldLint = await L(oldRoot);
 const newLint = await L(newRoot);
 
