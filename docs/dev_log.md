@@ -1842,3 +1842,7 @@
 
 ## 2026-12-06 15:45 PMO（status.json 15:45:28）
 - status.json を 15:45:28 の版に: T1a-5a のワークフロー wf_e9338089-5f5 の終了（15:41:43。journal の時刻で確認）とアーカイブ（1b1d373）を P1-34 の note と activity に入れ、P1-34 を 85%（レビュー・コミット・DoD が残り）に。result.json で、確定 3・反証 0、specIssues 6（medium 1・low 5、high 0）、テックリードの判断待ち 4 件、変更 10 ファイル・範囲の外 0、ユニット 632/632 を確かめた。check_status は OK（全体 28.1%、P1-A 29.3%、H/M/L = 5/11/2）。pmo.md の版の行を更新。
+
+## 2026-12-06 15:46 リードQA（T1a-5a の specIssue SEC-01〔lib="esnext" の reference〕の確かめ）
+- dod_t1c1_forms.mjs は src/types/globals.d.ts の `/// <reference lib="esnext" />` で止まる（E）。5a の ① の許す一覧は lib.esnext.* を通し、純粋な層の `Temporal.Now.instant()` は lint も core の tsc も通る（reference が無ければ tsc が TS2304 で落とす）。記録は task_T1 の同じ題の節。塞ぎ方の候補をテックリードに送った。
+- 残課題: T1a-5a の DoD（テックリードの承認とコミットの後）。
