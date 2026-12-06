@@ -112,16 +112,16 @@
 - **工程**（正本は `docs/pmo/status.json`。フェーズの範囲は 07 §2 の P1-A）:
   - P0 は完了（G0 合格 D-062、企画の承認 D-063）。P1-A は 12/04 06:32 に始めた（subpm_board の先頭の節）。
   - P1-A の完了したステップ: P1-9（タスク分割と T1 の DoR）、P1-1（T1a-1・T1a-2: 開発の道具）、P1-24（T1b: 決定性の土台、凍結点 F1）、P1-32（T1a-3）、P1-33（T1a-4）、P1-34（T1a-5a: DEF-005 の直しと SEC-01 の網）。
-  - **P1-25（T1c-1: ブラウザの基盤と自己診断）**: 【12/06 18:30 時点の書きかけ。T1c-1 の DoD の後にサブPM が書き直す】ワークフロー wf_80dba801-c9d が実行中（下の「実行中のワークフロー」）。
+  - **P1-25（T1c-1: ブラウザの基盤と自己診断）**: ワークフロー wf_80dba801-c9d（17:58〜21:19）→ テックリードのレビュー「直してから承認」（R-1 selftest.js を selftestSpikes.js に分ける・R-2 platform.spec の件数の下限。開発者 1 体が直した）→ 21:42 に承認 → コード 35 ファイルをコミット（**6fc335a**）→ リードQA の DoD【DoD の結果は後で書く】。レビューの記録は `docs/tech/reviews/code_T1c-1_2026-12-06.md`。tsc core の lib は 57 のまま（D-071 の追記の必須の確かめ）。
   - 残り（status.json の todo の順）: P1-35（T1a-5b）→ P1-31（T1c-2: 実機の準備）→ P1-26（DR-0: iPhone の実機確認）→ T2a〜T2d・T3a（試合エンジン・選択肢とオート・予報・sim CLI・型の前倒し）→ P1-13（B1: バランス調整）→ P1-30（G1 の準備）→ P1-12（企画受け入れ）→ P1-3（G1）→ P1-14（P1-A の終わりの引継ぎ）。
   - 実装の進め方: 1 タスク＝`tools/workflows/impl_task.js` のワークフロー 1 本（S-009）。テックリードが args を下書きし、サブPM が確定、リードQA が DoR、メイン PM が起動。終わったら、サブPM がアーカイブ → テックリードのコードレビュー → サブPM がコードをコミット → リードQA の DoD → PMO の版 → サブPM がダッシュボードを同期。
 - **次の入口（D-073。次のセッションはここから）**:
-  1. **T1_spec v0.9.19**: テックリードが、自分のメモ M1〜M5 と、リードQA の先取りの指摘 m-36〜39 の決定を T1_spec に入れる（記録は dev_log の 12/06 18:06〜18:13 の節と `docs/handover/agents/tech-lead.md`。m-36 の `ownerDocument.open(u, '', '')` は T1a-5b の DoR の条件）。
-  2. **impl_T1a-5b.json の〈…〉15 か所**: テックリードが T1c-1 の後の値（土台のコミット・specVersion・dist の SHA-256・lib の集合の数・§6 の事前の確かめなど）で埋め、サブPM が確定する（下書きは d9ebc97・d3b6ff8・a6ef865）。
+  1. **T1_spec v0.9.19**: テックリードが、自分のメモ M1〜M5 と、リードQA の先取りの指摘 m-36〜39 の決定を T1_spec に入れる（記録は dev_log の 12/06 18:06〜18:13 の節と `docs/handover/agents/tech-lead.md`。m-36 の `ownerDocument.open(u, '', '')` は T1a-5b の DoR の条件）。あわせて、T1c-1 のレビューで T1a-5b に回した ⑨ ゲートの E2E（AC-06・BREAK-04・SPEC-05・DET-04。`--repeat-each` で安定を確かめてから E2E_SMOKE_SPECS に入れる）・⑩ globals.d.ts と define の網（BREAK-07・DET-02）・⑪ log.js の console の例外（SEC-06・SPEC-11）を足す（`docs/tech/reviews/code_T1c-1_2026-12-06.md` §3.3）。
+  2. **impl_T1a-5b.json の〈…〉15 か所**: テックリードが T1c-1 の後の値（土台のコミット・specVersion・dist の SHA-256・lib の集合の数・§6 の事前の確かめなど）で埋め、allowedPaths に `tools/gate.mjs` とそのテストを足し、サブPM が確定する（下書きは d9ebc97・d3b6ff8・a6ef865）。
   3. **T1a-5b の DoR**: リードQA。T1c-1 の後の src を m-36〜39 の形でも探す（先取りの机上レビューは `docs/qa/reviews/task_T1_2026-12-04.md`、e5bbeb1・2a01ea3）。テックリードのメモの M3・M4 の入力も見る。
   4. メイン PM が T1a-5b を起動 → DoD → **T1c-2**（P1-31）→ DR-0。
   - **順序は D-071 のまま**: T1a-5b の DoD が T1c-2 の起動の条件。S-020 の並び（T1a-4 → T1a-5a → T1c-1 → T1a-5b → T1c-2）に例外は無い。
-- **実行中のワークフロー**: 【12/06 18:30 時点。DoD の後に書き直す】T1c-1 の実装 wf_80dba801-c9d（台本 `tools/workflows/impl_task.js`、args `tools/workflows/args/impl_T1c-1.json`〔d97f362〕、12/06 17:58:59 起動、13 エージェント、21:30 以降に終わる見込み）。記録は `C:\Users\necoak\.claude\projects\C--dev-g-boxing\0e70331e-0ae2-41c4-91a9-d76876de09a9\subagents\workflows\wf_80dba801-c9d\journal.jsonl`。止まっていたら作業ツリーに手を付けない（コミットも戻しもしない）。`resumeFromRunId` で再開できるかは確かめていない。1 回目の wf_70e3d720-119（16:24）は、起動から約 30 秒で利用上限に当たって失敗した（書き込み 0。`docs/pm/archive/README.md` に 1 行）。
+- **実行中のワークフロー**: 無し。T1c-1 の実装 wf_80dba801-c9d（args `tools/workflows/args/impl_T1c-1.json`〔d97f362〕、12/06 17:58〜21:19、13 エージェント）は終わり、アーカイブした（ecaa346）。1 回目の wf_70e3d720-119（16:24）は、起動から約 30 秒で利用上限に当たって失敗した（書き込み 0。`docs/pm/archive/README.md` に 1 行）。レビューの直し（R-1・R-2）は、ワークフローではなく開発者 1 体（dev-spec10、21:29〜21:41）で行った。
 - **判断待ち**（正本は `docs/pmo/pm_inbox.md`）:
   - ユーザーに確認中: **PI-033（D-070 ②）**。作戦 B・N のときのチャンスのおまかせを 3 つ目の枠にすること。決定済みのまま進め、返事を待って止めない。異が出たら ② を見直す。status.json の meta.waitingOnUser と同じもの。
   - メイン PM の判断待ち: 無し。PI-032（B1 の入口の宿題）は「確定・B1 の入口まで保留」。
@@ -133,9 +133,9 @@
 - **欠陥**: `docs/qa/defects.md`。DEF-005（T1a-4 の既知の後退）は T1a-5a で閉じ、未完了は 0（12/06 16:19 時点）。
 - **体制**: 常駐 6 名（§3）のまま。シニアPM は 12/06 は止まったまま（用があるときだけメイン PM が起こす）で、引継書 `senior-pm.md` はこのセッションで更新していない。
 - **ダッシュボード**: 【DoD の後に書き直す】版 20（status.json 18:00:54、12/06 18:02 に同期）。同期の記録は `docs/pmo/dashboard_sync_state.json` と subpm_board §4。古い asset は消していない（staleAssets。消すかはユーザーの判断）。
-- **ワークフローの記録**: `docs/pm/archive/README.md`。P1-A の実装は 6 本（T1a-1・T1a-2・T1b・T1a-3・T1a-4・T1a-5a）と、失敗の記録 1 本（T1c-1 の 1 回目）。【T1c-1 の分は DoD の後に足す】
+- **ワークフローの記録**: `docs/pm/archive/README.md`。P1-A の実装は 7 本（T1a-1・T1a-2・T1b・T1a-3・T1a-4・T1a-5a・T1c-1）と、失敗の記録 1 本（T1c-1 の 1 回目）。T1c-1 のフォルダには、レビューの直しをした開発者 1 体の最終回答（dev-spec10_T1c-1.md）も入れた。
 - **リポジトリの外に残るもの**:
-  - **本物のリポジトリを指すジャンクション（S-019）**: このセッションのスクラッチ `C:\Users\necoak\AppData\Local\Temp\claude\89fc2101dad3325e\0e70331e-0ae2-41c4-91a9-d76876de09a9\scratchpad` の下に、`C:\dev\g_boxing\node_modules` を指すものが 48 個ある（12/06 16:19 の取り直し。【T1c-1 の分は DoD の後に足す】）。一覧の正は `docs/pmo/subpm_board.md` §5。**このセッションでは消さない**（メイン PM、D-073）。次のセッションのスクラッチは別の場所なので、片付けるときはこの絶対パスで 1 つずつ `cmd /c rmdir <パス>`（`/s` を付けない）。**フォルダごと消さない**（再帰で消すと、ジャンクションの先の本物の node_modules が消える）。スクラッチが OS の掃除や再起動で消されるときも同じおそれがあるので、次のセッションの最初にサブPM が片付ける。
+  - **本物のリポジトリを指すジャンクション（S-019）**: このセッションのスクラッチ `C:\Users\necoak\AppData\Local\Temp\claude\89fc2101dad3325e\0e70331e-0ae2-41c4-91a9-d76876de09a9\scratchpad` の下に、`C:\dev\g_boxing\node_modules` を指すものが 48 個ある（12/06 21:23 の取り直し。T1c-1 のワークフローと開発者 dev-spec10 の分は 0 個。【リードQA の DoD の写しの分は DoD の後に足す】。ほかにスクラッチの中を指すものが 26 個）。一覧の正は `docs/pmo/subpm_board.md` §5。**このセッションでは消さない**（メイン PM、D-073）。次のセッションのスクラッチは別の場所なので、片付けるときはこの絶対パスで 1 つずつ `cmd /c rmdir <パス>`（`/s` を付けない）。**フォルダごと消さない**（再帰で消すと、ジャンクションの先の本物の node_modules が消える）。スクラッチが OS の掃除や再起動で消されるときも同じおそれがあるので、次のセッションの最初にサブPM が片付ける。
   - C:\dev 直下の `g_boxing_tmp_ld20a.log`・`ld20b.log`（§6。消さずに残す）。
 - **未コミットの変更**: 【DoD の後に書き直す】
 - **push と PR**: PR #1（`p1a-progress` → `main`）。D-073 の区切りで、メイン PM がこの README のコミットの後に追加で push する。その後はユーザーの次の指示まで push しない。
