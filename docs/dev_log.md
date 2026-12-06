@@ -2028,6 +2028,11 @@
 - リポジトリの外: scratchpad/tl_t1a5m/repo と scratchpad/tl_t1c1/repo（node_modules がジャンクション。S-019。消さずにサブPM がジャンクションを外してから片付ける）。
 - このセッションのテックリードの作業はここまで。区切りの後はリポジトリに書かない。
 
+## 2026-12-06 22:06 PMO（status.json 22:04:24、このセッションの最後の版。引継書 pmo.md v1.2）
+- status.json を 22:04:24 の版に（D-073 の最後の版）: P1-25（T1c-1）を完了（doneAt 22:03:23、DoD は e5201a2。レビュー 998d8fd・21:42 の承認、コミット 6fc335a）、current を P1-35（T1a-5b、0%、次のセッションの入口）に。nextAction を次のセッションの入口（T1_spec v0.9.19 → impl_T1a-5b.json の〈…〉15 か所と allowedPaths → T1a-5b の DoR・起動・DoD → T1c-2 → DR-0）に、waitingOnUser を PI-033 に。activity に 9 件（D-073、PI-033、ワークフローの終了 21:20:08〔最後の agent の記録。サブPM の連絡は 21:19〕、ecaa346、998d8fd、直し、承認、6fc335a〔git の 21:44:00〕、DoD）。check_status は OK（完了 20、全体 29.9%、P1-A 35.0%、H/M/L = 5/11/2）。
+- 引継書 pmo.md を v1.2 に: §3・§4 を P1-A の途中の区切りの状態に書き直し、§5 に 12/06 の注意 5 つを足した。check_handover.mjs を流し、pmo.md への指摘は無し（high は未コミットの変更と、ほかの引継書のスクラッチのパス）。
+- 残課題: 次の版で、P1-35 の name・deliverable（⑦〜⑪ も入る）と、P1-31 の note の D-072 の文（push の時期は D-073 で変わった）を直す（pmo.md §3 に記入）。登録簿 §1 の high は 5 件のままで、課題の high 5 件と一致を確かめた。次のセッションは pmo.md §4 から。
+
 ## 2026-12-06 22:06 リードQA（引継書 lead-qa.md v1.1。D-073 の区切り）
 - 引継書を今の状態に書き直した。直したのは 5 か所。
   - 冒頭の現在地。
