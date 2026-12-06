@@ -1742,3 +1742,9 @@
 - 再開（13:35 のサブPM の連絡。05:50〜13:30 は利用上限で停止）。status.json を 13:37:00 の版に: D-071（0385141）で P1-34（T1a-5a: DEF-005 の直しと SEC-01、doing 0%、startedAt 13:32:25）と P1-35（T1a-5b: ②〜⑥、todo）を足し、順を P1-33 → P1-34 → P1-25 → P1-35 → P1-31 に。P1-25（T1c-1）は todo に戻し startedAt を空に。I-046 は D-071 で解決済みに。P1-31 の note に T1c-2 の起動の条件（T1a-5b の DoD）と D-072 の push の区切りを足した。
 - activity に 4 件（05:50〜13:30 の停止、D-071、D-072〔メイン PM が作業用ブランチ p1a-progress に push・PR #1、エージェントの push の禁止は続く〕、df7af13）。check_status は OK（67 ステップ・完了 18、全体 26.9%、P1-A 25.0%〔ステップが 2 つ増えたので下がった〕、H/M/L = 5/11/2）。
 - pmo.md: 版の行、§3（67 ステップ、current P1-34、次の並び）、次のステップ ID（P1-36）を更新。
+
+## 2026-12-06 13:38 リードQA（DEF-005 の数の直し〔LINT-01 は 3 形〕と D-071 の確定、DEF-005 の完了を確かめる道具、T1c-1 の DoD 用の道具の直し）
+- やったこと: 止まる前の確かめ（LINT-01 の形の数え方）を続けた。誤りの文ごとに比べ直すと、`<a title="x<!--y-->" href="http://…">` の入口の行も 4416755 で後退していた（外の URL の行は残る）。DEF-005 と記録を 3 形に直した（defects v1.5、登録簿 v0.9.9、task_T1 の追い）。DEF-005 の決定番号 D-071 と担当 T1a-5a を入れた。
+- DEF-005 の完了を確かめる道具 docs/qa/tools/def005_html_forms.mjs（テックリードの 20 形とリードQA の 16 入力。4833723 と比べて後退 0 が合格）を置いた。T1a-5a の DoD で流す。
+- dod_t1c1_forms.mjs の穴（`frames?.location`・`frames?.open`）を直し、reference の行は src の全部を見るようにした。自分の確かめ NG 0、スクラッチの木で E・F が当たることを確かめた。notes ⑧ より道具が広い形（frames、ownerDocument.location、Document.prototype.write、window 以外の受け手）を ⑧ に入れるよう頼んだ。README v0.9.8。
+- 残課題: テックリードの T1_spec の分割（T1a-5a・5b）を受けて T1a-5a の DoR（m-27〜30・Q-5 の解消の確かめを含む）。

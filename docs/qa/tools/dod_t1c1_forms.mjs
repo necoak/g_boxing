@@ -5,7 +5,9 @@
 // 使い方:
 //   node docs/qa/tools/dod_t1c1_forms.mjs <写しの根> <基準のコミット> <T1c-1 のコミット> [リポジトリ]
 //     変えたファイルの一覧は `git diff --name-only --diff-filter=AMR <基準> <T1c-1> -- src` で取り、形は写しの中身に当てる。
-//     src/index.html は変えていなくても全体を見る（AC-T1c-20 ③④）。リポジトリを省くとカレントディレクトリ。
+//     src/index.html は変えていなくても全体を見る（AC-T1c-20 ③④）。`/// <reference` の行は src の全部の .js・.mjs・.ts を見る
+//     （AC-T1c-20 ②）。リポジトリを省くとカレントディレクトリ。
+//   D-071 で T1a-5a（⓪ と SEC-01）が T1c-1 より先になったので、AC-T1c-20（E・F）は網と重なる確かめとして残す。
 //   node docs/qa/tools/dod_t1c1_forms.mjs --self-test <写しの根>
 //     下の CASES（当たる形と当たらない形）で、この道具が期待どおりに当たるかを確かめる。DoD で使う前に流す。
 //
@@ -23,7 +25,7 @@
 // JS の形は、scanJs のコメントを空白にした形に当てる（A・B の frames・C の Document・D は文字列も空白にした bare、
 // 添字のキーを見る B・C は文字列を残した code）。
 import path from 'node:path';
-import { readFileSync, existsSync } from 'node:fs';
+import { readFileSync, existsSync, readdirSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 
@@ -43,7 +45,7 @@ const JS_FORMS = [
   { label: 'A 純粋な層の .constructor(', view: 'bare', pure: true, re: /\.\s*constructor\s*(?:\?\.\s*)?\(/g },
   { label: 'B location の添字の遷移', view: 'code', re: new RegExp(String.raw`\blocation${KEY}(?:assign|replace)['"\x60]`, 'g') },
   { label: 'B 受け手の添字の open・location', view: 'code', re: new RegExp(String.raw`\b(?:window|self|globalThis|top|parent|defaultView|frames)${KEY}(?:open|location)['"\x60]`, 'g') },
-  { label: 'B frames.location・frames.open', view: 'bare', re: /\bframes\s*(?:\?\.)?\s*\.\s*(?:location|open)\b/g },
+  { label: 'B frames.location・frames.open', view: 'bare', re: /\bframes\s*(?:\?\.|\.)\s*(?:location|open)\b/g },
   { label: 'C ownerDocument の write・location・添字', view: 'code', re: /\bownerDocument\s*(?:(?:\?\.|\.)\s*(?:write|writeln|location)\b|(?:\?\.\s*)?\[)/g },
   { label: 'C Document.prototype.write', view: 'bare', re: /\bDocument\s*\.\s*prototype\s*\.\s*write/g },
   { label: 'D document.open(', view: 'bare', re: /\bdocument\s*(?:\?\.\s*|\.\s*)open\s*(?:\?\.\s*)?\(/g },
@@ -85,7 +87,7 @@ function checkTsc() {
 const CASES = [
   ['src/platform/x.calc.js', "// @ts-check\n/// <reference lib=\"dom\" />\nconst F = Function;\nexport const g = (f) => f.constructor('s');\nexport class A { c() { return new this.constructor(1); } }\nexport const h = (x) => x instanceof Function;\nexport const i = (o) => o.constructor?.(1);\n", 6],
   ['src/core/y.js', "// @ts-check\nexport class A { constructor(x) { this.x = x; } }\nexport const r = (o) => o.constructor === Object;\nexport const n = (o) => o.constructor.name;\nexport const t = (f) => typeof f === 'function';\nexport const s = 'Function と .constructor( は文字列の中';\n// Function はコメントの中\n", 0],
-  ['src/ui/x.js', "// @ts-check\nexport const ok = (f) => f instanceof Function;\nexport const a = (u) => location['assign'](u);\nexport const b = (u) => location?.['replace'](u);\nexport const c = (u) => window['open'](u);\nexport const d = (u) => { self['location'].href = u; };\nexport const e = (u) => { frames.location = u; };\nexport const f = (u) => frames.open(u);\nexport const g = (el, s) => el.ownerDocument.write(s);\nexport const h = (el, s) => el.ownerDocument?.write(s);\nexport const i = (el, s) => el.ownerDocument['write'](s);\nexport const j = (el, u) => { el.ownerDocument.location = u; };\nexport const j2 = (el, u) => { el.ownerDocument['location'] = u; };\nexport const k = (s) => Document.prototype.write.call(document, s);\nexport const l = (u) => document.open(u, '', '');\nexport const m = () => document?.open();\nexport const n = (u) => navigation.navigate(u);\nexport const o = (u) => navigation?.navigate(u);\nexport const p = (u) => globalThis[\"location\"].assign(u);\nexport const q = (u) => top[`open`](u);\n", 18],
+  ['src/ui/x.js', "// @ts-check\nexport const ok = (f) => f instanceof Function;\nexport const a = (u) => location['assign'](u);\nexport const b = (u) => location?.['replace'](u);\nexport const c = (u) => window['open'](u);\nexport const d = (u) => { self['location'].href = u; };\nexport const e = (u) => { frames.location = u; };\nexport const f = (u) => frames.open(u);\nexport const f2 = (u) => frames?.location?.assign(u);\nexport const f3 = (u) => frames?.open(u);\nexport const g = (el, s) => el.ownerDocument.write(s);\nexport const h = (el, s) => el.ownerDocument?.write(s);\nexport const i = (el, s) => el.ownerDocument['write'](s);\nexport const j = (el, u) => { el.ownerDocument.location = u; };\nexport const j2 = (el, u) => { el.ownerDocument['location'] = u; };\nexport const k = (s) => Document.prototype.write.call(document, s);\nexport const l = (u) => document.open(u, '', '');\nexport const m = () => document?.open();\nexport const n = (u) => navigation.navigate(u);\nexport const o = (u) => navigation?.navigate(u);\nexport const p = (u) => globalThis[\"location\"].assign(u);\nexport const q = (u) => top[`open`](u);\n", 20],
   ['src/ui/y.js', "// @ts-check\n// location['assign'](u) と document.open( はコメントの中\nexport const s = 'document.open( と navigation.navigate は文字列の中';\nexport const a = () => indexedDB.open('db', 1);\nexport const b = (kv) => kv['open'];\nexport const c = (d) => { d.open = true; };\nexport const e = (router, u) => router.navigate(u);\nexport const f = (kv, k, v) => kv.write(k, v);\nexport const g = (store, x) => store['write'](x);\nexport const h = '/// <reference lib=\"dom\" />';\nexport const i = (doc) => doc.title;\n", 0],
   ['src/types/globals.d.ts', '  /// <reference types="node" />\ndeclare const __BUILD_TIME__: string;\n', 1],
   ['src/index.html', '<!doctype html><html><head><meta title="x<!--y-->" http-equiv="refresh" content="0"></head><body><NoScript><p>x</p></NoScript><svg></svg><math></math><a title=\'x<b\' onclick="x()">a</a></body></html>\n', 5],
@@ -117,6 +119,14 @@ if (selfTest) {
     const file = path.join(root, rel);
     if (existsSync(file)) hits.push(...checkText(rel, readFileSync(file, 'utf8')));
   }
+  // AC-T1c-20 ②: src の全部の .js・.mjs・.ts（変えていないファイルも）
+  const walk = (rel) => readdirSync(path.join(root, rel), { withFileTypes: true }).flatMap((d) => (d.isDirectory() ? walk(`${rel}/${d.name}`) : [`${rel}/${d.name}`]));
+  const all = walk('src').filter((rel) => /\.(?:js|mjs|ts)$/.test(rel) && !targets.includes(rel));
+  for (const rel of all) {
+    const text = readFileSync(path.join(root, rel), 'utf8');
+    for (const m of text.matchAll(/^[ \t]*\/\/\/[ \t]*<reference\b/gm)) hits.push(`E /// <reference の行 | ${rel}:${lineOf(text, m.index)}`);
+  }
+  console.log(`E: /// <reference の行を src の .js・.mjs・.ts ${all.length + targets.filter((r) => /\.(?:js|mjs|ts)$/.test(r)).length} 件で見た`);
   hits.push(...checkTsc());
   for (const h of hits) console.log('当たり | ' + h);
   console.log(`計 ${hits.length} 件`);
