@@ -1894,3 +1894,7 @@
 - 追い: T1a-4 は LINT-05 も 1 形（style の属性値の中に閉じたコメント）で後退していた。1 行に 2 つのタグの件数（2 → 1）も後退していた。どちらも 5a で直ったので、DEF-005 に足して完了にした（defects v1.6）。登録簿は v0.9.10（QR-038・QR-025）。
 - T1c-1 の import の突き合わせは NG 0。b49f436 の impl_T1c-1.json の差分は import と N に触れないので、T1c-1 の DoR は通過のまま。
 - 残課題: T1c-1 の DoD までに dod_t1c1_forms.mjs に 2 つ足す。① D-071 の追記 (4) の「core の tsc の lib の集合が 57 から増えていない」。② テックリードの 16:02 の notes ⑧ の「src/index.html にイベント属性を書かない」（タグの読みで on… の属性）。
+
+## 2026-12-06 16:19 PMO（status.json 16:19:14）
+- status.json を 16:19:14 の版に: P1-34（T1a-5a）を完了（doneAt 16:15:52、DoD は 608acf8。レビュー b49f436、コミット fcdf7a7）、current を P1-25（T1c-1、0%、startedAt 16:15:52）に。DEF-005 の完了を P1-34・P1-33 の note に（欠陥なので課題は動かない）。D-071 の 16:05 の追記（1bc30d0: AC-T1c-20 は使わない、T1c-1 の DoD に lib の集合 57 の確かめを必須、SEC-01・BREAK-05 は T1a-5b ⑦・⑧）を P1-25・P1-35 の note に。P1-25 の note に起動の前の 3 つの答え待ちを書いた。
+- activity に 5 件（fcdf7a7、b49f436、1bc30d0、0624f0b・6a9e433、608acf8）。check_status は OK（完了 19、全体 28.4%、P1-A 30.0%、H/M/L = 5/11/2）。pmo.md の版の行と §3 を更新。ダッシュボード v19 の同期はサブPM。
