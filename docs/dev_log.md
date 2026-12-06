@@ -1998,3 +1998,16 @@
   - DET-06・SPEC-06: 03 の注と T4a。
   - SPEC-08: T2a。
 - 開発者の質問 4 つに答えた（§3.4）。次のセッションで T1_spec v0.9.19 に入れるもの（§4）。
+
+## 2026-12-06 21:41 開発者（臨時 dev-spec10。本人の最終回答の文をサブPM が入れた）
+- T1c-1 のコードレビューの直し（R-1・R-2）。メイン PM が 21:29 に 1 体で起動（ワークフローではない）。
+- SPEC-10（R-1）: src/app/selftest.js（648 行）の measureFps・renderSpikes・decodeAndShrink と FPS の定数、共有の reasonOf・failText・REASON_TEXT、型 RowState・Row・OnTap・Button・SelftestContext を、新しい src/app/selftestSpikes.js に移した（移しだけ。427 行と 237 行）。
+- AC-05 の一部（R-2）: test/e2e/platform.spec.mjs の hash32・checksum32 のループの前に、件数の下限（3・2）を足した。
+- 確かめ: E2E_PORT=5401 npm run check は緑、LINT-11 の警告 0、selftest.spec・platform.spec はゲートの 4 プロジェクトで合格。
+- 残りの課題: 型をどこに置くか（テックリードの判断）。コミットはまだ。最終回答の全文は docs/pm/archive/wf_80dba801-c9d/dev-spec10_T1c-1.md。
+
+## 2026-12-06 21:42 テックリード（T1c-1 の R-1・R-2 の直しを確かめて承認）
+- dev-spec10 の直しを確かめた。selftest.js は 427 行、新しい selftestSpikes.js は 237 行。platform.spec.mjs に件数の下限を 2 行足した。原本と空でない行を数で突き合わせ、変わったのは export の語・import・型の別名・コメントだけ（移しだけ）であることを見た。作業ツリーで tsc web と LINT-07・LINT-11 が合格した。開発者の npm run check は exit 0。
+- 型 5 つを selftestSpikes.js に置いた形は受ける（型の循環なし）。T4a で SelftestContext を selftest.js に戻し、スパイクには SpikeContext を渡す（low。レビュー §3.2・§6）。
+- 判定を「承認」に変えた（code_T1c-1 §1・§6）。コミットの範囲は 34＋1 ファイル。
+- 21:29 の節の見出しは、前の連絡で 21:37 と書いたが、実際の 21:29 に直してある。

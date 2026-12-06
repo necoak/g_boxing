@@ -3,4 +3,4 @@
 
 import { boot } from './app/boot.js';
 
-boot(document);
+boot(document, window);

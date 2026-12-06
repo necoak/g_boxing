@@ -4,10 +4,12 @@
 // 出力はすべて一時フォルダに書く（リポジトリの dist/ には触らない）。期待のハッシュは、実装と別の道具（openssl）で
 // 出した literal か、dist のバイト列から node:crypto で直接計算した値にする（同じ関数で期待値を作らない。BREAK-02・12）。
 
-import { before, describe, test } from 'node:test';
+import { after, before, describe, test } from 'node:test';
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
+import { rmSync } from 'node:fs';
 import path from 'node:path';
 import {
   BuildError,
@@ -15,16 +17,18 @@ import {
   assembleHtml,
   build,
   escapeInlineScript,
+  formatReport,
   inlineScriptsWithCsp,
   makeCsp,
   normalizeEol,
   resolveBuildTime,
+  runGitWith,
   summarizeMetafiles,
 } from '../../tools/build.mjs';
 import { CSP_TEMPLATES, checkDist, checkDistHtml, expectedCsp, sha256Base64 } from '../../tools/check_dist.mjs';
 import { sizeBudgetFor } from '../../tools/budget.mjs';
 import { makeIcons } from '../../tools/icon.mjs';
-import { copyProject, useTempDirs } from './helpers.js';
+import { REPO_ROOT, copyProject, useTempDirs } from './helpers.js';
 
 /** 決まった buildTime（1970-01-02T00:00:00Z）。 */
 const ENV = Object.freeze({ SOURCE_DATE_EPOCH: '86400' });
@@ -218,18 +222,35 @@ describe('build: buildTime（03 §10.2）', () => {
     });
   });
 
-  test('SOURCE_DATE_EPOCH が無い・空なら最後のコミットの時刻', () => {
+  test('SOURCE_DATE_EPOCH が無い・空なら、根で git log -1 --format=%ct -- . を実行した時刻（AC-T1c-16 ②）', () => {
     const expected = { iso: '1970-01-02T00:00:00.000Z', source: 'git' };
-    assert.deepEqual(resolveBuildTime({ root: '.', env: {}, runGit: gitOk }), expected);
+    /** @type {[string[], string][]} */
+    const calls = [];
+    /** @type {import('../../tools/build.mjs').RunGit} */
+    const spy = (args, cwd) => (calls.push([args, cwd]), gitOk(args, cwd));
+    assert.deepEqual(resolveBuildTime({ root: 'R', env: {}, runGit: spy }), expected);
     assert.deepEqual(resolveBuildTime({ root: '.', env: { SOURCE_DATE_EPOCH: '' }, runGit: gitOk }), expected);
+    assert.deepEqual(calls, [[['log', '-1', '--format=%ct', '--', '.'], 'R']]);
   });
 
-  test('どちらも無いときは今の時刻を使わずに BuildError', () => {
-    assert.throws(() => resolveBuildTime({ root: '.', env: {}, runGit: gitFail }), (e) => {
-      assert.ok(e instanceof BuildError);
-      assert.match(e.message, /SOURCE_DATE_EPOCH/);
-      return true;
+  test('どちらも無い（git が失敗・出力が空）ときは今の時刻を使わずに 0 で none（AC-T1c-16 ③。T1a の BuildError から変更）', () => {
+    const none = { iso: '1970-01-01T00:00:00.000Z', source: 'none' };
+    const outs = [gitFail([], '.'), { status: 0, stdout: '\n', stderr: '' }, { status: null, stdout: '', stderr: 'x' }];
+    for (const out of outs) assert.deepEqual(resolveBuildTime({ root: '.', env: {}, runGit: () => out }), none);
+  });
+
+  test("none のときだけ、ビルドの表示に警告の行が出る（AC-T1c-16 ③）", () => {
+    const report = /** @type {any} 表示に使う項目だけ */ ({
+      dev: false,
+      buildTime: '1970-01-01T00:00:00.000Z',
+      buildTimeSource: 'none',
+      versions: { node: 'v', esbuild: 'e', zlib: 'z' },
+      dist: { rawBytes: 1, gzipBytes: 1, sha256: 's' },
+      budget: { phase: 1, verdict: 'ok', findings: [] },
+      modules: [],
     });
+    assert.match(formatReport(report, 'dist'), /^ {2}警告: buildTime を決められなかった/m);
+    assert.doesNotMatch(formatReport({ ...report, buildTimeSource: 'git' }, 'dist'), /警告/);
   });
 
   test('SOURCE_DATE_EPOCH が整数の秒でない（負・小数・文字）と BuildError', () => {
@@ -287,6 +308,14 @@ describe('build: ビルドの全体（一時フォルダに出す）', () => {
     const second = await build({ env: ENV, icons: ICONS });
     assert.equal(second.report.dist.sha256, first.report.dist.sha256);
     assert.equal(second.html, first.html);
+  });
+
+  test('SOURCE_DATE_EPOCH を変えると dist の SHA-256 が変わり、buildTime の文字列が dist に入る（define が効く。AC-T1c-16 (a)）', async () => {
+    const other = await build({ env: { SOURCE_DATE_EPOCH: '172800' }, icons: ICONS });
+    assert.notEqual(other.report.dist.sha256, first.report.dist.sha256);
+    assert.ok(first.html.includes('1970-01-02T00:00:00.000Z'));
+    assert.ok(other.html.includes('1970-01-03T00:00:00.000Z'));
+    assert.ok(!other.html.includes('1970-01-02T00:00:00.000Z'));
   });
 
   test('アイコンを渡さなくても（makeIcons を中で呼んでも）同じ dist になる', async () => {
@@ -428,6 +457,57 @@ function makeChildDir(parent, name) {
   mkdirSync(dir, { recursive: true });
   return dir;
 }
+
+// (b)(c) は out/test/ の下に一意の名前で作る（repo は入れ子の使い捨てのリポジトリ、loose は g_boxing の中の .git の無い
+// コピー。SEC-07）。git は GIT_ で始まる変数を外し、add の前に .git が repo のものかを確かめる（SEC-02・DET-03）。
+// 利用者の git の設定（署名・改行の変換・名前）を読まず、コミットの時刻を 1767323045 秒に固定する。
+describe('build: buildTime の git の道と none の道（使い捨ての git のリポジトリ。AC-T1c-16 (b)(c)）', () => {
+  let [base, repo] = ['', ''];
+  before(() => {
+    mkdirSync(path.join(REPO_ROOT, 'out', 'test'), { recursive: true });
+    base = mkdtempSync(path.join(REPO_ROOT, 'out', 'test', 'buildtime-'));
+    repo = path.join(base, 'repo');
+    const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => !/^GIT_/i.test(key)));
+    Object.assign(env, { GIT_CONFIG_GLOBAL: path.join(base, 'no-gitconfig'), GIT_CONFIG_NOSYSTEM: '1' });
+    Object.assign(env, { GIT_AUTHOR_DATE: '1767323045 +0000', GIT_COMMITTER_DATE: '1767323045 +0000' });
+    const opts = ['-c', 'user.name=ringline-test', '-c', 'user.email=t@example.invalid', '-c', 'commit.gpgsign=false'];
+    const git = (/** @type {string[]} */ a) => spawnSync('git', [...opts, ...a], { cwd: repo, env, encoding: 'utf8' });
+    copyProject(path.join(repo, 'app'));
+    copyProject(path.join(base, 'loose')); // コミットしない
+    assert.equal(git(['-c', 'init.defaultBranch=main', 'init', '-q']).status, 0);
+    const gitDir = path.resolve(git(['rev-parse', '--absolute-git-dir']).stdout.trim());
+    assert.equal(gitDir.toLowerCase(), path.join(repo, '.git').toLowerCase(), '使い捨ての .git だけに書く');
+    for (const r of [git(['add', 'app']), git(['commit', '-q', '-m', 'test'])]) assert.equal(r.status, 0, r.stderr);
+  });
+  after(() => rmSync(base, { recursive: true, force: true }));
+
+  test('コミットのある使い捨てのリポジトリで 2 回ビルドすると、SHA-256 と buildTime（git・手で換算）が一致（(b)）', async () => {
+    const one = await build({ root: path.join(repo, 'app'), env: {}, icons: ICONS });
+    const two = await build({ root: path.join(repo, 'app'), env: {}, icons: ICONS });
+    // 1767323045 秒 = 2026-01-02 03:04:05 UTC（20455 日と 11045 秒）
+    assert.deepEqual([one.report.buildTimeSource, one.report.buildTime], ['git', '2026-01-02T03:04:05.000Z']);
+    assert.equal(two.report.dist.sha256, one.report.dist.sha256);
+    assert.ok(one.html.includes('2026-01-02T03:04:05.000Z'));
+  });
+
+  test('外側のリポジトリ（g_boxing の無視される out/）の中の .git の無いコピーは none で 0（(c)）', async () => {
+    const loose = await build({ root: path.join(base, 'loose'), env: {}, icons: ICONS });
+    assert.deepEqual([loose.report.buildTimeSource, loose.report.buildTime], ['none', '1970-01-01T00:00:00.000Z']);
+    assert.ok(!loose.html.includes('2026-01-02T03:04:05.000Z'));
+  });
+
+  test('GIT_DIR が別の .git を指しても、根から見つかる .git だけを見る（既定の runGit も。SEC-02・DET-03）', () => {
+    const run = (/** @type {string} */ root, /** @type {string} */ GIT_DIR) =>
+      resolveBuildTime({ root, env: {}, runGit: runGitWith({ ...process.env, GIT_DIR }) });
+    assert.deepEqual(run(path.join(base, 'loose'), path.join(repo, '.git')).source, 'none');
+    assert.deepEqual(run(path.join(repo, 'app'), path.join(base, 'no', '.git')).iso, '2026-01-02T03:04:05.000Z');
+    const code = `import('${new URL('../../tools/build.mjs', import.meta.url)}')` +
+      '.then((m) => process.stdout.write(m.resolveBuildTime({ root: process.argv[1], env: {} }).source))';
+    const env = { ...process.env, GIT_DIR: path.join(repo, '.git') };
+    const child = spawnSync(process.execPath, ['-e', code, path.join(base, 'loose')], { env, encoding: 'utf8' });
+    assert.equal(child.stdout, 'none', child.stderr);
+  });
+});
 
 describe('build: 出力先の守り（何も消す前に確かめる。AC-01・SPEC-01）', () => {
   const tempDir = useTempDirs('ringline-build-out-');

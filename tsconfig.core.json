@@ -19,7 +19,8 @@
     "src/core/**/*.js",
     "src/match/**/*.js",
     "src/portrait/**/*.js",
-    "src/**/*.calc.js"
+    "src/**/*.calc.js",
+    "src/types/globals.d.ts"
   ],
   "exclude": ["src/portrait/render.js"]
 }

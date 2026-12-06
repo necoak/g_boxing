@@ -10,6 +10,8 @@
 // fetch し、route が止めて reject になることを見る（route を外すと resolved になり、この試験が落ちる）。
 // resource の網（AC-04）: Chromium は止めた画像も resource のエントリに残すので expectCaught で確かめる。WebKit は
 // 止めた要求をエントリに残さないので tolerate にする。
+// WebRTC の網（AC-T1c-17）: ページの中で new RTCPeerConnection() を呼ぶと、網の差し替えた関数が記録して投げる。投げた例外は
+// ページの中で捕まえる（試験が落ちる理由を網の記録だけにするため）。CSP の connect-src は WebRTC を止めない。
 
 import { expect, test, waitForMark } from './fixtures.mjs';
 
@@ -52,6 +54,20 @@ const OPEN_WEBSOCKET = `new Promise((resolve) => {
   ws.onclose = () => resolve('close');
   ws.onopen = () => resolve('open');
 })`;
+
+/** WebRTC の入口を呼ぶ（網が差し替えていれば投げるので、捕まえて結果だけを返す）。 */
+const CALL_WEBRTC = `(() => {
+  const out = [];
+  for (const make of [() => new RTCPeerConnection(), () => new webkitRTCPeerConnection(), () => new RTCDataChannel()]) {
+    try {
+      make();
+      out.push('created');
+    } catch (e) {
+      out.push(String(e && e.message));
+    }
+  }
+  return out;
+})()`;
 
 /**
  * アプリを開いて起動を待つ。
@@ -160,5 +176,60 @@ test.describe('網: CSP 違反・pageerror・console の error（本物の dist 
     test.fail();
     await openApp(page, appUrl);
     await page.evaluate("console.error('壊し試験の console.error')");
+  });
+});
+
+test.describe('網: WebRTC（AC-T1c-17。本物の dist のまま）', () => {
+  test('確かめ: RTCPeerConnection・webkitRTCPeerConnection・RTCDataChannel の呼び出しを記録し、作らせない', async ({
+    page,
+    appUrl,
+    guard,
+  }) => {
+    guard.expectCaught('webrtc', /^RTCPeerConnection$/);
+    guard.expectCaught('webrtc', /^webkitRTCPeerConnection$/);
+    guard.expectCaught('webrtc', /^RTCDataChannel$/);
+    await openApp(page, appUrl);
+    expect(await page.evaluate(CALL_WEBRTC)).toEqual([
+      'E2E の網: RTCPeerConnection は使わない',
+      'E2E の網: webkitRTCPeerConnection は使わない',
+      'E2E の網: RTCDataChannel は使わない',
+    ]);
+  });
+
+  test('壊し試験: ページの中で new RTCPeerConnection() を呼ぶとテストが落ちる', async ({ page, appUrl }) => {
+    test.fail();
+    await openApp(page, appUrl);
+    await page.evaluate("(() => { try { new RTCPeerConnection(); } catch { /* 網が投げる。落とすのは網の記録 */ } })()");
+  });
+
+  // 記録は呼ばれたときに Node の側へ送る（文書ごとの記録だけだと、読み直しと子の文書の分が網に届かない。SEC-01）
+  test('壊し試験: 捕まえた後にページを読み直しても、テストが落ちる', async ({ page, appUrl }) => {
+    test.fail();
+    await openApp(page, appUrl);
+    await page.evaluate("(() => { try { new RTCPeerConnection(); } catch { /* 網が投げる */ } })()");
+    await page.reload();
+    await waitForMark(page, 'app:ready');
+  });
+
+  test('壊し試験: about:blank の iframe の中で呼んで捕まえても、テストが落ちる', async ({ page, appUrl }) => {
+    test.fail();
+    await openApp(page, appUrl);
+    await page.evaluate(`(() => {
+      const f = document.body.appendChild(document.createElement('iframe'));
+      try { new f.contentWindow.RTCPeerConnection(); } catch { /* 網が投げる */ }
+    })()`);
+  });
+
+  test('確かめ: 読み直しの前の呼び出しと iframe の中の呼び出しを、両方とも記録する', async ({ page, appUrl, guard }) => {
+    guard.expectCaught('webrtc', /^RTCPeerConnection$/);
+    guard.expectCaught('webrtc', /^RTCDataChannel$/);
+    await openApp(page, appUrl);
+    await page.evaluate("(() => { try { new RTCPeerConnection(); } catch { /* 網が投げる */ } })()");
+    await page.reload();
+    await waitForMark(page, 'app:ready');
+    await page.evaluate(`(() => {
+      const f = document.body.appendChild(document.createElement('iframe'));
+      try { new f.contentWindow.RTCDataChannel(); } catch { /* 網が投げる */ }
+    })()`);
   });
 });

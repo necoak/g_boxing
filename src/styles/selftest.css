@@ -1,0 +1,96 @@
+/* 自己診断 ?selftest=1 の画面（T1_spec §3.4。DOM だけの 1 画面。スクリーンショットで報告するので、文字を詰めて 1 画面に多く出す）。
+   色は base.css の仮の色。行の状態は data-state（ok・ng・info・na・todo・pending）で色と記号を変える（色だけに頼らない）。 */
+
+.selftest {
+  width: min(100%, 720px);
+  margin: 0 auto;
+  padding: 12px 12px 32px;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.st-title {
+  margin: 0 0 4px;
+  font-size: 20px;
+}
+
+.st-heading {
+  margin: 16px 0 4px;
+  font-size: 15px;
+  border-bottom: 1px solid var(--text-2);
+}
+
+.st-note {
+  margin: 4px 0;
+  color: var(--text-2);
+  overflow-wrap: anywhere;
+}
+
+.st-row {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: 8px;
+  padding: 2px 0;
+  border-bottom: 1px solid rgba(180, 188, 203, 0.2);
+}
+
+.st-label,
+.st-value {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.st-label {
+  color: var(--text-2);
+}
+
+.st-row[data-state='ok'] .st-value::before {
+  content: '○ ';
+  color: #6fd08c;
+}
+
+.st-row[data-state='ng'] .st-value {
+  color: #ff8a80;
+}
+
+.st-row[data-state='ng'] .st-value::before {
+  content: '× ';
+}
+
+.st-row[data-state='na'] .st-value,
+.st-row[data-state='todo'] .st-value,
+.st-row[data-state='pending'] .st-value {
+  color: var(--text-2);
+}
+
+.st-button {
+  min-height: 44px;
+  margin: 6px 8px 2px 0;
+  padding: 8px 12px;
+  font: inherit;
+  color: var(--text-1);
+  background: rgba(242, 244, 248, 0.12);
+  border: 1px solid var(--text-2);
+  border-radius: 8px;
+}
+
+.st-canvas {
+  display: block;
+  width: min(100%, 320px);
+  height: 80px;
+  margin-top: 6px;
+}
+
+.st-export {
+  display: block;
+  width: 100%;
+  margin-top: 6px;
+  font-family: ui-monospace, monospace;
+  font-size: 12px;
+}
+
+.selftest input {
+  display: block;
+  max-width: 100%;
+  margin-top: 6px;
+}

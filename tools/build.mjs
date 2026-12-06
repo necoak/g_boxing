@@ -12,7 +12,8 @@
 //   --out <dir>                             出力先（既定は dist。--dev のときは out/dev）
 //
 // 決定性: 読み込んだ文字列の改行は LF に直し（.gitattributes と二重に守る）、buildTime は SOURCE_DATE_EPOCH、
-// 無ければ最後のコミットの時刻（03 §10.2）。どちらも無いときは今の時刻を使わずに止める。
+// 無ければ根の下を変えた最後のコミットの時刻（03 §10.2）。どちらも無いときは今の時刻を使わずに 0（1970-01-01）にし、
+// 表示に警告を出す（AC-T1c-16）。buildTime は define の __BUILD_TIME__ で dist に埋める（読むのは src/config/build_info.js）。
 
 import * as esbuild from 'esbuild';
 import { spawnSync } from 'node:child_process';
@@ -134,36 +135,42 @@ export function inlineScriptsWithCsp(js, { isDev }) {
  * @typedef {(args: string[], cwd: string) => {status: number | null, stdout: string, stderr: string}} RunGit
  */
 
-/** @type {RunGit} */
-export function runGitDefault(args, cwd) {
-  const r = spawnSync('git', args, { cwd, encoding: 'utf8', windowsHide: true });
-  return {
-    status: r.error ? null : r.status,
-    stdout: r.stdout ?? '',
-    stderr: r.error ? String(r.error) : (r.stderr ?? ''),
+/**
+ * git を動かす関数を作る（GIT_ で始まる変数〔フックの中の GIT_DIR など〕を外し、cwd の .git だけを見る。SEC-02・DET-03）。
+ * @param {Record<string, string | undefined>} baseEnv
+ * @returns {RunGit}
+ */
+export function runGitWith(baseEnv) {
+  const env = Object.fromEntries(Object.entries(baseEnv).filter(([key]) => !/^GIT_/i.test(key)));
+  return (args, cwd) => {
+    const r = spawnSync('git', args, { cwd, env, encoding: 'utf8', windowsHide: true });
+    const stderr = r.error ? String(r.error) : (r.stderr ?? '');
+    return { status: r.error ? null : r.status, stdout: r.stdout ?? '', stderr };
   };
 }
 
+/** @typedef {'SOURCE_DATE_EPOCH' | 'git' | 'none'} BuildTimeSource buildTime の出どころ（none は 0 にしたとき） */
+/** どちらも無いときの buildTime（0 秒。今の時刻にすると同じソースから同じ dist ができなくなるため。AC-T1c-16）。 */
+export const BUILD_TIME_NONE_ISO = '1970-01-01T00:00:00.000Z';
+const BUILD_TIME_NONE_WARNING = '  警告: buildTime を決められなかった（SOURCE_DATE_EPOCH も根の下を変えたコミットも無い）。' +
+  '0（1970-01-01）を埋めた。SOURCE_DATE_EPOCH を指定するか、コミットのある git のリポジトリの中でビルドする';
+
 /**
- * buildTime を決める（03 §10.2）: SOURCE_DATE_EPOCH（整数の秒）か、無ければ最後のコミットの時刻。
- * どちらも無いときは BuildError（今の時刻にすると同じソースから同じ dist ができなくなるため）。
+ * buildTime を決める（03 §10.2、AC-T1c-16）: ① SOURCE_DATE_EPOCH（整数の秒）② 無ければ、根で実行した
+ * git log -1 --format=%ct -- .（根の下を変えた最後のコミット。外側のリポジトリの時刻を拾わない）③ どちらも無ければ 0
+ * （source は 'none'。表示の警告は formatReport）。SOURCE_DATE_EPOCH が整数の秒でなければ BuildError。
  * @param {{root: string, env: Record<string, string | undefined>, runGit?: RunGit}} options
- * @returns {{iso: string, source: 'SOURCE_DATE_EPOCH' | 'git'}}
+ * @returns {{iso: string, source: BuildTimeSource}}
  */
-export function resolveBuildTime({ root, env, runGit = runGitDefault }) {
+export function resolveBuildTime({ root, env, runGit = runGitWith(process.env) }) {
   const raw = env.SOURCE_DATE_EPOCH;
   if (raw !== undefined && raw !== '') {
     if (!/^\d{1,12}$/.test(raw)) throw new BuildError(`SOURCE_DATE_EPOCH が 0 以上の整数の秒でない: ${raw}`);
     return { iso: new Date(Number(raw) * 1000).toISOString(), source: 'SOURCE_DATE_EPOCH' };
   }
-  const r = runGit(['log', '-1', '--format=%ct'], root);
+  const r = runGit(['log', '-1', '--format=%ct', '--', '.'], root);
   const out = r.status === 0 ? r.stdout.trim() : '';
-  if (!/^\d+$/.test(out)) {
-    throw new BuildError(
-      'buildTime を決められない: SOURCE_DATE_EPOCH が無く、git の最後のコミットの時刻も読めない' +
-        `（${r.stderr.trim() || 'git の出力が空'}）。SOURCE_DATE_EPOCH を指定するか、コミットのある git のリポジトリの中でビルドする`,
-    );
-  }
+  if (!/^\d{1,12}$/.test(out)) return { iso: BUILD_TIME_NONE_ISO, source: 'none' };
   return { iso: new Date(Number(out) * 1000).toISOString(), source: 'git' };
 }
 
@@ -438,7 +445,7 @@ function prepareOutDir(outDir, root) {
  * @property {number} phase
  * @property {boolean} dev  開発のビルドか（build-report.json の項目の名前。--dev の旗にそろえて is を付けない）
  * @property {string} buildTime
- * @property {'SOURCE_DATE_EPOCH' | 'git'} buildTimeSource
+ * @property {BuildTimeSource} buildTimeSource
  * @property {{node: string, esbuild: string, zlib: string}} versions  同じ dist を作り直すための版（AC-T1a-05）
  * @property {{file: string, sha256: string, rawBytes: number, gzipBytes: number}} dist
  * @property {{phase: number, rawWarnBytes: number, rawFailBytes: number, gzipFailBytes: number,
@@ -540,17 +547,19 @@ export function parseBuildArgs(argv) {
 }
 
 /**
- * ビルドの結果を短く表示する（guidelines §1.1: モジュールの大きさの上位 20 件）。
+ * ビルドの結果を短く表示する（guidelines §1.1: モジュールの大きさの上位 20 件）。buildTime を決められず 0 にしたときは
+ * 警告の行を足す（AC-T1c-16）。
  * @param {BuildReport} report
  * @param {string} outDir
  * @returns {string}
  */
-function formatReport(report, outDir) {
+export function formatReport(report, outDir) {
   const lines = [
     `ビルド完了（${report.dev ? '開発' : '本番'}）: ${path.join(outDir, DIST_HTML)}`,
     `  大きさ ${report.dist.rawBytes} バイト（gzip ${report.dist.gzipBytes}）  SHA-256 ${report.dist.sha256}`,
     `  buildTime ${report.buildTime}（${report.buildTimeSource}）  ` +
       `Node ${report.versions.node}・esbuild ${report.versions.esbuild}・zlib ${report.versions.zlib}`,
+    ...(report.buildTimeSource === 'none' ? [BUILD_TIME_NONE_WARNING] : []),
     `  サイズ予算（Phase${report.budget.phase}）: ${report.budget.verdict}`,
     ...report.budget.findings.map((f) => `    - ${f.level}: ${f.message}`),
     '  モジュールの大きさの上位:',

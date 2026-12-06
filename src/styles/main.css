@@ -1,2 +1,3 @@
 /* スタイルの集約（03 §1.3）。esbuild が @import をまとめて 1 本にする。tokens.css・layout.css などは T4 で足す。 */
 @import './base.css';
+@import './selftest.css';

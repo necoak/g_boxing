@@ -5,8 +5,12 @@
 //      その文書 1 つだけ。同じオリジンの別のファイルも外部として数える。AC-05）・data:・blob: 以外の要求を止めて（abort）
 //      記録する ② page.on('request')・page.on('websocket')（WebSocket は routeWebSocket で横取りして記録し、つながずに
 //      閉じる） ③ console の error・pageerror
-//   ④ CSP 違反（T1a は page.addInitScript で securitypolicyviolation を拾う。T1c で __game.errors() に切り替える）
+//   ④ CSP 違反（T1c-1 から、アプリの __game.errors() の kind 'csp' を終わりに読む。読めなければそれも記録。AC-T1c-01）
 //   ⑤ 終わりに performance.getEntriesByType('resource') に外部の URL が無いこと
+//   ⑥ WebRTC（T1c-1。AC-T1c-17。CSP の connect-src は WebRTC を止めないため）: context.addInitScript で RTCPeerConnection・
+//      webkitRTCPeerConnection・RTCDataChannel を「呼ばれたら記録して投げる」関数に差し替える（全部の枠・全部の文書・
+//      ポップアップに効く）。記録は呼ばれたときに context.exposeBinding で Node の側へ送る（読み直しの前の文書と、子の
+//      文書の呼び出しも落とさない。SEC-01）。送る口が無い枠では、その文書の配列に残し、終わりに主の文書の分を読む
 // わざと網に掛ける試験（test/e2e/fixtures.spec.mjs）は guard.expectCaught で「この網がこれを捕まえたはず」を宣言する
 // （捕まえていなければ落ちる）。guard.tolerate は、その試験の副作用（止めた要求のコンソールの誤りなど）だけを許す。
 // page.evaluate に渡すブラウザの中の処理は文字列で書く（tsconfig.node は DOM の型を持たないため。guidelines §5.4）。
@@ -27,6 +31,7 @@ export const GUARD_CATEGORIES = Object.freeze({
   pageerror: 'pageerror（捕まえていない例外）',
   csp: 'CSP 違反',
   resource: 'resource に外部の URL',
+  webrtc: 'WebRTC の呼び出し',
 });
 
 /** @typedef {keyof typeof GUARD_CATEGORIES} GuardCategory */
@@ -39,20 +44,47 @@ export const GUARD_CATEGORIES = Object.freeze({
  * @property {(category: GuardCategory, pattern: RegExp) => void} tolerate      これは許す（無くてもよい）
  */
 
-/** ページの中で CSP 違反を拾う（文書ごとに最初に動く）。 */
-const CSP_RECORDER = `(() => {
-  const list = [];
-  Object.defineProperty(window, '__e2eCspViolations', { value: list });
-  document.addEventListener('securitypolicyviolation', (e) => {
-    list.push((e.effectiveDirective || e.violatedDirective) + ' ' + (e.blockedURI || ''));
-  }, true);
+/** 罠から Node の側へ記録を送る口の名前（context.exposeBinding。⑥）。 */
+const RTC_REPORT_BINDING = '__e2eRtcReport';
+
+/**
+ * WebRTC の入口を「呼ばれたら記録して投げる」関数に差し替える（文書ごと・枠ごとに最初に動く。⑥）。記録は Node の側へ
+ * すぐに送る（送る口が無ければ、その文書の配列に残す）。
+ */
+const RTC_TRAP = `(() => {
+  const calls = [];
+  Object.defineProperty(window, '__e2eRtcCalls', { value: calls });
+  for (const name of ['RTCPeerConnection', 'webkitRTCPeerConnection', 'RTCDataChannel']) {
+    const trap = function () {
+      const report = window.${RTC_REPORT_BINDING};
+      if (typeof report === 'function') report(name);
+      else calls.push(name);
+      throw new Error('E2E の網: ' + name + ' は使わない');
+    };
+    Object.defineProperty(window, name, { value: trap, configurable: true, writable: true });
+  }
 })();`;
 
-/** 終わりに読むページの側の記録。 */
-const READ_PAGE_SIDE = `new Promise((resolve) => setTimeout(() => resolve({
-  csp: Array.isArray(window.__e2eCspViolations) ? window.__e2eCspViolations.slice() : ['（CSP の記録係が動いていない）'],
-  resources: performance.getEntriesByType('resource').map((e) => e.name),
-}), 0))`;
+/**
+ * 終わりに読むページの側の記録。CSP 違反はアプリの __game.errors() の kind 'csp'（message は「<directive> <blockedURI>」）。
+ * __game が無い・errors が投げるときは、それ自体を CSP の網の記録にする（黙って 0 件にしない）。
+ */
+const READ_PAGE_SIDE = `new Promise((resolve) => setTimeout(() => {
+  let csp;
+  try {
+    const game = window.__game;
+    csp = game && typeof game.errors === 'function'
+      ? game.errors().filter((e) => e.kind === 'csp').map((e) => e.message)
+      : ['（__game.errors() が読めない）'];
+  } catch (e) {
+    csp = ['（__game.errors() が投げた: ' + e + '）'];
+  }
+  resolve({
+    csp,
+    rtc: Array.isArray(window.__e2eRtcCalls) ? window.__e2eRtcCalls.slice() : ['（WebRTC の網が動いていない）'],
+    resources: performance.getEntriesByType('resource').map((e) => e.name),
+  });
+}, 0))`;
 
 /**
  * 止めずに通してよい URL か（配信元の文書・data:・blob: だけ。03 §11.4 ①・guidelines §4.1 N3 ①）。
@@ -102,7 +134,7 @@ const fixtures = {
   guard: [
     async ({ page, baseURL, appUrl }, use) => {
       /** @type {Record<GuardCategory, string[]>} */
-      const records = { external: [], websocket: [], console: [], pageerror: [], csp: [], resource: [] };
+      const records = { external: [], websocket: [], console: [], pageerror: [], csp: [], resource: [], webrtc: [] };
       /** @type {{category: GuardCategory, pattern: RegExp, required: boolean}[]} */
       const declared = [];
       const documentUrl = documentUrlOf(appUrl, baseURL);
@@ -136,7 +168,11 @@ const fixtures = {
         if (msg.type() === 'error') records.console.push(`${msg.text()} @ ${msg.location().url}`);
       });
       page.on('pageerror', (err) => records.pageerror.push(err.message));
-      await page.addInitScript(CSP_RECORDER);
+      // 送る口は罠より先に置く（全部の枠に生える）。罠は context に入れ、子の枠・ポップアップにも効かせる
+      await page.context().exposeBinding(RTC_REPORT_BINDING, (_source, /** @type {unknown} */ name) => {
+        records.webrtc.push(String(name));
+      });
+      await page.context().addInitScript(RTC_TRAP);
 
       await use({
         records,
@@ -144,11 +180,12 @@ const fixtures = {
         tolerate: (category, pattern) => declared.push({ category, pattern, required: false }),
       });
 
-      // 終わりの検査: ページの側の記録（CSP 違反・resource）を読む。about:blank のままなら読まない
+      // 終わりの検査: ページの側の記録（CSP 違反・WebRTC・resource）を読む。about:blank のままなら読まない
       if (!page.isClosed() && page.url() !== 'about:blank') {
-        /** @type {{csp: string[], resources: string[]}} */
+        /** @type {{csp: string[], rtc: string[], resources: string[]}} */
         const side = await page.evaluate(READ_PAGE_SIDE);
         records.csp.push(...side.csp);
+        records.webrtc.push(...side.rtc);
         records.resource.push(...side.resources.filter((u) => !allowed(u)));
       }
       /** @type {string[]} */
@@ -164,7 +201,7 @@ const fixtures = {
       for (const key of /** @type {GuardCategory[]} */ (Object.keys(records))) {
         for (const item of records[key]) problems.push(`${GUARD_CATEGORIES[key]}: ${item}`);
       }
-      expect(problems, '共通フィクスチャの網（外部要求・WebSocket・console の error・pageerror・CSP 違反・外部の resource は 0 件）').toEqual(
+      expect(problems, '共通フィクスチャの網（外部要求・WebSocket・console の error・pageerror・CSP 違反・外部の resource・WebRTC は 0 件）').toEqual(
         [],
       );
     },
