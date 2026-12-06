@@ -1,6 +1,6 @@
 # tech-lead（テックリード）引継書
 
-バージョン: v1.1 / 最終更新: 2026-12-04 07:10 / 記入者: tech-lead
+バージョン: v1.2 / 最終更新: 2026-12-06 22:04 / 記入者: tech-lead
 **このファイルだけを読めば、次のセッションで同じ役割を同じ状態から再開できるように書く**（会話の記憶は引き継がれない）。
 
 ## 1. 再起動用の指示（あなたは誰か）
@@ -25,7 +25,7 @@
 2. `CLAUDE.md`（全ロール共通ルール・連絡経路）
 3. `docs/05_process.md` §4（品質保証）・§5（技術判断の委譲）・§6（サブPM ほか）
 4. `docs/07_phase_plan.md`（フェーズ＝セッション。P1-A・P1-B・P1-C の範囲と区切り点）
-5. `docs/tech/guidelines.md`（技術指針。自分が持ち主。v1.3＋追補 2。変更履歴の最終行を見る）
+5. `docs/tech/guidelines.md`（技術指針。自分が持ち主。v1.7＋追補 4 の追い 4。変更履歴の最終行を見る。§4.9 の網の物差しと既知の見逃しの類 A〜G は必ず）
 6. `docs/tech/adr/README.md` と ADR-0001〜0015（特に ADR-0014〔オート・Android〕と ADR-0015〔保存の安全〕は追補まで読む）
 7. `docs/03_tech_design.md` v1.2（G0 の修正込み。§0〜§2・§5.1・§9・§11・§12 は必ず。末尾の変更履歴〔§16 の後の番号なしの節〕の最後の数行で直近の変更が分かる）
 8. `docs/decision_log.md` の最後の 30 行（ID 体系: D=メイン PM、S=サブPM、T=TL の転記。D-062 が G0 合格）
@@ -34,9 +34,29 @@
 11. `docs/00_requirements.md` の末尾「前提確認 P0-8a」（D-043）
 12. `docs/pmo/status.json`（`meta.currentStepId` で今のステップ）、`docs/pmo/pm_inbox.md`、`docs/pmo/issues.md`（担当の課題）
 12a. **`docs/qa/dor_backlog.md`**（§1 P1-A・§3 P1-C・§4。各タスク仕様に入れる行の正本。tech-lead-04）と `docs/tech/tasks/`（P1-A のタスク分割・各タスク仕様）
+12b. **P1-A の今のタスクの資料**: `docs/tech/tasks/T1_spec.md`（§1.1 の T1a-5b、§1.2 の AC-T1a-19、変更履歴の最後の数行）、`docs/tech/reviews/code_T1c-1_2026-12-06.md`（§3.3・§4）、`tools/workflows/args/impl_T1a-5b.json`（下書き）、`docs/dev_log.md` の 2026-12-06 18:06〜21:42 のテックリードの節
 13. 02・04 は必要な節だけ（02 §3〜§4〔試合〕・§10〔画面〕・§12〔受け入れ〕、04 §4.7.4〔PC 横長〕・§5.1〔tier〕）
 
-## 3. 現在の状態（2026-11-09 07:35 時点の記述に 2026-12-04 の追記。**G0 合格〔D-062〕、P0-8b 承認済み〔D-063〕。P1-A の冒頭**）
+## 3. 現在の状態（**2026-12-06 の区切り〔D-073〕。P1-A の途中: T1c-1 まで完了、次は T1_spec v0.9.19 → T1a-5b**）
+- **今の現在地（v1.2。下の「追記」の節は経緯。食い違えばこの節が正）**:
+  - 終わったタスク: T1a-1〜T1a-4・T1b・T1a-5a（DEF-005 を閉じた）・**T1c-1**（ブラウザの基盤と自己診断。6fc335a。レビューは docs/tech/reviews/code_T1c-1_2026-12-06.md で承認。リードQA の DoD は e5201a2 で通過、新しい欠陥なし〔全 13 プロジェクトの E2E 741 合格、dod_t1c1_forms 計 0 件、lib 57 のまま〕）。
+  - 順序（D-071）: T1c-1 → **T1a-5b** → T1c-2（T1a-5b の DoD が T1c-2 の起動の条件）。その後に T2a〜T2d・T3a・B1（P1-A_tasks）。
+  - 今の正の版: T1_spec **v0.9.18**（b49f436・追い 0624f0b・追い 2 6a9e433）、T2_spec **v0.9.17**、guidelines **v1.7 の追補 4 の追い 4**（§5.2 に Temporal）、03 **v1.2**、ADR は 0015 まで。
+- **進行中の作業**: 無し。
+- **待っているもの**: 無し（T1c-1 の DoD は e5201a2 で通過）。
+- **自分を待っている相手**:
+  - サブPM とリードQA: T1_spec v0.9.19 と impl_T1a-5b.json の値の埋め（T1a-5b の DoR はその後）。
+  - 企画オーナー: T2_spec の AC-T2a-07 の版の直し（T2a の DoR の前）。
+- **自分が持っている未解決（次のセッションで入れるもの）**:
+  - 仕様のメモ M1〜M5（dev_log 2026-12-06 18:06）と、リードQA の m-36〜41 の決定（18:08。**m-36 は T1a-5b の DoR の条件**）。
+  - T1c-1 のレビューの §3.3・§4: T1a-5b に ⑨ ゲートの E2E（platform.spec・selftest.spec を E2E_SMOKE_SPECS へ。先に `--repeat-each` で安定を確かめる。test/tools/gate.test.js は 600 行なので、テストは gate.stages.test.js〔261 行〕か新しいファイルへ）・⑩ globals.d.ts の 3 行と define を読む所の網・⑪ console の例外を src/app/log.js だけにする定数、を足す。AC-T1c-07 の文（AC-05）。
+  - T1c-1 のレビューの §3.2 の後回し（記録だけ）: renderSelftest の 360 行と型の置き場（T4a）、tools/build.mjs・build.test.js の 600 行（次に build.mjs を触るタスクの最初に build_time.mjs へ。DET-01 も一緒）、images/store.js の印とスパイク（T6）。
+  - 文書: guidelines §5.3（build_info.js の例外）・§5.7（console を値として受けるのは log.js だけ）・§4.9 の類 F（T1a-5b の後に、イベント属性の分を外す）。03 §5.1（保存できない環境の表示は T4a）・§10.2（DET-06 の注）。
+  - T2_spec: AC-T2a-07 を GDD v1.2.5（ld24）に（打ち返せの相手の v は ×1.7、r の係数は 1.2）。T2a の notes に、純粋な層で `instanceof Function` を使わず `typeof` で見ること、`new this.constructor` を使わずクラス名を書くこと。AC-05 の残り（点の表〜seedToCode のブラウザでの突き合わせ。E2E-18）と SPEC-08（決定性の計算を src/app/determinism.calc.js へ）。
+- **自分が振る番号の最新値**: 決定の転記 T-029、ADR-0015、T1_spec v0.9.18、T2_spec v0.9.17。T1c-1 のレビューの直しの番号 R-1・R-2（済み）。仕様のメモ M1〜M5。
+- **リポジトリの外にあるもの**（スクラッチ。S-019）:
+  - `scratchpad/tl_t1a5m/repo` と `scratchpad/tl_t1c1/repo` は、リポジトリの写しで、**node_modules がリポジトリへのジャンクション**。rm -rf・Remove-Item -Recurse・rmdir /s で消さない（ジャンクションの先が消える）。片付けはサブPM がジャンクションを先に外してから行う。中身は検証の写しで、残す必要は無い。
+  - スクラッチの .mjs（gen_impl_t1a5b.mjs・m40.mjs など）は、使い捨ての編集と確かめのスクリプト。リポジトリに要るものは無い。
 - **追記（2026-12-04 07:10、tech-lead）**: 再開した（P1-A、`status.json` の currentStep は P1-9 の DoR 判定）。P1-A のタスク分割 `docs/tech/tasks/P1-A_tasks.md`（v0.9.1。T1a・T1b・T1c・T2a〜T2d・T3a・B1）と T1 のタスク仕様 `docs/tech/tasks/T1_spec.md`（v0.9.2。T1a は T1a-1・T1a-2 の 2 回のワークフロー）を書き、03 §1.3・§5.1・§10・§11・§12・§15、guidelines v1.4、ADR-0001・0008・0009 の追補 1・ADR-0012 の追補 2 に反映した。キャリアの指標は **キャリアのハーネス**（試作のキャリア層に本番の試合エンジンを差し込む。P1-A_tasks §7）で測ると決めた。テストの番号の振り方は lead-qa と合意（E2E・LINT はテックリード、DEV はリードQA）。**返事待ち**: lead-qa（T1 の DoR、§5・§6 の割り当て、§7 のハーネスを G1 の物差しに使えるか・BAL-06 などは合否か報告か、r3 DATA-01 の前倒し、ld19 の再現の許容）・sub-pm（分割・段取り、TL 決定の転記、model_check の差し込み口の持ち主、r3 DATA-01 の前倒しの起票）。サブPM の実装の台本 `tools/workflows/impl_task.js` を確認済み（lensNotes・specIssue・repoDir を提案）。**T2_spec v0.9**（`docs/tech/tasks/T2_spec.md`。T2a〜T2d と B1 の入口）を 07:22 に lead-qa へ提出（DoR 待ち）。実行の順は S-009（1 本ずつ: T1a-1 → T1a-2 → T1b → T1c → T2a → T2b → T2c → T2d → T3a → B1）。F2 は T2a の完了時に凍結。**次**: DoR の指摘への対応、実装の各回のコードレビューと充足判定（`docs/tech/reviews/code_<タスク>_<日付>.md`）、T3a_spec（T2a の着手の後）。
 - **追記（2026-12-05 02:25、tech-lead）**: T1_spec は v0.9.5（T1 の DoR は全件解消）、T2_spec は v0.9.7（T2 の DoR は T2a〜T2c 通過、T2d は企画オーナーの分がそろいリードQA の了承待ち）、P1-A_tasks は v1.0（確定）。T1a-1 の実装ワークフロー（wf_965e2c9d-a37）の結果待ちで、届いたらコードレビューと充足の判定（`docs/tech/reviews/code_T1a-1_<日付>.md`。DET の high 2 件、`probe_tmp_ws.mjs` の後片付け）。**宿題**: ①D-068（P-LD-05 の採用）: QS-09 の合格の後、2026-12-05 06:36 に済み（03 §3.3 の autoChoice の注、T2_spec v0.9.8 の AC-T2b-12 の既定を loseHalf）。P-LD-07（チャンス）は D-070 で条件つきの採用。設定の枠は T2_spec v0.9.9 の AC-T2b-13 に用意した（既定は前の規則のまま）。**リードQA の確かめ（S-015）が pass なら、T2b の起動の前に** AC-T2b-13 の既定を `'rounds'`・`'jabNB'` に 2 つ同時に切り替え、03 の Effect の dur と autoChoice のチャンスの規則を直す（新しい dur の形を足すかどうかもそのとき決める）。fail なら、D-070 を開き直した結論に従う ②T3a の仕様は T2a の着手の後に書く ③r3 DATA-01・03・09 の設計の直しは P1-B の冒頭（D-067）。
 - **追記（2026-12-05 04:54、tech-lead）**: T1a-1 のレビューは済み（`docs/tech/reviews/code_T1a-1_2026-12-05.md`。承認・条件付き充足〔TL-01 を T1a-2 で〕。T1a-1 は 6bdf981 でコミット済み）。その決定を T1_spec **v0.9.6**・guidelines **v1.5**・03（v1.2 のまま、変更履歴に 1 行）に反映した。T1a-2 の args は記録の §4 から（`tools/workflows/args/impl_T1a-2.json`）。**宿題に足す**: ④T1a-2 の結果のレビューでは、記録の §4 の「T1a-2」の行（`<!--` で止める・NUL・LINT-01 の一覧の共有・`--dev` の出力先・`playwright.config.mjs` の例外・SPEC-08 の分け方・TL-01）が直ったかを見る ⑤受け入れ基準の読み方の変更と T1c への追加（AC-T1c-16〜18）は、リードQA の DoD の確認のときに見てもらう（T1c-1 の起動の前まで）。
@@ -93,12 +113,19 @@
 - **リポジトリの外にあるもの**: **無し**。このセッションでは 03 をスクラッチの部品ファイルと編集の列（ops01〜20）から組み立て直す方式で直したが、結果はすべて `docs/03_tech_design.md` に入っていて、スクラッチは要らない。**次のセッションでは 03 を Edit ツールで直接直す**（スクラッチの部品は残っていない）。メモリ（`~/.claude/.../memory/`）には何も書いていない。
 
 ## 4. 次にやること（順番）
-1. **再開したら** §2 を読み、sub-pm に「tech-lead 再開しました」と送る。コミットされていない変更があれば（`git status --short docs/03_tech_design.md docs/tech docs/dev_log.md docs/handover/agents/tech-lead.md`）、区切りの連絡で一覧を送る。P0-8b の承認が取れていれば §3 の見出しを直す。
-2. **P1-A の冒頭: タスク分割**（07 §2 P1-A、03 §12）。P1-A の範囲は T1（基盤）＋T2（試合コア・sim・timeline・`config/timing.js`）＋**型の凍結 F1・F3 の前倒し**（SaveData・Command の形。P1-B が `SAVE_SCHEMA` 付きで保存するため。T-010）。画面・肖像・育成は作らない（試合の確認は `sim one --svg` の SVG）。07 の区切り点「開発基盤の完成後（試合エンジンの前）」とタスクの境目を合わせる。T2 は大きいので、エンジン（`core/fight/*`）・選択肢とオート・timeline・sim CLI に分けてよい。`config/timing.js` と timeline の持ち主は T2（ADR-0012 の追補）。`core/types.js` は F1 以降テックリードだけが編集する。分割の案を sub-pm とリードQA に送る（返事が必要）。
-3. **P1-A の冒頭: 基盤（T1）の DoR を書く**。guidelines の値を写す: package.json の devDependencies を exact で固定（esbuild・typescript・`@playwright/test` 1.58.2〔グローバルの Playwright と同じ版〕・`@types/node` 22 系）、npm scripts（build／test／sim／e2e／check／lint／serve。中身は guidelines §10 と 06 §5）、esbuild の IIFE バンドル→Node スクリプトで HTML にインライン化→CSP の script-src に SHA-256 を書く（03 §10.1・§10.2、ADR-0006）、tsconfig 3 つ（core／web／node）、`tools/check.mjs`・`tools/coverage.mjs`、`node:test` の基盤、Playwright の設定（03 §11 のプロジェクトの表。E2E の共通フィクスチャ＝外部要求の遮断と記録）、LAN の配信 `tools/serve.mjs`、`window.__game` v1 の骨格（guidelines §6.2）、乱数（mulberry32・hash32〔種の派生だけ〕・checksum32）、自己診断 `?selftest=1`。I-025 は案A に決まった（PI-010、D-063）ので、`tools/devcert.mjs`（T1_spec v0.9.5 で ps1 から置き換え）と `serve.mjs --https` も作る（ここに挙げたファイルはどれも T1 で作る）。DoR はリードQA と確かめる（05 §4。テストの観点と充足基準 guidelines §7）。
-4. **P1-A の実装中**: 各タスクのコードレビュー（guidelines §9）とユニットテストの充足判定（§7.5。カバレッジの表＋観点 U1〜U8 の対応表＋抜き取りの壊し試験）を行い、`docs/tech/reviews/code_<タスク>_<日付>.md` に記録する。決定性の演算規則（03 §3.2。超越関数・`**`・`Math.random`・`Date.now` の禁止）は LINT で機械検査する。バランス担当・企画オーナーが `config/fight.js` の値を変えるときは、値だけで受ける（式・型は変えない）。G1 の前に QS-08 を回す（ADR-0012 の追補）。
-5. **P1-B**: T4 の前半（アプリの殻・シーン・設定・保存の最小限）＋T5（試合画面。03 §5.6(3) の高さの配分の式と E2E の寸法は G0 UX-02 で確定済み）＋T6（肖像）＋T7 のサウンド＋T8 のボクサー作成。G1b（軽量）は 07 §2 P1-B のとおり。
-6. **P1-B の冒頭（T4a の DoR の前。D-067 で P1-C から早めた）**: G0 第 3 回の **r3 DATA-01（medium）** を設計で直し、**r3 DATA-03・09 も同じ時に扱う**（`docs/test_reports/adversarial_G0_2026-11-09_r3.md`、D-062・D-067）。直した設計は T4a の DoR の前にリードQA が机上で確かめる。BackupMeta の凍結（F3m）はこの直しの後。問題: 未来の版の readOnly の「meta も書かない」と、起動の手順 0 で bootFail を meta に保存することが食い違い、meta が現行でセーブだけが新しい版だと 1 回おきにセーフモードに入って、正しいセーブに「初期化する」が出る。直し方の案: bootFail・playFail を版の判定の外の専用キーに分ける／セーフモードでも版を先に判定する（未来の版なら初期化を出さない）。03 §5.1・§2.6、guidelines §3、ADR-0015 の追補（または ADR-0016）で直す。r3 DATA-02〜09（low 8 件。DATA-03・09 は D-067 で上の DATA-01 と一緒に扱い、残りは P1-C。中身は 生の書き出しの中身、guidelines §4.7 の記録の表を 03 §2.6 にそろえる、importPending、手順 8 の排他、容量の山、上限で比べる文字列、meta・設定だけが未来の版のとき、promptedReasons の増え方）も P1-C の DoR（S-006。登録はリードQA）。
+1. **再開したら** §2 を読み、sub-pm に「tech-lead 再開しました」と送る。`git status --short docs/03_tech_design.md docs/tech docs/dev_log.md docs/handover/agents/tech-lead.md tools/workflows/args` で、コミットされていない変更があれば区切りの連絡で一覧を送る。
+2. **T1_spec v0.9.19** を書く（T1a-5b の DoR の前）: M1〜M5（dev_log 18:06）、m-36〜39 の決定（18:08）、⑨〜⑪（code_T1c-1 §3.3・§4）、AC-T1c-07 の文。変更履歴に 1 行。
+3. **impl_T1a-5b.json の〈…〉15 か所を埋める**（下書きは d9ebc97・d3b6ff8・a6ef865）:
+   - 土台は T1c-1 のコミット（6fc335a）と DoD のコミット（e5201a2）。specVersion は v0.9.19。
+   - dist の SHA-256 は、6fc335a の写しで `SOURCE_DATE_EPOCH=86400` でビルドして取る。
+   - ⑦ の基準の lib の集合は 57（12/06 21:2x に T1c-1 の後の写しで確かめた）。
+   - §6 の事前の確かめ: 6fc335a の src に、AC-T1a-19 と m-36〜39 の形を当てる。`src/app/selftestSpikes.js:70` の局所の変数 `let frames` が当たらないことも見る。
+   - c8 の置き場は `src/index.html` の `<div id="app"></div>`（8 行目）のままでよい。
+   - allowedPaths に `tools/gate.mjs`（529 行）と、gate のテスト（gate.test.js は 600 行なので足さない）を足す。notes に ⑨〜⑪ を足す。
+   - 出来たらサブPM に区切りを送る（サブPM が確定し、リードQA の DoR を頼む）。
+4. **文書の直し**（急がない。T1a-5b の後でよい）: §3 の guidelines・03 の項目。
+5. **T1a-5b が戻ったら**: コードレビュー（docs/tech/reviews/code_T1a-5b_<日付>.md）。その後 guidelines §4.9 の類 F・G の文を直す。
+6. **T1c-2・T2a の DoR の前**: T2_spec の AC-T2a-07 の版の直しと、T2a の notes（§3）。
 7. **フェーズの終わりごと**: このファイルを更新する（07 §3 の終了時の手順 3）。
 
 ## 5. このセッションで学んだこと・注意点（暗黙知）
@@ -131,3 +158,4 @@
 | 2026-11-09 06:40〜07:25 | v0.9（追記 2） | G0 の修正の状態、UX-02 の決着、P1-C の冒頭の r3 DATA-01 |
 | 2026-11-09 07:35 | v1.0 | G0 合格（D-062）・P0-8b 待ちの状態に全面更新。03 の持ち主になったことと編集の権限、今の正（03 v1.2・guidelines v1.3＋追補 2・ADR-0015 の決定 1〜8〔T-013・015〜017〕・ADR-0014 の追補〔T-018〕）、P1-A の冒頭の作業（タスク分割・基盤 T1 の DoR）、P1-C の冒頭の r3 DATA-01、番号の最新値、暗黙知（ADR の本文と追補の同期、行き違い、修正の連鎖、利用上限） |
 | 2026-12-04 07:10 | v1.1 | P1-A の開始（再開）。§3 の見出しと現在地、P1-A のタスク分割と T1 の仕様、キャリアのハーネス、テストの番号の振り方、製品コードを書かないこと（§1）、読む一覧に status.json・dor_backlog・tasks/。引継ぎの検証の tech-lead-04・07・08・09・10・11・12・13 を反映（01・02・03・05 は §3 の追記と P1-A_tasks で対応。§4 の手順の全面の書き直しは P1-A の終わりの更新で） |
+| 2026-12-06 21:45〜22:04 | v1.2 | D-073 の区切り（P1-A の途中。T1c-1 まで完了、DoD は e5201a2）。§3 の頭に今の現在地（TEMPLATE の項目）、§4 を次の入口（T1_spec v0.9.19 → impl_T1a-5b.json の〈…〉→ T1a-5b の DoR）に書き直した。§3 の「追記」の節は経緯として残した |

@@ -2022,3 +2022,8 @@
 - 新しい欠陥は無い。登録簿 v0.9.11（QR-025・QR-038 に追記。採点は変えていない）。
 - 残り: platform.spec・selftest.spec は T1a-5b ⑨ でゲートに入るまで、どのゲートでも回らない（`--repeat-each` の確かめもその前）。WebKit の印の DB の後片付けは DR-0。
 - ジャンクション: スクラッチの snap_6fc335a_2144 と snap_6fc335a_mut_2157（後者は壊し試験に使った）。
+
+## 2026-12-06 22:04 テックリード（D-073 の区切り: 引継書 v1.2）
+- リードQA の T1c-1 の DoD 通過（e5201a2）を受けて、引継書 docs/handover/agents/tech-lead.md を v1.2 に仕上げた。§3 の頭に今の現在地（TEMPLATE の項目）、§4 に次の入口（T1_spec v0.9.19〔M1〜M5・m-36〜39・⑨〜⑪・AC-T1c-07〕→ impl_T1a-5b.json の〈…〉15 か所と allowedPaths に tools/gate.mjs → サブPM の確定 → リードQA の T1a-5b の DoR）、§2 の読む一覧を今の版に直した。
+- リポジトリの外: scratchpad/tl_t1a5m/repo と scratchpad/tl_t1c1/repo（node_modules がジャンクション。S-019。消さずにサブPM がジャンクションを外してから片付ける）。
+- このセッションのテックリードの作業はここまで。区切りの後はリポジトリに書かない。
