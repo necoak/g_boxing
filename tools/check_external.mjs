@@ -8,6 +8,8 @@
 // C のリテラルごとの TAB・LF・CR を除いた形、J の正規表現の中の "/" を "/" と読む形）、HTML の部分の形の和
 // （htmlExternalHits。B の文字参照を戻した形と一覧の外の名前の参照、C の属性値）、E の URL の部品への代入（urlPartAssignments）。
 // どれも、今までの形を置き換えず、形を足して同じ当たりを 1 つにする（形の和）。
+// T1a-5a ⓪（DEF-005）: htmlExternalHits で、meta refresh を字句の規則で読んだタグの属性でも見る（src と dist）。
+// src の .html の 2 つの読み方の和は tools/check.mjs（uniqueHits をここから使う）。
 
 import { blankHtmlTexts, readHtmlTagsEverywhere, stripHtmlComments } from './check_html.mjs';
 import { cookJs, isCookableTemplate, jsRuntimeView, scanJs, subscriptKeys } from './check_lex.mjs';
@@ -18,6 +20,9 @@ export const ALLOWED_NAMESPACE_URLS = Object.freeze([
   'http://www.w3.org/1999/xlink',
   'http://www.w3.org/1999/xhtml',
 ]);
+
+/** meta refresh の一覧の名前（行の正規表現と、htmlExternalHits のタグの読み〔T1a-5a ⓪〕で同じ文言にする）。 */
+const META_REFRESH_LABEL = '<meta http-equiv="refresh"';
 
 /**
  * 外部通信の禁止の一覧（LINT-01。guidelines §4.1 N2 v1.5 を正とする。dor_backlog DATA-12 の分を含む）。
@@ -80,7 +85,7 @@ export const EXTERNAL_FORBIDDEN = (() => {
       /<link\b[^>]*\brel\s*=\s*["']?(?:preconnect|dns-prefetch|prefetch|preload|modulepreload)\b/i,
       '<link rel=preconnect 等',
     ],
-    [/<meta\b[^>]*\bhttp-equiv\s*=\s*["']?\s*refresh\b/i, '<meta http-equiv="refresh"'],
+    [/<meta\b[^>]*\bhttp-equiv\s*=\s*["']?\s*refresh\b/i, META_REFRESH_LABEL],
     [/RTCPeerConnection/, 'RTCPeerConnection'],
     [/RTCDataChannel/, 'RTCDataChannel'],
     [new RegExp(String.raw`\bnavigator${dot}mediaDevices\b`), 'navigator.mediaDevices'],
@@ -234,7 +239,7 @@ export function checkExternal(html, { isDev }) {
  * @param {{index: number, message: string}[]} hits
  * @returns {{index: number, message: string}[]}
  */
-function uniqueHits(hits) {
+export function uniqueHits(hits) {
   const seen = /** @type {Set<string>} */ (new Set());
   return hits
     .filter((h) => {
@@ -349,12 +354,21 @@ export function decodeHtmlReferences(text) {
  *   最初の svg・math・noscript の開きのタグから後は空白にしない。SEC-02）。
  * - C: B の形の属性値（値ごと）から TAB・LF・CR を除いた形に、URL の形の行だけを当てる。位置は属性の "="。属性値は、B の形の
  *   どの "<" からもタグを字句の規則どおりに読んで取る（readHtmlTagsEverywhere。noscript などの中も読む）。
+ * - T1a-5a ⓪（DEF-005）: CSP が止めない meta refresh は、受け取った html のどの "<" からもタグを字句の規則どおりに読み
+ *   （readHtmlTagsEverywhere。属性値の中の "<!--…-->"・">" を越えて読む）、名前が meta で、http-equiv の値（文字参照を戻し、
+ *   前後の ASCII の空白を除く）が大文字・小文字を区別せずに refresh のタグを、タグの始まりの位置に行の正規表現と同じ文言で
+ *   数える（行の正規表現の当たりも位置はタグの始まりなので、1 つのタグで 1 件）。受け取る html は今のまま（src の .html は
+ *   コメントを空白にした形なので、本当のコメントの中は当てない。dist は script の本文を除いた形なので、コメントの中も当てる）。
  * @param {string} html
  * @param {{skipLabels?: readonly string[]}} [options]
  * @returns {{index: number, message: string}[]} index は html の中の位置
  */
 export function htmlExternalHits(html, { skipLabels = [] } = {}) {
   const hits = scanExternal(html, { skipLabels });
+  for (const tag of skipLabels.includes(META_REFRESH_LABEL) ? [] : readHtmlTagsEverywhere(html)) {
+    if (tag.isEnd || tag.name !== 'meta' || !tag.attributes.some(isRefreshEquiv)) continue;
+    hits.push({ index: tag.start, message: `外部へ出る API・入口がある: ${META_REFRESH_LABEL}` });
+  }
   const stripped = stripHtmlComments(html);
   const body = blankHtmlTexts(stripped, ['script', 'style']);
   const decoded = decodeHtmlReferences(body);
@@ -374,6 +388,17 @@ export function htmlExternalHits(html, { skipLabels = [] } = {}) {
   };
   for (const tag of readHtmlTagsEverywhere(body)) for (const a of tag.attributes) if (a.value !== null) attributeHits(a.at, a.value);
   return uniqueHits(hits);
+}
+
+/**
+ * 属性が http-equiv で、値（文字参照を戻し、前後の ASCII の空白〔TAB・LF・FF・CR・空白〕を除いた形）が大文字・小文字を
+ * 区別せずに refresh か（T1a-5a ⓪。JS の trim は ASCII の外の空白も除くので使わない）。
+ * @param {import('./check_html.mjs').HtmlAttribute} attribute
+ * @returns {boolean}
+ */
+function isRefreshEquiv({ name, value }) {
+  if (name !== 'http-equiv' || value === null) return false;
+  return /^refresh$/i.test(decodeHtmlReferences(value).text.replace(/^[\t\n\f\r ]+|[\t\n\f\r ]+$/g, ''));
 }
 
 /** 代入の演算子（=・+=・&&=・??= など。== と => は除く）。 */

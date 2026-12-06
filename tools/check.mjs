@@ -18,13 +18,15 @@
 // T1a-4 ① で、LINT-01 の一覧と照合を tools/check_external.mjs（check_dist.mjs から）に、CSS と HTML の字句を
 // tools/check_html.mjs（check_lex.mjs から）に分けた。T1a-4 ② の網（T1_spec §1.1 の T1a-4 ②）は、LINT-01 の形の和と E が
 // check_external.mjs、F・G・H の語・N・§6 の LINT-08 が check_graph.mjs、D・I・§6 の LINT-10・H の指示と .mjs がここ。
+// T1a-5a（T1_spec §1.1）: ⓪ src の .html の 2 つの読み方の和はここ（meta refresh のタグの読みは check_external.mjs）、
+// ① "/// <reference" の指示（LINT-14）もここ。.d.ts の reference は test/tools/check_tsc.test.js の tsc の網で受ける。
 //
 // 使い方: node tools/check.mjs [--root <dir>]（--root はテストで小さなプロジェクトを検査するときだけ）
 
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { htmlExternalHits, jsExternalHits, scanExternal, urlPartAssignments } from './check_external.mjs';
+import { htmlExternalHits, jsExternalHits, scanExternal, uniqueHits, urlPartAssignments } from './check_external.mjs';
 import {
   RUNNER_MESSAGE,
   assertSlashPath,
@@ -34,7 +36,8 @@ import {
   pureApiHits,
   testImportHits,
 } from './check_graph.mjs';
-import { hoverOutsideMedia, htmlStyleHovers, pointerOnlyEvents, scanCss, stripHtmlComments } from './check_html.mjs';
+import { hoverOutsideMedia, htmlStyleHovers, pointerOnlyEvents, scanCss } from './check_html.mjs';
+import { stripHtmlComments, stripHtmlCommentsLegacy } from './check_html.mjs';
 import { lineFinder, literalValues, scanJs, scanTable, subscriptKeys, tsDirectives } from './check_lex.mjs';
 import { isMainEntry } from './entry.mjs';
 
@@ -379,7 +382,25 @@ export function lintFile(rel, rawText) {
 
   const view = ext === '.js' || ext === '.mjs' ? scanJs(text) : null;
   const css = ext === '.css' ? scanCss(text) : null;
-  const html = ext === '.html' ? stripHtmlComments(text) : null;
+  // T1a-5a ⓪（DEF-005）: .html は、コメントを空白にした形を今の読み方と T1a-3 までの読み方（属性値の中の
+  // "<!--…-->" も空白にする）の 2 つ作り、LINT-01・05・09 を両方に当てて和にする（dist の LINT-02 と同じ和）。
+  // 和は行と文言ごとに、当たりの多い読み方の当たりを残す（同じ数なら今の読み方。同じ位置で同じ文言は 1 件のまま）。
+  // 2 つの読み方が同じ行の同じ誤りを違う位置に数えた形（"<!--!>" の後の a。check_nets.test.js の SEC-02）を 2 件にせず、
+  // 行と文言ごとの件数はどちらの読み方よりも減らさない（npm run lint の表示も行と文言で 1 つにまとめる。runSourceCheck）
+  const htmls = ext === '.html' ? [stripHtmlComments(text), stripHtmlCommentsLegacy(text)] : [];
+  /** @param {(html: string) => {index: number, message: string}[]} scan @returns {{index: number, message: string}[]} */
+  const htmlUnion = (scan) => {
+    const best = /** @type {Map<string, {index: number, message: string}[]>} */ (new Map());
+    for (const html of htmls) {
+      const mine = /** @type {Map<string, {index: number, message: string}[]>} */ (new Map());
+      for (const hit of uniqueHits(scan(html))) {
+        const key = `${lineOf(hit.index)}\n${hit.message}`;
+        mine.set(key, [...(mine.get(key) ?? []), hit]);
+      }
+      for (const [key, list] of mine) if (list.length > (best.get(key)?.length ?? 0)) best.set(key, list);
+    }
+    return [...best.values()].flat().sort((a, b) => a.index - b.index);
+  };
 
   // LINT-11: ファイルの行数（警告）
   const lineCount = text.endsWith('\n') ? text.split('\n').length - 1 : text.split('\n').length;
@@ -395,19 +416,27 @@ export function lintFile(rel, rawText) {
   // URL の形は正規表現の中身を除き、API・入口の行は残す）と T1a-4 ② の形の和で、HTML は書いたとおりの形と文字参照を戻した
   // 形の和で、CSS は書いたとおりの形で見る（guidelines §4.1 N2 ③ の注）
   if (ext === '.mjs') add('LINT-14', -1, 'src の下の .mjs（tsc の 3 つの設定は .js だけを見るので、型の網の外になる。T1a-4 の H）');
-  const external = view ? jsExternalHits(text, view) : css ? scanExternal(css.code) : html ? htmlExternalHits(html) : [];
+  // T1a-5a ①（SEC-01）: "/// <reference" の指示（lib・types・path・no-default-lib）は何行目でも誤り。行のコメントの先頭だけを
+  // 見るので、文字列の中の同じ字面は当てない。.d.ts は lint の対象の外で、check_tsc.test.js の tsc の網で受ける
+  for (const c of view ? view.comments : []) {
+    if (/^\/\/\/\s*<reference\b/i.test(c.text)) add('LINT-14', c.start, REFERENCE_MESSAGE);
+  }
+  const external = view ? jsExternalHits(text, view) : css ? scanExternal(css.code) : htmlUnion(htmlExternalHits);
   for (const hit of external) add('LINT-01', hit.index, hit.message);
   if (css) for (const at of hoverOutsideMedia(css.bare)) add('LINT-05', at, HOVER_MESSAGE);
-  if (html) {
-    for (const at of htmlStyleHovers(html)) add('LINT-05', at, HOVER_MESSAGE);
-    for (const hit of scanTable(html, DOM_FORBIDDEN)) add('LINT-09', hit.index, hit.label);
-  }
+  const hovers = (/** @type {string} */ h) => htmlStyleHovers(h).map((index) => ({ index, message: HOVER_MESSAGE }));
+  for (const hit of htmlUnion(hovers)) add('LINT-05', hit.index, hit.message);
+  /** @param {string} h */
+  const doms = (h) => scanTable(h, DOM_FORBIDDEN).map((x) => ({ index: x.index, message: x.label }));
+  for (const hit of htmlUnion(doms)) add('LINT-09', hit.index, hit.message);
   if (view) lintSrcJs(rel, view, add);
   return findings;
 }
 
 /** LINT-05 の :hover の文言。 */
 const HOVER_MESSAGE = '@media (hover: hover) の外の :hover';
+/** LINT-14 の reference の指示の文言（T1a-5a ①）。 */
+const REFERENCE_MESSAGE = '/// <reference の指示がある（tsc に lib・types・ファイルを足して、型の網を外す。T1a-5a の SEC-01）';
 
 /**
  * どの JS にも当てる規則（LINT-11 の default export・console、LINT-14）。

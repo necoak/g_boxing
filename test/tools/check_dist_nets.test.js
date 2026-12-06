@@ -2,6 +2,7 @@
 // T1a-4 ② の網（T1_spec §1.1 の T1a-4 ②、AC-T1a-17）の dist の側: 正しい dist を 1 回作り、インラインの script の本文（A・C・J）
 // か HTML の部分（script と style の外。B・C）に入力を入れて、LINT-01 が落ちるか通るかを確かめる。JS の入力は、ソースの検査
 // （lintFile）と同じ結論になることも見る。期待は入力を見て手で書いた（定数から作らない）。ソースの側は check_nets.test.js。
+// T1a-5a ⓪（AC-T1a-18）の dist の meta refresh の 3 形もここ（ソースの側は check_t1a5a.test.js）。
 
 import { before, describe, test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -162,6 +163,19 @@ describe('T1a-4 ②（AC-T1a-17）: dist の LINT-01（script の本文の A・C
     assert.deepEqual(errors(withBody('<svg><![CDATA[ > <!-- ]]></svg><a href="&#47;&#47;evil.example">x</a><i title="-->">')), [
       SCHEMELESS_EVIL,
     ]);
+  });
+
+  test('T1a-5a ⓪（AC-T1a-18）: <body> の直後の、属性値にコメント・">" がある meta refresh は、タグの読みで 1 件', () => {
+    assert.ok(good.includes('<body>'), 'body の始まりが無い');
+    /** <body> の直後に入れる。 @param {string} piece */
+    const afterBody = (piece) => good.replace('<body>', () => `<body>${piece}`);
+    for (const piece of [
+      '<meta title="x<!--y-->" http-equiv="refresh" content="0">',
+      '<meta title="x<!--y-->" http-equiv="REFRESH" content="3600;url=./x">',
+      '<meta title=">" http-equiv="refresh" content="0">',
+    ]) {
+      assert.deepEqual(errors(afterBody(piece)), ['外部へ出る API・入口がある: <meta http-equiv="refresh"'], piece);
+    }
   });
 
   test('SEC-02: LINT-02 の head の検査は、T1a-3 までの読み方の誤りも出す（字句の規則どおりの読み方との和。通る形を作らない）', () => {
